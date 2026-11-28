@@ -1,11 +1,79 @@
 import { Order, Supplier } from '../models/marketplace.js';
 import { Expense, ProgressUpdate, Project, Task } from '../models/project.js';
 import { ROLES, User } from '../models/User.js';
+import { LoginEvent } from '../models/LoginEvent.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getPagination, paginationMeta, sendSuccess } from '../utils/apiResponse.js';
 
 const countBy = async (Model, field, match = {}) =>
   Object.fromEntries((await Model.aggregate([{ $match: match }, { $group: { _id: `$${field}`, n: { $sum: 1 } } }])).map((r) => [r._id, r.n]));
+
+// "Today" follows Indian Standard Time (UTC+5:30, no daylight saving), wherever the server runs.
+const STATS_TIMEZONE = 'Asia/Kolkata';
+const IST_OFFSET_MS = 330 * 60_000;
+const DAY_MS = 86_400_000;
+const startOfTodayIST = () => new Date(Math.floor((Date.now() + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS);
+
+const deviceOf = (e) => ({ browser: e.device?.browser ?? 'Unknown', os: e.device?.os ?? 'Unknown', type: e.device?.type ?? 'unknown' });
+
+/** GET /api/admin/stats - sign-ups and sign-ins, from `users` and `loginEvents`. */
+export async function stats(req, res) {
+  const today = startOfTodayIST();
+  const weekAgo = new Date(Date.now() - 7 * DAY_MS);
+  const ok = { success: true };
+  const failed = { success: false };
+
+  const [totalUsers, verifiedUsers, deactivatedUsers, byRole, logins, recent, recentFailed] = await Promise.all([
+    User.countDocuments(),
+    User.countDocuments({ emailVerifiedAt: { $ne: null } }),
+    User.countDocuments({ isActive: false }),
+    countBy(User, 'role'),
+    Promise.all([
+      LoginEvent.countDocuments(ok),
+      LoginEvent.countDocuments({ ...ok, createdAt: { $gte: today } }),
+      LoginEvent.countDocuments({ ...ok, createdAt: { $gte: weekAgo } }),
+      LoginEvent.countDocuments({ ...failed, createdAt: { $gte: today } }),
+      LoginEvent.countDocuments({ ...failed, createdAt: { $gte: weekAgo } }),
+    ]),
+    LoginEvent.find(ok).sort({ createdAt: -1 }).limit(20).populate('user', 'fullName role').lean(),
+    LoginEvent.find(failed).sort({ createdAt: -1 }).limit(10).lean(),
+  ]);
+  const [total, todayCount, last7Days, failedToday, failedLast7Days] = logins;
+
+  sendSuccess(res, {
+    data: {
+      timezone: STATS_TIMEZONE,
+      generatedAt: new Date(),
+      users: {
+        total: totalUsers,
+        verified: verifiedUsers,
+        unverified: totalUsers - verifiedUsers,
+        deactivated: deactivatedUsers,
+        byRole: Object.fromEntries(ROLES.map((r) => [r, byRole[r] ?? 0])),
+      },
+      logins: { total, today: todayCount, last7Days, failedToday, failedLast7Days },
+      recentLogins: recent.map((e) => ({
+        id: e._id.toString(),
+        email: e.email,
+        fullName: e.user?.fullName ?? null,
+        role: e.user?.role ?? null,
+        at: e.createdAt,
+        ip: e.ip,
+        method: e.method ?? 'password',
+        device: deviceOf(e),
+      })),
+      recentFailedLogins: recentFailed.map((e) => ({
+        id: e._id.toString(),
+        identifier: e.identifier,
+        knownAccount: Boolean(e.user),
+        reason: e.result,
+        at: e.createdAt,
+        ip: e.ip,
+        device: deviceOf(e),
+      })),
+    },
+  });
+}
 
 /** GET /api/admin/overview - live platform counts and recent activity. */
 export async function overview(req, res) {
@@ -60,7 +128,9 @@ export async function listUsers(req, res) {
     User.countDocuments(filter),
   ]);
   sendSuccess(res, {
-    data: { users: users.map((u) => ({ ...u.toPublic(), isActive: u.isActive, lastLoginAt: u.lastLoginAt ?? null })) },
+    data: {
+      users: users.map((u) => ({ ...u.toPublic(), isActive: u.isActive, lastLoginAt: u.lastLoginAt ?? null, loginCount: u.loginCount ?? 0 })),
+    },
     meta: paginationMeta(pg, total),
   });
 }

@@ -3,6 +3,7 @@ import { User } from '../models/User.js';
 import { OtpVerification } from '../models/OtpVerification.js';
 import { issueOtp, verifyOtp, OTP_TTL_MINUTES, OTP_RESEND_COOLDOWN_SECONDS } from '../services/otp.service.js';
 import { sendPasswordResetOtp, sendVerificationOtp } from '../services/email.service.js';
+import { recordLoginAttempt } from '../services/loginTracking.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { endSession, startSession } from '../utils/session.js';
@@ -57,11 +58,12 @@ export async function verifyEmail(req, res) {
   }
 
   await verifyOtp(email, 'verify_email', otp);
-  user.emailVerifiedAt = new Date();
-  user.lastLoginAt = new Date();
-  await user.save();
+  // Verifying signs the user in, so it counts as their first login.
+  const now = new Date();
+  await User.updateOne({ _id: user._id }, { $set: { emailVerifiedAt: now, lastLoginAt: now }, $inc: { loginCount: 1 } });
 
   const fresh = await User.findById(user._id).select('+tokenVersion');
+  await recordLoginAttempt(req, { user: fresh, identifier: email, result: 'success', method: 'email_verification' });
   startSession(res, fresh, { remember: true });
   sendSuccess(res, { message: 'Email verified successfully', data: { user: fresh.toPublic() } });
 }
@@ -87,16 +89,26 @@ export async function login(req, res) {
   );
 
   const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
-  if (!user || !valid) throw ApiError.unauthorized('Invalid email or password');
-  if (!user.isActive) throw ApiError.forbidden('This account has been deactivated. Contact support.');
+  // Every outcome is recorded in loginEvents; the client-facing answers stay as generic as before.
+  const fail = async (result, error) => {
+    await recordLoginAttempt(req, { user, identifier, result });
+    throw error;
+  };
+  if (!user) await fail('unknown_account', ApiError.unauthorized('Invalid email or password'));
+  if (!valid) await fail('invalid_password', ApiError.unauthorized('Invalid email or password'));
+  if (!user.isActive) await fail('deactivated', ApiError.forbidden('This account has been deactivated. Contact support.'));
   if (!user.emailVerifiedAt) {
-    throw new ApiError(403, 'Please verify your email before signing in.', [
-      { field: 'verificationRequired', message: user.email },
-    ]);
+    await fail(
+      'unverified',
+      new ApiError(403, 'Please verify your email before signing in.', [{ field: 'verificationRequired', message: user.email }]),
+    );
   }
 
-  user.lastLoginAt = new Date();
-  await user.save();
+  const now = new Date();
+  // Atomic: concurrent logins can't lose an increment.
+  await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: now }, $inc: { loginCount: 1 } });
+  user.lastLoginAt = now;
+  await recordLoginAttempt(req, { user, identifier, result: 'success' });
   startSession(res, user, { remember });
   sendSuccess(res, { message: 'Signed in successfully', data: { user: user.toPublic() } });
 }

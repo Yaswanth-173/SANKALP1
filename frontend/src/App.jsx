@@ -96,8 +96,9 @@ function App() {
         />
 
         {/* Admin console */}
-        <Route path="/admin" element={guard(<AdminPage section="overview" />, ADMIN)} />
+        <Route path="/admin" element={guard(<AdminPage section="dashboard" />, ADMIN)} />
         <Route path="/admin/users" element={guard(<AdminPage section="users" />, ADMIN)} />
+        <Route path="/admin/platform" element={guard(<AdminPage section="platform" />, ADMIN)} />
         <Route path="/admin/suppliers" element={guard(<AdminPage section="suppliers" />, ADMIN)} />
         <Route path="/admin/categories" element={guard(<AdminPage section="categories" />, ADMIN)} />
 

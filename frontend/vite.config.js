@@ -7,7 +7,8 @@ import tailwindcss from '@tailwindcss/vite';
 // production, a Vercel rewrite forwards `/api` to the Render backend.
 const apiProxy = {
   '/api': {
-    target: 'http://localhost:5000',
+    // Dev-only override (read by Node, never bundled), e.g. to point at a test API on another port.
+    target: process.env.API_PROXY_TARGET || 'http://localhost:5000',
     changeOrigin: true,
   },
 };

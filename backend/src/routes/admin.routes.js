@@ -12,7 +12,9 @@ const usersQuery = z.object({
   q: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().max(120).optional()),
 });
 
+// Every route below is admin-only: requireAuth (401 without a valid session), then requireRole (403 otherwise).
 const router = Router().use(requireAuth, requireRole('admin'));
+router.get('/stats', a.stats);
 router.get('/overview', a.overview);
 router.get('/users', validate({ query: usersQuery }), a.listUsers);
 router.patch('/users/:id/active', validObjectId('id'), validate({ body: z.object({ isActive: z.boolean() }) }), a.setUserActive);

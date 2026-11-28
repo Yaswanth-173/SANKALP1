@@ -37,6 +37,8 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     invitedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     lastLoginAt: { type: Date },
+    // Successful sign-ins; incremented atomically on each login.
+    loginCount: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true },
 );
