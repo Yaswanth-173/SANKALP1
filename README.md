@@ -156,7 +156,7 @@ Base path `/api`. Responses: `{ success, message, data, meta? }`; errors: `{ suc
 | Uploads | `POST /projects/:id/files/images` (up to 6 images) · `POST /projects/:id/files/document` (image/PDF), 8 MB each, type checked by content |
 | Materials | `GET /materials`, `/materials/categories`, `/materials/search` (geo radius, city/state/pincode, text, category, sort) · `GET /materials/listings/:id/price-history` · `GET, POST /materials/orders` |
 | Suppliers | `POST /suppliers/register` · `GET /suppliers/mine`, `/suppliers/mine/materials` · `GET /suppliers/:id`, `/:id/materials`, `/:id/reviews` · `POST /suppliers/:id/reviews` · `POST /supplier-materials`, `/supplier-materials/:id/price` |
-| Admin | `GET /admin/overview`, `/admin/users` · `PATCH /admin/users/:id/active` · `GET /suppliers/admin/pending?status=` · `PATCH /suppliers/:id/verify`, `/suppliers/:id/disable` |
+| Admin | `GET /admin/stats` (sign-ups, sign-ins, recent and failed logins), `/admin/overview`, `/admin/users` · `PATCH /admin/users/:id/active` · `GET /suppliers/admin/pending?status=` · `PATCH /suppliers/:id/verify`, `/suppliers/:id/disable` |
 
 ## Security
 - bcrypt-hashed passwords; OTPs stored only as hashes. OTPs expire in 5 minutes, allow 5 attempts, have a 60-second resend cooldown and are single-use. Previous codes are invalidated.
