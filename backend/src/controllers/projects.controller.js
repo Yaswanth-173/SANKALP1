@@ -1,0 +1,507 @@
+import mongoose from 'mongoose';
+import { ContractorMember } from '../models/contractor.js';
+import {
+  BudgetCategory,
+  Expense,
+  ProgressUpdate,
+  Project,
+  ProjectBudget,
+  ProjectFile,
+  ProjectMember,
+  Task,
+} from '../models/project.js';
+import { User } from '../models/User.js';
+import { deliverInvite, upsertProjectInvitee } from '../services/invite.service.js';
+import { getAccessibleProject } from '../services/projectAccess.js';
+import { storeFile } from '../services/storage.service.js';
+import { ApiError } from '../utils/ApiError.js';
+import { sendSuccess } from '../utils/apiResponse.js';
+
+const TASK_POPULATE = { path: 'assignedContractor', select: 'name role company', populate: { path: 'company', select: 'name' } };
+const UPDATE_POPULATE = [
+  { path: 'author', select: 'fullName role' },
+  { path: 'contractor', select: 'name' },
+  { path: 'task', select: 'title' },
+];
+
+async function withTransaction(fn) {
+  const session = await mongoose.startSession();
+  try {
+    let result;
+    await session.withTransaction(async () => {
+      result = await fn(session);
+    });
+    return result;
+  } finally {
+    await session.endSession();
+  }
+}
+
+/* ================= Projects ================= */
+
+export async function createProject(req, res) {
+  const project = await Project.create({ ...req.body, customer: req.user._id });
+  await project.populate('customer', 'fullName');
+  sendSuccess(res, { status: 201, message: 'Project created', data: { project: project.toPublic() } });
+}
+
+export async function updateProject(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
+  project.set(req.body);
+  await project.save();
+  sendSuccess(res, { message: 'Project updated', data: { project: project.toPublic() } });
+}
+
+export async function deleteProject(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
+  // Remove everything that belongs to the project in one transaction so nothing is orphaned.
+  await withTransaction(async (session) => {
+    const pid = project._id;
+    await Promise.all([
+      ProjectMember.deleteMany({ project: pid }, { session }),
+      ProgressUpdate.deleteMany({ project: pid }, { session }),
+      Task.deleteMany({ project: pid }, { session }),
+      ProjectBudget.deleteMany({ project: pid }, { session }),
+      Expense.deleteMany({ project: pid }, { session }),
+      ProjectFile.deleteMany({ project: pid }, { session }),
+    ]);
+    await Project.deleteOne({ _id: pid }, { session });
+  });
+  sendSuccess(res, { message: 'Project deleted' });
+}
+
+export async function listMyProjects(req, res) {
+  let projects;
+  if (req.user.role === 'customer') {
+    projects = await Project.find({ customer: req.user._id }).sort({ createdAt: -1 }).populate('customer', 'fullName');
+  } else {
+    const ids = (await ProjectMember.find({ user: req.user._id }, { project: 1 })).map((m) => m.project);
+    projects = await Project.find({ _id: { $in: ids } }).sort({ createdAt: -1 }).populate('customer', 'fullName');
+  }
+  sendSuccess(res, { data: { projects: projects.map((p) => p.toPublic()) } });
+}
+
+export async function getProject(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const memberships = await ProjectMember.find({ project: project._id }).populate('user', 'fullName email');
+  const members = memberships
+    .filter((m) => m.user)
+    .map((m) => ({ id: m.user._id.toString(), fullName: m.user.fullName, email: m.user.email, roleOnProject: m.roleOnProject }));
+  sendSuccess(res, { data: { project: project.toPublic({ members }) } });
+}
+
+export async function inviteSupervisor(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
+  const { fullName, email, phone } = req.body;
+  const invite = await withTransaction((session) =>
+    upsertProjectInvitee({ project, inviter: req.user, fullName, email, phone, role: 'supervisor', session }),
+  );
+  await deliverInvite({ ...invite, project, inviter: req.user, role: 'supervisor' });
+  sendSuccess(res, {
+    status: 201,
+    message: invite.tempPassword
+      ? 'Supervisor added. Their sign-in details have been emailed to them.'
+      : 'Supervisor added to the project',
+  });
+}
+
+export async function removeMember(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
+  const { deletedCount } = await ProjectMember.deleteOne({ project: project._id, user: req.params.userId });
+  if (!deletedCount) throw ApiError.notFound('Member not found');
+  sendSuccess(res, { message: 'Removed from the project' });
+}
+
+/* ================= Project contractors ================= */
+
+export async function listProjectContractors(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const memberships = await ProjectMember.find({ project: project._id, roleOnProject: 'contractor' }).populate('user', 'email');
+  const userIds = memberships.filter((m) => m.user).map((m) => m.user._id);
+  const emailByUser = new Map(memberships.filter((m) => m.user).map((m) => [m.user._id.toString(), m.user.email]));
+
+  const people = await ContractorMember.find({ user: { $in: userIds } }).populate('company', 'name category').sort({ name: 1 });
+  const contractors = people.map((p) => ({
+    ...p.toPublic(),
+    companyName: p.company?.name ?? null,
+    category: p.company?.category ?? null,
+    userId: p.user.toString(),
+    email: emailByUser.get(p.user.toString()) ?? null,
+  }));
+  sendSuccess(res, { data: { contractors } });
+}
+
+/**
+ * Attach a directory contractor to the project. If they have no login yet a
+ * contractor account is created and the temporary password is emailed.
+ */
+export async function assignContractorToProject(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
+  const { teamMemberId, email, phone } = req.body;
+  const member = await ContractorMember.findById(teamMemberId);
+  if (!member) throw ApiError.notFound('Contractor not found');
+
+  if (member.user) {
+    const linked = await User.findById(member.user);
+    if (linked) {
+      await ProjectMember.updateOne(
+        { project: project._id, user: linked._id },
+        { $setOnInsert: { roleOnProject: 'contractor', addedBy: req.user._id } },
+        { upsert: true },
+      );
+      return sendSuccess(res, { status: 201, message: 'Contractor assigned to the project' });
+    }
+  }
+
+  const inviteEmail = email || member.email;
+  const invitePhone = phone || member.phone;
+  if (!inviteEmail) {
+    throw ApiError.badRequest('This contractor has no login yet - provide an email and phone to invite them', [
+      { field: 'email', message: 'Enter a valid email address' },
+    ]);
+  }
+
+  const invite = await withTransaction(async (session) => {
+    const result = await upsertProjectInvitee({
+      project,
+      inviter: req.user,
+      fullName: member.name,
+      email: inviteEmail,
+      phone: invitePhone,
+      role: 'contractor',
+      session,
+    });
+    await ContractorMember.updateOne(
+      { _id: member._id },
+      { $set: { user: result.user._id, email: inviteEmail, phone: invitePhone } },
+      { session },
+    );
+    return result;
+  });
+  await deliverInvite({ ...invite, project, inviter: req.user, role: 'contractor' });
+  sendSuccess(res, {
+    status: 201,
+    message: invite.tempPassword
+      ? 'Contractor assigned. Their sign-in details have been emailed to them.'
+      : 'Contractor assigned to the project',
+  });
+}
+
+/* ================= Progress ================= */
+
+// Fixed construction phases; status derives from the project's progress %.
+const MILESTONES = [
+  { key: 'foundation', label: 'Foundation Work', threshold: 15 },
+  { key: 'plinth', label: 'Plinth & Columns', threshold: 30 },
+  { key: 'walls', label: 'Wall Construction', threshold: 55 },
+  { key: 'electrical', label: 'Electrical Work', threshold: 75 },
+  { key: 'plumbing', label: 'Plumbing Work', threshold: 90 },
+  { key: 'finishing', label: 'Finishing', threshold: 100 },
+];
+
+const addDays = (dateKey, days) => {
+  const d = new Date(`${dateKey}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+function buildMilestones(project) {
+  const progress = project.progressPercent ?? 0;
+  let ranges = null;
+  if (project.startDate && project.expectedCompletion) {
+    const totalDays = Math.max(1, Math.round((Date.parse(project.expectedCompletion) - Date.parse(project.startDate)) / 86_400_000));
+    const per = totalDays / MILESTONES.length;
+    ranges = MILESTONES.map((_, i) => ({
+      start: addDays(project.startDate, Math.round(i * per)),
+      end: addDays(project.startDate, Math.round((i + 1) * per)),
+    }));
+  }
+  let prev = 0;
+  return MILESTONES.map((m, i) => {
+    const status = progress >= m.threshold ? 'completed' : progress >= prev ? 'in_progress' : 'pending';
+    prev = m.threshold;
+    return { key: m.key, label: m.label, status, startDate: ranges?.[i].start ?? null, endDate: ranges?.[i].end ?? null };
+  });
+}
+
+export async function getProjectProgress(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const [updates, counts] = await Promise.all([
+    ProgressUpdate.find({ project: project._id }).sort({ createdAt: -1 }).limit(50).populate(UPDATE_POPULATE),
+    Task.aggregate([{ $match: { project: project._id } }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+  ]);
+  const taskCounts = { pending: 0, in_progress: 0, completed: 0 };
+  for (const c of counts) taskCounts[c._id] = c.count;
+
+  sendSuccess(res, {
+    data: {
+      project: project.toPublic(),
+      milestones: buildMilestones(project),
+      updates: updates.map((u) => u.toPublic()),
+      taskCounts,
+    },
+  });
+}
+
+/** Most recent update that set a percentage drives the project's live progress. */
+async function syncProjectProgress(projectId, session) {
+  const latest = await ProgressUpdate.findOne({ project: projectId, progressPercent: { $ne: null } })
+    .sort({ createdAt: -1 })
+    .session(session);
+  if (latest) await Project.updateOne({ _id: projectId }, { $set: { progressPercent: latest.progressPercent } }, { session });
+}
+
+export async function addProgressUpdate(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const { title, description, progressPercent, photoUrls, location, taskId } = req.body;
+
+  let contractor = null;
+  if (req.user.role === 'contractor') {
+    contractor = (await ContractorMember.findOne({ user: req.user._id }, { _id: 1 }))?._id ?? null;
+  }
+  let task = null;
+  if (taskId) task = (await Task.findOne({ _id: taskId, project: project._id }, { _id: 1 }))?._id ?? null;
+
+  const update = await withTransaction(async (session) => {
+    const [created] = await ProgressUpdate.create(
+      [{ project: project._id, author: req.user._id, title, description, progressPercent, photoUrls, location, task, contractor }],
+      { session },
+    );
+    if (progressPercent != null) await syncProjectProgress(project._id, session);
+    return created;
+  });
+  await update.populate(UPDATE_POPULATE);
+  sendSuccess(res, { status: 201, message: 'Update posted', data: { update: update.toPublic() } });
+}
+
+export async function editProgressUpdate(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const update = await withTransaction(async (session) => {
+    const doc = await ProgressUpdate.findOne({ _id: req.params.updateId, project: project._id }).session(session);
+    if (!doc) throw ApiError.notFound('Update not found');
+    const { title, description, progressPercent, photoUrls, location } = req.body;
+    doc.set({ title, description: description ?? null, progressPercent: progressPercent ?? null, photoUrls, location: location ?? null });
+    await doc.save({ session });
+    await syncProjectProgress(project._id, session);
+    return doc;
+  });
+  await update.populate(UPDATE_POPULATE);
+  sendSuccess(res, { message: 'Update saved', data: { update: update.toPublic() } });
+}
+
+export async function deleteProgressUpdate(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  await withTransaction(async (session) => {
+    const { deletedCount } = await ProgressUpdate.deleteOne({ _id: req.params.updateId, project: project._id }, { session });
+    if (!deletedCount) throw ApiError.notFound('Update not found');
+    await syncProjectProgress(project._id, session);
+  });
+  sendSuccess(res, { message: 'Update deleted' });
+}
+
+/* ================= Project tasks ================= */
+
+export async function listProjectTasks(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const tasks = await Task.find({ project: project._id }).sort({ createdAt: -1 }).populate(TASK_POPULATE);
+  sendSuccess(res, { data: { tasks: tasks.map((t) => t.toPublic()) } });
+}
+
+export async function assignTask(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const { contractorMemberId, startDate, dueDate } = req.body;
+
+  if (contractorMemberId) {
+    const person = await ContractorMember.findById(contractorMemberId, { user: 1 });
+    const onProject =
+      person?.user && (await ProjectMember.exists({ project: project._id, user: person.user, roleOnProject: 'contractor' }));
+    if (!onProject) throw ApiError.badRequest('Assign this contractor to the project before assigning them a task');
+  }
+
+  const task = await Task.findOneAndUpdate(
+    { _id: req.params.taskId, project: project._id },
+    { $set: { assignedContractor: contractorMemberId ?? null, startDate: startDate ?? null, dueDate: dueDate ?? null } },
+    { returnDocument: 'after', runValidators: true },
+  ).populate(TASK_POPULATE);
+  if (!task) throw ApiError.notFound('Task not found');
+  sendSuccess(res, { message: 'Task assignment saved', data: { task: task.toPublic() } });
+}
+
+const statusTimestamps = (status) =>
+  status === 'in_progress' ? { startedAt: new Date() } : status === 'completed' ? { completedAt: new Date() } : {};
+
+export async function updateProjectTaskProgress(req, res) {
+  const filter = { _id: req.params.taskId, project: req.params.id };
+  if (req.user.role === 'contractor') {
+    // Contractors may only update tasks assigned to them, on projects they belong to.
+    await getAccessibleProject(req.user, req.params.id);
+    const me = await ContractorMember.find({ user: req.user._id }, { _id: 1 });
+    filter.assignedContractor = { $in: me.map((m) => m._id) };
+  } else {
+    await getAccessibleProject(req.user, req.params.id);
+  }
+
+  const { status, progressPercent } = req.body;
+  const set = { ...statusTimestamps(status) };
+  if (status) set.status = status;
+  if (progressPercent != null) set.progressPercent = progressPercent;
+
+  const task = await Task.findOneAndUpdate(filter, { $set: set }, { returnDocument: 'after', runValidators: true }).populate(TASK_POPULATE);
+  if (!task) throw ApiError.notFound('Task not found');
+  sendSuccess(res, { message: 'Task updated', data: { task: task.toPublic() } });
+}
+
+export async function deleteProjectTask(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const { deletedCount } = await Task.deleteOne({ _id: req.params.taskId, project: project._id });
+  if (!deletedCount) throw ApiError.notFound('Task not found');
+  sendSuccess(res, { message: 'Task removed' });
+}
+
+/* ================= Budget & expenses ================= */
+
+async function activeCategoryNames() {
+  return (await BudgetCategory.find({ isActive: true }).sort({ sortOrder: 1, name: 1 })).map((c) => c.name);
+}
+
+export async function getBudgetOverview(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const totalBudget = project.totalBudget ?? 0;
+
+  const [defs, budgets, spentRows, recent] = await Promise.all([
+    BudgetCategory.find().sort({ sortOrder: 1, name: 1 }),
+    ProjectBudget.find({ project: project._id }),
+    Expense.aggregate([
+      { $match: { project: project._id } },
+      {
+        $group: {
+          _id: '$category',
+          spent: { $sum: '$amount' },
+          pending: { $sum: { $cond: [{ $eq: ['$status', 'pending'] }, '$amount', 0] } },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
+    Expense.find({ project: project._id }).sort({ expenseDate: -1, createdAt: -1 }).limit(10),
+  ]);
+
+  const budgetBy = new Map(budgets.map((b) => [b.category, b.budgetedAmount]));
+  const spentBy = new Map(spentRows.map((r) => [r._id, r.spent]));
+  // Active categories first (admin order); categories disabled after they already
+  // had money against them stay visible so real spend never disappears.
+  const defined = defs.map((d) => d.name);
+  const names = new Set(defs.filter((d) => d.isActive).map((d) => d.name));
+  for (const n of budgetBy.keys()) names.add(n);
+  for (const n of spentBy.keys()) names.add(n);
+  const ordered = [...defined.filter((n) => names.has(n)), ...[...names].filter((n) => !defined.includes(n)).sort()];
+
+  const totalSpent = spentRows.reduce((s, r) => s + r.spent, 0);
+  sendSuccess(res, {
+    data: {
+      totalBudget,
+      totalSpent,
+      totalPending: spentRows.reduce((s, r) => s + r.pending, 0),
+      remaining: totalBudget - totalSpent,
+      totalExpenseCount: spentRows.reduce((s, r) => s + r.count, 0),
+      categories: ordered.map((category) => ({
+        category,
+        budgetedAmount: budgetBy.get(category) || 0,
+        spentAmount: spentBy.get(category) || 0,
+      })),
+      recentExpenses: recent.map((e) => e.toPublic()),
+    },
+  });
+}
+
+export async function setBudgetCategories(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
+  const { categories, totalBudget } = req.body;
+  const valid = new Set(await activeCategoryNames());
+  const unknown = categories.find((c) => !valid.has(c.category));
+  if (unknown) throw ApiError.badRequest(`Unknown category: ${unknown.category}`);
+
+  await withTransaction(async (session) => {
+    for (const c of categories) {
+      await ProjectBudget.updateOne(
+        { project: project._id, category: c.category },
+        { $set: { budgetedAmount: c.budgetedAmount } },
+        { upsert: true, session },
+      );
+    }
+    if (totalBudget != null) await Project.updateOne({ _id: project._id }, { $set: { totalBudget } }, { session });
+  });
+  sendSuccess(res, { message: 'Budget updated' });
+}
+
+export async function listExpenses(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const expenses = await Expense.find({ project: project._id }).sort({ expenseDate: -1, createdAt: -1 }).limit(2000);
+  sendSuccess(res, { data: { expenses: expenses.map((e) => e.toPublic()) } });
+}
+
+async function assertCategory(category) {
+  if (!(await activeCategoryNames()).includes(category)) {
+    throw ApiError.badRequest('Please fix the highlighted fields', [{ field: 'category', message: 'Choose a valid category' }]);
+  }
+}
+
+export async function createExpense(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  await assertCategory(req.body.category);
+  const expense = await Expense.create({ ...req.body, project: project._id, createdBy: req.user._id });
+  sendSuccess(res, { status: 201, message: 'Expense recorded', data: { expense: expense.toPublic() } });
+}
+
+export async function updateExpense(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  await assertCategory(req.body.category);
+  const expense = await Expense.findOne({ _id: req.params.expenseId, project: project._id });
+  if (!expense) throw ApiError.notFound('Expense not found');
+  const { receiptUrl, ...rest } = req.body;
+  expense.set(rest);
+  if (receiptUrl) expense.receiptUrl = receiptUrl;
+  await expense.save();
+  sendSuccess(res, { message: 'Expense updated', data: { expense: expense.toPublic() } });
+}
+
+export async function deleteExpense(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
+  const { deletedCount } = await Expense.deleteOne({ _id: req.params.expenseId, project: project._id });
+  if (!deletedCount) throw ApiError.notFound('Expense not found');
+  sendSuccess(res, { message: 'Expense deleted' });
+}
+
+/* ================= File uploads ================= */
+
+async function saveUploads(req, files, kind) {
+  const project = await getAccessibleProject(req.user, req.params.id);
+  const saved = [];
+  for (const file of files) {
+    const stored = await storeFile(file, { folder: `projects/${project._id}` });
+    const doc = await ProjectFile.create({
+      project: project._id,
+      uploadedBy: req.user._id,
+      kind,
+      url: stored.url,
+      publicId: stored.publicId,
+      resourceType: stored.resourceType,
+      originalName: file.originalname?.slice(0, 255),
+      mimeType: stored.mimeType,
+      sizeBytes: file.size,
+    });
+    saved.push({ id: doc._id.toString(), url: doc.url, name: doc.originalName, mimeType: doc.mimeType });
+  }
+  return saved;
+}
+
+export async function uploadProjectImages(req, res) {
+  if (!req.files?.length) throw ApiError.badRequest('Choose at least one image to upload');
+  const files = await saveUploads(req, req.files, 'photo');
+  sendSuccess(res, { status: 201, message: 'Uploaded', data: { files } });
+}
+
+export async function uploadProjectDocument(req, res) {
+  if (!req.file) throw ApiError.badRequest('Choose a file to upload');
+  const [file] = await saveUploads(req, [req.file], 'document');
+  sendSuccess(res, { status: 201, message: 'Uploaded', data: { file } });
+}

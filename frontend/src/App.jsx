@@ -1,0 +1,110 @@
+import { lazy, Suspense } from 'react'
+import { Route, Routes } from 'react-router'
+import LandingPage from './pages/LandingPage.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
+import { contractorNavItems } from './utils/supervisorNav.js'
+
+// Every page except the landing page is code-split and loaded on demand.
+const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
+const SignUpPage = lazy(() => import('./pages/SignUpPage.jsx'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'))
+const CustomerDashboard = lazy(() => import('./pages/CustomerDashboard.jsx'))
+const CalendarPage = lazy(() => import('./pages/CalendarPage.jsx'))
+const NotesPage = lazy(() => import('./pages/NotesPage.jsx'))
+const MessagesPage = lazy(() => import('./pages/MessagesPage.jsx'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'))
+const ContractorsPage = lazy(() => import('./pages/ContractorsPage.jsx'))
+const ContractorDetailPage = lazy(() => import('./pages/ContractorDetailPage.jsx'))
+const CartPage = lazy(() => import('./pages/CartPage.jsx'))
+const TaskTrackerPage = lazy(() => import('./pages/TaskTrackerPage.jsx'))
+const MaterialsPage = lazy(() => import('./pages/MaterialsPage.jsx'))
+const SupplierDetailPage = lazy(() => import('./pages/SupplierDetailPage.jsx'))
+const BecomeSupplierPage = lazy(() => import('./pages/BecomeSupplierPage.jsx'))
+const CostComparisonPage = lazy(() => import('./pages/CostComparisonPage.jsx'))
+const ProjectsPage = lazy(() => import('./pages/ProjectsPage.jsx'))
+const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage.jsx'))
+const ProgressUpdatesPage = lazy(() => import('./pages/ProgressUpdatesPage.jsx'))
+const BudgetExpensesPage = lazy(() => import('./pages/BudgetExpensesPage.jsx'))
+const SupervisorDashboardPage = lazy(() => import('./pages/SupervisorDashboardPage.jsx'))
+const SupervisorProjectDetailPage = lazy(() => import('./pages/SupervisorProjectDetailPage.jsx'))
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'))
+const SystemStatus = lazy(() => import('./pages/SystemStatus.jsx'))
+const NotFound = lazy(() => import('./pages/NotFound.jsx'))
+
+const CUSTOMER = ['customer']
+const ADMIN = ['admin']
+
+// `roles` omitted = any signed-in user; otherwise only those roles
+// (others are redirected to their own home by ProtectedRoute).
+const guard = (element, roles) => <ProtectedRoute allowRoles={roles}>{element}</ProtectedRoute>
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-svh items-center justify-center bg-navy-950" role="status" aria-label="Loading">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-ink/20 border-t-gold-400" />
+    </div>
+  )
+}
+
+function App() {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        {/* Public */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignUpPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/status" element={<SystemStatus />} />
+
+        {/* Customer (homeowner) portal */}
+        <Route path="/dashboard" element={guard(<CustomerDashboard />, CUSTOMER)} />
+        <Route path="/dashboard/projects" element={guard(<ProjectsPage />, CUSTOMER)} />
+        <Route path="/dashboard/projects/:id" element={guard(<ProjectDetailPage />, CUSTOMER)} />
+        <Route path="/dashboard/calendar" element={guard(<CalendarPage />, CUSTOMER)} />
+        <Route path="/dashboard/notes" element={guard(<NotesPage />, CUSTOMER)} />
+        <Route path="/dashboard/messages" element={guard(<MessagesPage />, CUSTOMER)} />
+        <Route path="/dashboard/contractors" element={guard(<ContractorsPage />, CUSTOMER)} />
+        <Route path="/dashboard/contractors/:slug" element={guard(<ContractorDetailPage />, CUSTOMER)} />
+        <Route path="/dashboard/cart" element={guard(<CartPage />, CUSTOMER)} />
+        <Route path="/dashboard/tasks" element={guard(<TaskTrackerPage />, CUSTOMER)} />
+        <Route path="/dashboard/materials" element={guard(<MaterialsPage />, CUSTOMER)} />
+        <Route path="/dashboard/materials/suppliers/:id" element={guard(<SupplierDetailPage />, CUSTOMER)} />
+        <Route path="/dashboard/cost-comparison" element={guard(<CostComparisonPage />, CUSTOMER)} />
+
+        {/* Shared across roles */}
+        <Route path="/dashboard/settings" element={guard(<SettingsPage />)} />
+        <Route path="/dashboard/materials/become-a-supplier" element={guard(<BecomeSupplierPage />)} />
+        <Route path="/dashboard/progress" element={guard(<ProgressUpdatesPage />, ['customer', 'supervisor', 'contractor'])} />
+        <Route path="/dashboard/budget" element={guard(<BudgetExpensesPage />, ['customer', 'supervisor'])} />
+
+        {/* Supervisor portal */}
+        <Route path="/supervisor" element={guard(<SupervisorDashboardPage />, ['supervisor'])} />
+        <Route path="/supervisor/projects/:id" element={guard(<SupervisorProjectDetailPage />, ['supervisor'])} />
+
+        {/* Contractor portal (same screens, contractor navigation) */}
+        <Route
+          path="/contractor"
+          element={guard(
+            <SupervisorDashboardPage basePath="/contractor" navItems={contractorNavItems} subtitle="Projects you've been assigned to." />,
+            ['contractor'],
+          )}
+        />
+        <Route
+          path="/contractor/projects/:id"
+          element={guard(<SupervisorProjectDetailPage basePath="/contractor" navItems={contractorNavItems} />, ['contractor'])}
+        />
+
+        {/* Admin console */}
+        <Route path="/admin" element={guard(<AdminPage section="overview" />, ADMIN)} />
+        <Route path="/admin/users" element={guard(<AdminPage section="users" />, ADMIN)} />
+        <Route path="/admin/suppliers" element={guard(<AdminPage section="suppliers" />, ADMIN)} />
+        <Route path="/admin/categories" element={guard(<AdminPage section="categories" />, ADMIN)} />
+
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
+  )
+}
+
+export default App
