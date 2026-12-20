@@ -6,6 +6,7 @@ import { contractorNavItems } from './utils/supervisorNav.js'
 
 // Every page except the landing page is code-split and loaded on demand.
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage.jsx'))
 const SignUpPage = lazy(() => import('./pages/SignUpPage.jsx'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'))
 const CustomerDashboard = lazy(() => import('./pages/CustomerDashboard.jsx'))
@@ -56,6 +57,7 @@ function App() {
         <Route path="/signup" element={<SignUpPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/status" element={<SystemStatus />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
 
         {/* Customer (homeowner) portal */}
         <Route path="/dashboard" element={guard(<CustomerDashboard />, CUSTOMER)} />

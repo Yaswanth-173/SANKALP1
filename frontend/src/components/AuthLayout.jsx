@@ -78,6 +78,9 @@ function AuthLayout({ eyebrow, title, subtitle, children, footer }) {
             {footer}
           </motion.div>
         )}
+        <p className="mt-5 text-center text-xs text-ink/35">
+          <Link to="/privacy" className="hover:text-gold-400">Privacy policy</Link>
+        </p>
       </motion.div>
     </div>
   )

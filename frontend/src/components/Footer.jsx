@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { Link } from 'react-router'
 import LogoTilt from './LogoTilt.jsx'
 
 function Footer() {
@@ -35,7 +36,10 @@ function Footer() {
           <span>Andhra Pradesh, India</span>
         </motion.div>
         <p className="text-xs text-ink/30">
-          © {new Date().getFullYear()} Sankalp. All rights reserved.
+          © {new Date().getFullYear()} Sankalp. All rights reserved. ·{' '}
+          <Link to="/privacy" className="underline-offset-2 hover:text-gold-400 hover:underline">
+            Privacy policy
+          </Link>
         </p>
       </motion.div>
     </footer>
