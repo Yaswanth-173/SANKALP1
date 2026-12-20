@@ -3,15 +3,17 @@ import { env } from '../config/env.js';
 
 /**
  * Factory so each sensitive route group (auth, OTP, uploads) gets its own
- * bucket and message. Responses use the standard API error envelope.
+ * bucket and message. Responses use the standard API error envelope. Extra
+ * options (keyGenerator, skipSuccessfulRequests, ...) go to express-rate-limit.
  */
-export function createLimiter({ windowMs, limit, message }) {
+export function createLimiter({ windowMs, limit, message, ...options }) {
   return rateLimit({
     windowMs,
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     skip: () => env.NODE_ENV === 'test',
+    ...options,
     handler: (req, res, next, options) => {
       res.status(options.statusCode).json({
         success: false,
@@ -26,4 +28,47 @@ export const apiLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   limit: env.isProd ? 300 : 3000,
   message: 'Too many requests from this network. Please wait a few minutes and try again.',
+});
+
+/*
+ * Per-account limits. The IP limits trust X-Forwarded-For (TRUST_PROXY), and
+ * anyone calling the Render host directly can forge that header, so these key
+ * on the account or email instead and hold whatever IP the caller claims.
+ * Mount them after validate(): they read the cleaned, lower-cased body.
+ */
+
+/** Wrong passwords for one email/username. Successful sign-ins don't count. */
+export const loginAccountLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `login:${req.body.email}`,
+  message: 'Too many wrong passwords for this account. Wait 15 minutes, or reset your password.',
+});
+
+/** Lifts that lock, e.g. after a password reset proved the person owns the email. */
+export function clearLoginLock(...identifiers) {
+  for (const id of identifiers) if (id) loginAccountLimiter.resetKey(`login:${id}`);
+}
+
+/** Code emails (sign-up, resend, password reset) to one address. Rejected requests don't count. */
+export const otpEmailLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipFailedRequests: true,
+  keyGenerator: (req) => `otp:${req.body.email}`,
+  message: 'Too many codes sent to this email address. Please wait 15 minutes before asking again.',
+});
+
+/**
+ * Site-wide ceiling on code emails, below Gmail's ~500 messages a day, so a
+ * flood of fake sign-ups can't get the sending Gmail account suspended.
+ * In-memory, so it resets when the server restarts.
+ */
+export const emailDailyCap = createLimiter({
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: env.isProd ? 400 : 4000,
+  skipFailedRequests: true,
+  keyGenerator: () => 'all',
+  message: 'Sankalp has sent too many emails today. Please try again tomorrow.',
 });

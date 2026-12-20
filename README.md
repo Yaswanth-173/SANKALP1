@@ -56,7 +56,7 @@ Fill in `backend/.env`:
 | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | **Gmail API over HTTPS. Required on Render free, which blocks SMTP.** Uses an OAuth client of type "Desktop app"; `npm run gmail:token` fills in the refresh token. |
 | `GMAIL_APP_PASSWORD` | Gmail SMTP with a 16-character [App Password](https://myaccount.google.com/apppasswords). Fine locally (port 587). Used only if the Gmail API values are missing. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email via Resend (takes priority when set). `EMAIL_FROM` must use a domain verified in Resend. |
-| `TRUST_PROXY` | Production only: proxy hops in front of the API (default `1` for Render). |
+| `TRUST_PROXY` | Production only: proxy hops in front of the API (default `1`). **Use `4` behind the Vercel rewrite** (Vercel, Cloudflare and Render's load balancer sit in front); with `1` every visitor shares one rate-limit bucket. `loginEvents.forwardedFor` shows the chain. |
 | *(no email provider)* | **OTP codes and invite passwords are printed in the backend console (development only).** In production the API refuses to send without a provider. |
 | `CLOUDINARY_*` | File uploads. **Until set, upload endpoints answer 503 with a clear message**; everything else works. |
 
@@ -99,7 +99,7 @@ Browser ──> Vercel  (frontend/dist, SPA fallback)
 ```
 
 1. **Render: Web Service.** Root Directory `backend`, build `npm install`, start `npm start`, health check path `/api/health`.
-   - Environment: `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL` (the Vercel URL), `GMAIL_USER`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`.
+   - Environment: `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL` (the Vercel URL), `GMAIL_USER`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `TRUST_PROXY=4`.
    - Render sets `PORT` itself.
 2. **Atlas.** Network Access must allow `0.0.0.0/0`, because Render has no fixed outbound IP. Use a strong database password.
 3. **Vercel.** Root Directory `frontend`, framework Vite, no environment variables. Put the Render URL into the `destination` in `frontend/vercel.json`.
@@ -164,6 +164,7 @@ Base path `/api`. Responses: `{ success, message, data, meta? }`; errors: `{ suc
 - Generic answers for forgot-password and resend, so they don't reveal whether an account exists. Login timing is equalised the same way.
 - Zod validation on every input; `$`/dotted/prototype keys stripped; `strictQuery`.
 - CORS allow-list, Helmet, rate limits: global; stricter for auth, OTP sending, uploads and orders.
+- Per-account limits that hold even if a caller forges its IP: 10 wrong passwords per account per 15 min (a password reset lifts it), 5 code emails per address per 15 min, and 400 code emails a day site-wide (under Gmail's daily cap).
 - Orders read prices on the server and decrement tracked stock atomically, so they can't oversell. No payments are taken.
 
 ---

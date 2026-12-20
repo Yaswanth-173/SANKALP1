@@ -4,6 +4,7 @@ import { OtpVerification } from '../models/OtpVerification.js';
 import { issueOtp, verifyOtp, OTP_TTL_MINUTES, OTP_RESEND_COOLDOWN_SECONDS } from '../services/otp.service.js';
 import { sendPasswordResetOtp, sendVerificationOtp } from '../services/email.service.js';
 import { recordLoginAttempt } from '../services/loginTracking.js';
+import { clearLoginLock } from '../middleware/rateLimiter.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { endSession, startSession } from '../utils/session.js';
@@ -145,13 +146,17 @@ export async function resetPassword(req, res) {
   const userId = await verifyOtp(email, 'reset_password', otp);
 
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
-  const result = await User.updateOne(
+  const user = await User.findOneAndUpdate(
     { _id: userId, email },
     { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
-  );
-  if (!result.matchedCount) throw ApiError.badRequest('Invalid or expired code');
+  )
+    .select('username')
+    .lean();
+  if (!user) throw ApiError.badRequest('Invalid or expired code');
 
   await OtpVerification.deleteMany({ email, purpose: 'reset_password' });
+  // The code proved they own the email, so lift any wrong-password lock (by email or username).
+  clearLoginLock(email, user.username);
   endSession(res);
   sendSuccess(res, { message: 'Password reset successfully. Please sign in with your new password.' });
 }

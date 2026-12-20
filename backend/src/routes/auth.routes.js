@@ -1,7 +1,12 @@
 import { Router } from 'express';
 import * as auth from '../controllers/auth.controller.js';
 import { requireAuth } from '../middleware/auth.js';
-import { createLimiter } from '../middleware/rateLimiter.js';
+import {
+  createLimiter,
+  emailDailyCap,
+  loginAccountLimiter,
+  otpEmailLimiter,
+} from '../middleware/rateLimiter.js';
 import { validate } from '../middleware/validate.js';
 import * as v from '../validators/auth.validators.js';
 
@@ -21,13 +26,16 @@ const otpSendLimiter = createLimiter({
   message: 'Too many code requests. Please wait a few minutes before trying again.',
 });
 
-router.post('/register', otpSendLimiter, validate({ body: v.registerSchema }), auth.register);
+// Per-address limits on top of the IP limit, for every route that emails a code.
+const sendsCode = [otpEmailLimiter, emailDailyCap];
+
+router.post('/register', otpSendLimiter, validate({ body: v.registerSchema }), ...sendsCode, auth.register);
 router.post('/verify-email', authLimiter, validate({ body: v.verifyEmailSchema }), auth.verifyEmail);
-router.post('/resend-verification', otpSendLimiter, validate({ body: v.emailOnlySchema }), auth.resendVerification);
-router.post('/login', authLimiter, validate({ body: v.loginSchema }), auth.login);
+router.post('/resend-verification', otpSendLimiter, validate({ body: v.emailOnlySchema }), ...sendsCode, auth.resendVerification);
+router.post('/login', authLimiter, validate({ body: v.loginSchema }), loginAccountLimiter, auth.login);
 router.post('/logout', auth.logout);
 router.get('/me', requireAuth, auth.me);
-router.post('/forgot-password', otpSendLimiter, validate({ body: v.emailOnlySchema }), auth.forgotPassword);
+router.post('/forgot-password', otpSendLimiter, validate({ body: v.emailOnlySchema }), ...sendsCode, auth.forgotPassword);
 router.post('/reset-password', authLimiter, validate({ body: v.resetPasswordSchema }), auth.resetPassword);
 router.patch('/profile', requireAuth, validate({ body: v.profileSchema }), auth.updateProfile);
 router.post('/change-password', requireAuth, authLimiter, validate({ body: v.changePasswordSchema }), auth.changePassword);
