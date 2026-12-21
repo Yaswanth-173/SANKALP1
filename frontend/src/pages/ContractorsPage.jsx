@@ -6,7 +6,8 @@ import { Button } from '../components/app/ui.jsx'
 import CategoryTabs from '../components/contractors/CategoryTabs.jsx'
 import ContractorCard from '../components/contractors/ContractorCard.jsx'
 import { CartIcon, SearchIcon } from '../components/contractors/contractorIcons.jsx'
-import { CONTRACTOR_GROUPS, FULL_HOUSE, isCartDealNote } from '../data/contractorCategories.js'
+import { ALL_CATEGORIES, CONTRACTOR_GROUPS, FULL_HOUSE, isCartDealNote } from '../data/contractorCategories.js'
+import { CONTRACTOR_PHOTOS } from '../data/contractorPhotos.js'
 import { apiFetch } from '../utils/api.js'
 
 function ContractorsPage() {
@@ -137,6 +138,29 @@ function ContractorsPage() {
 
           {visibleCategories.length === 0 && !showFullHouse && (
             <p className="mt-10 text-center text-sm text-ink/40">No contractors match "{query}".</p>
+          )}
+
+          {Object.keys(CONTRACTOR_PHOTOS).length > 0 && (
+            <details className="group mt-10 text-xs text-ink/45">
+              <summary className="cursor-pointer select-none list-none hover:text-ink/70">
+                Photos from Wikimedia Commons, used under free licences and cropped to fit. <span className="underline underline-offset-2">Photo credits</span>
+              </summary>
+              <ul className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2 xl:grid-cols-3">
+                {[FULL_HOUSE, ...ALL_CATEGORIES]
+                  .filter((c) => CONTRACTOR_PHOTOS[c.slug])
+                  .map((c) => {
+                    const p = CONTRACTOR_PHOTOS[c.slug]
+                    return (
+                      <li key={c.slug} className="truncate">
+                        <span className="text-ink/60">{c.name}:</span>{' '}
+                        <a href={p.page} target="_blank" rel="noreferrer" data-no-translate className="hover:text-gold-400 hover:underline">
+                          {p.artist}, {p.license}
+                        </a>
+                      </li>
+                    )
+                  })}
+              </ul>
+            </details>
           )}
 
           <AnimatePresence>

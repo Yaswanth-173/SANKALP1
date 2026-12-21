@@ -369,4 +369,7 @@ export default {
   "Team Size": ["టీమ్ పరిమాణం", "टीम का आकार"],
   "This contractor category doesn't exist.": ["ఈ కాంట్రాక్టర్ వర్గం లేదు.", "यह ठेकेदार श्रेणी मौजूद नहीं है."],
   "We haven't onboarded contractor businesses for this category yet, so we can't show real experience, ratings or pricing here. Send a request below and our team will follow up once a match is ready.": ["ఈ వర్గానికి ఇంకా కాంట్రాక్టర్ వ్యాపారాలను చేర్చలేదు, కాబట్టి నిజమైన అనుభవం, రేటింగ్‌లు లేదా ధరలు ఇక్కడ చూపించలేం. కింద అభ్యర్థన పంపండి, సరైనవారు దొరికిన తర్వాత మా టీమ్ సంప్రదిస్తుంది.", "इस श्रेणी के लिए अभी ठेकेदार व्यवसाय नहीं जुड़े हैं, इसलिए असली अनुभव, रेटिंग या कीमत यहां नहीं दिखा सकते. नीचे अनुरोध भेजें, सही मिलान मिलने पर हमारी टीम संपर्क करेगी."],
+  // Contractor directory photos
+  "Photos from Wikimedia Commons, used under free licences and cropped to fit.": ["ఫోటోలు వికీమీడియా కామన్స్ నుండి, ఉచిత లైసెన్స్‌ల కింద వాడబడ్డాయి, సరిపోయేలా కత్తిరించబడ్డాయి.", "फ़ोटो विकिमीडिया कॉमन्स से, मुफ़्त लाइसेंस के तहत इस्तेमाल किए गए और फ़िट करने के लिए क्रॉप किए गए."],
+  "Photo credits": ["ఫోటో క్రెడిట్స్", "फ़ोटो श्रेय"],
 }

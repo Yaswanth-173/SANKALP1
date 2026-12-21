@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
+import { CircleCheck, Hammer, HardHat, House, Store } from 'lucide-react'
 import AuthLayout from '../components/AuthLayout.jsx'
 import FormField from '../components/FormField.jsx'
 import PasswordToggle from '../components/PasswordToggle.jsx'
@@ -12,32 +13,81 @@ import { apiFetch } from '../lib/api.js'
 import { roleHome } from '../utils/roleHome.js'
 import { isPartnerPortal, normalizePartnerId, PARTNER_ID_RE, PORTALS, portalOf } from '../utils/partners.js'
 
+// What each kind of account is, in plain words, with a picture-like icon.
+const PORTAL_LOOK = {
+  homeowner: { icon: House, hint: 'Building or renovating my home' },
+  supervisor: { icon: HardHat, hint: 'I run construction sites' },
+  contractor: { icon: Hammer, hint: 'I do the work on site' },
+  supplier: { icon: Store, hint: 'I sell building materials' },
+}
+
 /** Homeowner / Supervisor / Contractor / Supplier. Partners sign in with their Sankalp ID. */
-function PortalTabs({ value, onChange }) {
+function PortalOptions({ value, onChange }) {
+  const refs = useRef([])
+  const move = (e, i) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (!step) return
+    e.preventDefault()
+    const next = (i + step + PORTALS.length) % PORTALS.length
+    onChange(PORTALS[next].key)
+    refs.current[next]?.focus()
+  }
   return (
-    <div role="tablist" aria-label="Sign in as" className="grid grid-cols-2 gap-1 rounded-xl border border-ink/10 bg-navy-900/60 p-1 sm:grid-cols-4">
-      {PORTALS.map((p) => {
+    <div role="radiogroup" aria-label="Sign in as" className="grid grid-cols-2 gap-2.5">
+      {PORTALS.map((p, i) => {
         const active = p.key === value
+        const { icon: Icon, hint } = PORTAL_LOOK[p.key]
         return (
-          <button
+          <motion.button
             key={p.key}
+            ref={(el) => (refs.current[i] = el)}
             type="button"
-            role="tab"
-            aria-selected={active}
+            role="radio"
+            aria-checked={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(p.key)}
-            className={`relative rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${
-              active ? 'text-charcoal' : 'text-ink/60 hover:text-ink'
+            onKeyDown={(e) => move(e, i)}
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            className={`relative flex min-h-[4.75rem] items-start gap-3 rounded-2xl border p-3 text-left outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-gold-500/60 ${
+              active ? 'border-gold-500/70' : 'border-ink/10 bg-ink/[0.02] hover:border-gold-500/35'
             }`}
           >
             {active && (
               <motion.span
-                layoutId="portal-tab"
-                className="absolute inset-0 rounded-lg bg-gold-500"
-                transition={{ type: 'spring', stiffness: 400, damping: 34 }}
+                layoutId="portal-option"
+                aria-hidden="true"
+                className="absolute inset-0 rounded-2xl bg-gold-500/[0.11] shadow-[0_10px_30px_-12px_rgba(217,162,62,0.55)]"
+                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
               />
             )}
-            <span className="relative">{p.label}</span>
-          </button>
+            <span
+              className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-300 ${
+                active ? 'bg-gold-500 text-charcoal' : 'bg-ink/[0.07] text-ink/60'
+              }`}
+            >
+              <Icon className="h-5 w-5" strokeWidth={1.9} />
+            </span>
+            <span className="relative min-w-0 pr-4">
+              <span className="block text-[14px] font-semibold text-ink">{p.label}</span>
+              <span className="mt-0.5 block text-[11.5px] leading-snug text-ink/55">{hint}</span>
+            </span>
+            <AnimatePresence>
+              {active && (
+                <motion.span
+                  aria-hidden="true"
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0, opacity: 0 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 24 }}
+                  className="absolute right-2.5 top-2.5 text-gold-400"
+                >
+                  <CircleCheck className="h-4 w-4" strokeWidth={2.2} />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
         )
       })}
     </div>
@@ -159,13 +209,15 @@ function LoginPage() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-        <PortalTabs value={portal} onChange={switchPortal} />
+        <PortalOptions value={portal} onChange={switchPortal} />
 
         {formError && (
           <motion.div
+            key={formError}
             initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-300"
+            animate={{ opacity: 1, y: 0, x: [0, -7, 7, -4, 4, 0] }}
+            transition={{ duration: 0.3, x: { duration: 0.42, delay: 0.05 } }}
+            className="rounded-xl border border-red-400/30 bg-red-400/10 px-3.5 py-2.5 text-sm text-red-300"
             role="alert"
           >
             <p>{formError}</p>
@@ -175,12 +227,20 @@ function LoginPage() {
                 onClick={() => switchPortal(suggestPortal)}
                 className="mt-1.5 font-semibold text-gold-300 underline underline-offset-2 hover:text-gold-200"
               >
-                Switch to the {portalOf(suggestPortal).label} tab
+                Sign in as {portalOf(suggestPortal).label.toLowerCase()} instead
               </button>
             )}
           </motion.div>
         )}
 
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={byId ? 'id' : 'email'}
+            initial={{ opacity: 0, x: 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -14 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+          >
         {byId ? (
           <FormField
             key="partnerId"
@@ -214,6 +274,8 @@ function LoginPage() {
             autoComplete="email"
           />
         )}
+          </motion.div>
+        </AnimatePresence>
         <FormField
           id="password"
           label={t('auth.login.password')}
@@ -248,7 +310,7 @@ function LoginPage() {
         <button
           type="submit"
           disabled={status === 'submitting'}
-          className="group relative mt-2 flex items-center justify-center gap-2 overflow-hidden rounded-lg bg-gold-500 py-2.5 text-sm font-semibold text-charcoal transition-all duration-300 hover:bg-gold-400 disabled:cursor-not-allowed disabled:opacity-70"
+          className="btn-shine group relative mt-2 flex h-11 items-center justify-center gap-2 overflow-hidden rounded-xl bg-gold-500 text-sm font-semibold text-charcoal shadow-[0_12px_28px_-12px_rgba(217,162,62,0.8)] transition-all duration-300 hover:bg-gold-400 hover:shadow-[0_16px_34px_-12px_rgba(217,162,62,0.95)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
         >
           {status === 'submitting' && <Spinner className="h-4 w-4" />}
           {status === 'submitting' ? t('auth.login.submitting') : byId ? `Sign in as ${current.label.toLowerCase()}` : t('auth.login.submit')}

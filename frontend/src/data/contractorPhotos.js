@@ -1,0 +1,65 @@
+// Real photos for the contractor directory and the sign-in pages.
+// Each photo is from Wikimedia Commons under a free licence (public domain,
+// CC0, CC BY or CC BY-SA). The licence asks for credit, so the photographer,
+// licence and a link to the original are shown wherever the photo appears.
+// Files: public/contractors/<slug>.webp (1280 × 800 and a 640 × 400 "-sm" copy).
+export const CONTRACTOR_PHOTOS = {
+  acoustic: { artist: 'Ondabeat', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:9C3A1298.jpg' },
+  'aluminium-upvc': { artist: 'SAINTHIMAT', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Sainthimat_menuiseries.jpg' },
+  'bathroom-sanitary': { artist: 'Petrit Gjeçaj', license: 'CC BY 3.0', licenseUrl: 'https://creativecommons.org/licenses/by/3.0', page: 'https://commons.wikimedia.org/wiki/File:Ambjetet_e_tualetit_-_panoramio.jpg' },
+  borewell: { artist: 'Hannes Grobe', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Bohrung-wasserkunst_hg.jpg' },
+  carpentry: { artist: 'Bhaskaranaidu', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:Carpenter_at_work.JPG' },
+  'cctv-security': { artist: 'Raysonho', license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en', page: 'https://commons.wikimedia.org/wiki/File:AxisCCTV3.jpg' },
+  civil: { artist: 'Biswarup Ganguly', license: 'CC BY 3.0', licenseUrl: 'https://creativecommons.org/licenses/by/3.0', page: 'https://commons.wikimedia.org/wiki/File:ITC_Sonar_-_Hotel_-_Northern_Block_under_Construction_-_Eastern_Metropolitan_Bypass_-_Kolkata_2015-02-19_2877.JPG' },
+  'cleaning-housekeeping': { artist: 'Lucidatura pavimenti', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Lucidaturaparquet.it.jpg' },
+  'concrete-rmc': { artist: 'Rab, driver of P300NJB', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0', page: 'https://commons.wikimedia.org/wiki/File:2017-03-29_Truck_Spotting_@_The_Bp_Garage_on_the_A17_A59_Direction_Moerdijk-Holland_-_A._Jansen.jpg' },
+  'curtain-blinds': { artist: 'Decoracioneselvelero', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:Cortinas_Modernas.jpg' },
+  demolition: { artist: 'Wistula', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Demolition_of_part_of_the_NBP_building_8-2025_(3).jpg' },
+  'drainage-sewerage': { artist: 'Tomas Castelazo', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:Pipe_installation_2.jpg' },
+  earthwork: { artist: 'Governo do Estado de São Paulo', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0', page: 'https://commons.wikimedia.org/wiki/File:In%C3%ADcio_das_obras_da_Ponte_sobre_o_rio_Tiet%C3%AA_da_SP-147_(37712307585).jpg' },
+  electrical: { artist: 'Santeri Viinamäki', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Electrician_installing_socket.jpg' },
+  excavation: { artist: 'Rathfelder', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Indian_JCB.jpg' },
+  'false-ceiling': { artist: 'Abubakr Saeed', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0', page: 'https://commons.wikimedia.org/wiki/File:Dining_District,_Al_Ghurair_Center_%5E1_-_Flickr_-_Abubakr_Saeed.jpg' },
+  'fire-safety': { artist: 'KRoock74', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:Fire_extinguisher_with_ID_sign,_call_point_and_fire_action_sign.JPG' },
+  flooring: { artist: 'Michael Sandberg, U.S. Navy', license: 'Public domain', page: 'https://commons.wikimedia.org/wiki/File:US_Navy_051224-N-4374S-002_Builder_3rd_Class_Jonathan_Martinez,_assigned_to_Naval_Mobile_Construction_Battalion_Three_(NMCB-3),_applies_a_ceramic_floor_tile_during_the_restoration_project_at_the_Providence_Hall_in_St._Elisabet.jpg' },
+  'full-house-construction': { artist: 'Arkarjun', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:Concrete_pumping_for_an_abutment.jpg' },
+  furniture: { artist: 'Dennis G. Jarvis', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', page: 'https://commons.wikimedia.org/wiki/File:Honduras-0077_(3886920690).jpg' },
+  'gas-pipeline': { artist: 'Honza Groh (Jagro)', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:Skl%C3%A1rna_Nena%C4%8Dovice,_07.jpg' },
+  'generator-backup': { artist: 'Jean Housen', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:20150724_libramont026.JPG' },
+  geotechnical: { artist: 'Tine van Deurzen', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Winters-Sonderingen-minirups-100kN.jpg' },
+  glazing: { artist: 'ShakataGaNai', license: 'CC BY 3.0', licenseUrl: 'https://creativecommons.org/licenses/by/3.0', page: 'https://commons.wikimedia.org/wiki/File:Bishop_Ranch_3_02.jpg' },
+  hvac: { artist: 'Solijon Solayev', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Air_conditioner_3.jpg' },
+  insulation: { artist: 'Brinki', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', page: 'https://commons.wikimedia.org/wiki/File:733_spacy_fire_insulation.jpg' },
+  'interior-design': { artist: 'Moc hoa binh', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:1-_TANG_TRET_(2).jpg' },
+  kitchen: { artist: 'Gausanchennai', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Kitchen_1.jpg' },
+  landscape: { artist: 'Basile Morin', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Shinjuku_Gyoen_National_Garden_and_NTT_DoCoMo_Yoyogi_Building,_Tokyo,_Japan.jpg' },
+  'lift-elevator': { artist: 'MTA Capital Construction Mega Projects', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0', page: 'https://commons.wikimedia.org/wiki/File:Installing_steel_supports_for_a_passenger_elevator_in_the_east_cavern._(CM007,_01-09-2019)_(45976904584).jpg' },
+  masonry: { artist: 'Jamain', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:Bricklayer_J4.jpg' },
+  mechanical: { artist: 'Frayedattheedges', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Inside_the_plant_room_at_Riverside_Museum.JPG' },
+  painting: { artist: 'Frank C. Müller', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Anstreicher_01_(fcm).jpg' },
+  'pest-control': { artist: 'Savannah Waters, U.S. Air Force', license: 'Public domain', page: 'https://commons.wikimedia.org/wiki/File:A_day_in_the_life-_Pest_Management_Journeyman.jpeg' },
+  plastering: { artist: 'Adrian Pingstone', license: 'Public domain', page: 'https://commons.wikimedia.org/wiki/File:Plasterer_at_work_on_a_wall_arp.jpg' },
+  plumbing: { artist: '247homerescue', license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en', page: 'https://commons.wikimedia.org/wiki/File:247_Home_Rescue_back_of_sink_plumbing.jpg' },
+  'rebar-fixing': { artist: 'E preininger', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Baustahl_-_construction_steel.jpg' },
+  'road-paving': { artist: 'Famartin', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:2016-04-25_13_03_41_Re-paving_and_widening_of_the_south_shoulder_of_Franklin_Farm_Road_near_Tranquility_Lane_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg' },
+  roofing: { artist: 'Heurtelions', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:00486_couvreur.jpg' },
+  scaffolding: { artist: 'Uwe Aranas (CEphoto)', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:Chiang-Mai_Thailand_Workers-on-a-bamboo-scaffolding-01.jpg' },
+  signage: { artist: 'Drshenoy', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/', page: 'https://commons.wikimedia.org/wiki/File:A_Plaque_with_the_name_%27Sinai%27_outside_of_a_commercial_establishment,_Panaji,_Goa,_India.jpg' },
+  'smart-home': { artist: 'Jan Prucha', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:CITIB-AMX.jpg' },
+  solar: { artist: 'Wikieditor11221', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:Sustainability_Solar_Panel.jpg' },
+  'steel-fabrication': { artist: 'KelvinJM', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:A_man_is_welding.jpg' },
+  'structural-steel': { artist: 'PEO ACWA', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0', page: 'https://commons.wikimedia.org/wiki/File:Blue_Grass_Chemical_Agent-Destruction_Pilot_Plant_Supercritical_Water_Oxidation_Processing_Building_(8461456545).jpg' },
+  surveying: { artist: 'Random Guy of the Century', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:Land_Surveyor.jpg' },
+  'swimming-pool': { artist: 'Benoît Prieur', license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en', page: 'https://commons.wikimedia.org/wiki/File:Une_piscine_priv%C3%A9e_dans_l%27Ain.JPG' },
+  'waste-management': { artist: 'Srđan Popović', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', page: 'https://commons.wikimedia.org/wiki/File:IVECO_Eurocargo_JKP_Gradska_%C4%8Disto%C4%87a_Beograd.jpg' },
+  'water-tank': { artist: 'Thamizhpparithi Maari', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0', page: 'https://commons.wikimedia.org/wiki/File:A_aesthetic_water_tank.JPG' },
+  waterproofing: { artist: 'Hawatechnoseo3', license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/deed.en', page: 'https://commons.wikimedia.org/wiki/File:Roofing_Service_Singapore.jpg' },
+  'windows-doors': { artist: 'Oregon Department of Transportation', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0', page: 'https://commons.wikimedia.org/wiki/File:Window_Installation_(5731233397).jpg' },
+}
+
+/** The photo for a contractor type, or null when it has none. */
+export function photoFor(slug) {
+  const p = CONTRACTOR_PHOTOS[slug]
+  if (!p) return null
+  return { ...p, src: `/contractors/${slug}.webp`, srcSmall: `/contractors/${slug}-sm.webp` }
+}

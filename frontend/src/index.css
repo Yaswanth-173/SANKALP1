@@ -732,3 +732,71 @@ body {
     animation: none !important;
   }
 }
+
+/* ------------------------------------------------------------------
+   Sign-in pages: two soft lights drift behind the form, and the main
+   button catches a sweep of light when the pointer is over it.
+   ------------------------------------------------------------------ */
+.auth-glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  will-change: transform;
+}
+.auth-glow-a {
+  width: 28rem;
+  height: 28rem;
+  top: -8rem;
+  right: -9rem;
+  background: radial-gradient(circle, rgba(217, 162, 62, 0.22), transparent 68%);
+  animation: auth-drift-a 18s ease-in-out infinite alternate;
+}
+.auth-glow-b {
+  width: 24rem;
+  height: 24rem;
+  bottom: -9rem;
+  left: -7rem;
+  background: radial-gradient(circle, rgba(120, 138, 210, 0.16), transparent 68%);
+  animation: auth-drift-b 23s ease-in-out infinite alternate;
+}
+@keyframes auth-drift-a {
+  to {
+    transform: translate(-70px, 90px) scale(1.15);
+  }
+}
+@keyframes auth-drift-b {
+  to {
+    transform: translate(80px, -60px) scale(1.12);
+  }
+}
+
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.btn-shine:hover:not(:disabled)::after {
+  transition: transform 0.8s ease;
+  transform: translateX(120%);
+}
+
+/* Contractor photos fade in once loaded instead of popping in. */
+.photo-fade {
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.photo-fade[data-loaded='true'] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-glow {
+    animation: none;
+  }
+  .btn-shine::after {
+    display: none;
+  }
+}

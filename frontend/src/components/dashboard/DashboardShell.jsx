@@ -227,7 +227,17 @@ function DashboardShell({ children, sidebarProps }) {
         </header>
 
         <main className={cx('mx-auto w-full min-w-0 max-w-[1400px] flex-1 px-4 pb-12 sm:px-6 lg:px-8')}>
-          {typeof children === 'function' ? children({ onMenuClick: () => setDrawerOpen(true) }) : children}
+          {/* Each page settles in with a short rise and fade. Once it has
+              settled the wrapper has no transform, so fixed pop-ups and
+              toasts inside the page are placed as before. */}
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {typeof children === 'function' ? children({ onMenuClick: () => setDrawerOpen(true) }) : children}
+          </motion.div>
         </main>
       </div>
     </div>

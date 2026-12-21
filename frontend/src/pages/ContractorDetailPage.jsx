@@ -5,7 +5,7 @@ import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import { BackArrowIcon, ChevronRightIcon } from '../components/dashboard/icons.jsx'
 import { CartIcon, CheckCircleIcon } from '../components/contractors/contractorIcons.jsx'
-import CategoryIcon from '../components/contractors/CategoryIcon.jsx'
+import { ContractorHero } from '../components/contractors/ContractorPhoto.jsx'
 import { MessagesIcon } from '../components/dashboard/icons.jsx'
 import { findCategoryBySlug, FULL_HOUSE, isCartDealNote } from '../data/contractorCategories.js'
 import { apiFetch } from '../utils/api.js'
@@ -174,18 +174,7 @@ function ContractorDetailPage() {
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               >
-                <div className="app-card mt-4 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
-                  <CategoryIcon category={category} size="lg" />
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-semibold tracking-tight text-ink">{category.name}</h2>
-                      <span className="rounded-md bg-gold-500/15 px-2 py-0.5 text-[11.5px] font-medium text-gold-400">
-                        {isFullHouse ? 'Full House Construction' : category.groupLabel}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm text-ink/60">{category.description}</p>
-                  </div>
-                </div>
+                <ContractorHero category={category} label={isFullHouse ? 'Full House Construction' : category.groupLabel} />
 
                 {isFullHouse ? (
                   <div className="mt-6 rounded-2xl border border-ink/10 bg-navy-900/50 p-6">

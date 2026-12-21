@@ -309,4 +309,18 @@ export default {
   "Google's Gmail service sends Sankalp's emails from our own Gmail account. Sankalp can only send mail through it; it cannot read anyone's mailbox.": ["Google యొక్క Gmail సేవ మా స్వంత Gmail ఖాతా నుండి సంకల్ప్ ఇమెయిల్‌లు పంపుతుంది. సంకల్ప్ దాని ద్వారా మెయిల్ పంపగలదు మాత్రమే; ఎవరి మెయిల్‌బాక్స్‌నూ చదవలేదు.", "Google की Gmail सेवा हमारे अपने Gmail खाते से संकल्प के ईमेल भेजती है. संकल्प इसके ज़रिए सिर्फ़ मेल भेज सकता है; यह किसी का मेलबॉक्स नहीं पढ़ सकता."],
   ", to keep you signed in. It cannot be read by page scripts and lasts until you close the browser, or 30 days if you tick “Remember me”. Your browser also stores your theme, language and last selected project so the app opens the way you left it. There are no advertising or tracking cookies.": [", మిమ్మల్ని సైన్ ఇన్‌లో ఉంచడానికి. పేజీ స్క్రిప్ట్‌లు దీన్ని చదవలేవు; మీరు బ్రౌజర్ మూసే వరకు, లేదా “నన్ను గుర్తుంచుకో” టిక్ చేస్తే 30 రోజుల వరకు ఉంటుంది. మీరు వదిలిన విధంగానే యాప్ తెరుచుకునేలా మీ బ్రౌజర్ మీ థీమ్, భాష మరియు చివరిగా ఎంచుకున్న ప్రాజెక్ట్‌ను కూడా నిల్వ చేస్తుంది. ప్రకటనల లేదా ట్రాకింగ్ కుకీలు లేవు.", ", आपको साइन इन रखने के लिए. पेज स्क्रिप्ट इसे पढ़ नहीं सकतीं, और यह ब्राउज़र बंद करने तक, या “मुझे याद रखें” चुनने पर 30 दिन तक रहती है. आपका ब्राउज़र आपकी थीम, भाषा और आख़िरी चुना गया प्रोजेक्ट भी रखता है, ताकि ऐप वैसे ही खुले जैसे आपने छोड़ा था. कोई विज्ञापन या ट्रैकिंग कुकी नहीं है."],
   "Express REST API": ["Express REST API సర్వర్", "Express REST API सर्वर"],
+  // Sign-in pages: photo slides and the four kinds of account
+  "Watch your home rise, floor by floor.": ["మీ ఇల్లు అంతస్తు అంతస్తుగా పెరగడం చూడండి.", "अपने घर को मंज़िल दर मंज़िल बनते देखें."],
+  "Photos and progress from your site, every day.": ["ప్రతిరోజూ మీ సైట్ నుండి ఫోటోలు, పురోగతి.", "हर दिन आपकी साइट से फ़ोटो और प्रगति."],
+  "Every trade a house needs, in one place.": ["ఇంటికి కావలసిన ప్రతి పనివారు, ఒకే చోట.", "घर के लिए ज़रूरी हर काम के लोग, एक ही जगह."],
+  "Supervisors and contractors are approved by the Sankalp admin.": ["సూపర్‌వైజర్లు, కాంట్రాక్టర్లను సంకల్ప్ అడ్మిన్ ఆమోదిస్తారు.", "सुपरवाइज़र और कॉन्ट्रैक्टर संकल्प एडमिन से मंज़ूर होते हैं."],
+  "Know where every rupee goes.": ["ప్రతి రూపాయి ఎక్కడికి వెళ్తోందో తెలుసుకోండి.", "जानें हर रुपया कहां जा रहा है."],
+  "Budgets, payments and receipts, always up to date.": ["బడ్జెట్‌లు, చెల్లింపులు, రసీదులు ఎప్పుడూ తాజాగా.", "बजट, भुगतान और रसीदें, हमेशा अपडेट."],
+  "From the foundation to the finishing touches.": ["పునాది నుండి చివరి మెరుగుల వరకు.", "नींव से लेकर आख़िरी फ़िनिशिंग तक."],
+  "Compare material prices from suppliers near your site.": ["మీ సైట్ దగ్గరలోని సప్లయర్ల మెటీరియల్ ధరలు పోల్చండి.", "अपनी साइट के पास के सप्लायरों से सामग्री की कीमतें तुलना करें."],
+  "Building or renovating my home": ["నా ఇల్లు కడుతున్నాను లేదా మారుస్తున్నాను", "अपना घर बना रहा हूं या सुधार रहा हूं"],
+  "I run construction sites": ["నేను నిర్మాణ సైట్‌లు నడిపిస్తాను", "मैं निर्माण साइट संभालता हूं"],
+  "I do the work on site": ["నేను సైట్‌లో పని చేస్తాను", "मैं साइट पर काम करता हूं"],
+  "I sell building materials": ["నేను నిర్మాణ మెటీరియల్స్ అమ్ముతాను", "मैं निर्माण सामग्री बेचता हूं"],
+  "Sign in as {0} instead": ["బదులుగా ఇలా సైన్ ఇన్ చేయండి: {0}", "इसके बजाय {0} के रूप में साइन इन करें"],
 }
