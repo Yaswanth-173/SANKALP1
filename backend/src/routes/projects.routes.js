@@ -26,7 +26,8 @@ projectsRouter.get('/:id', ANY_MEMBER, p.getProject);
 projectsRouter.put('/:id', OWNER, validate({ body: v.projectUpdateSchema }), p.updateProject);
 projectsRouter.delete('/:id', OWNER, p.deleteProject);
 
-projectsRouter.post('/:id/invite-supervisor', OWNER, validate({ body: v.inviteSupervisorSchema }), p.inviteSupervisor);
+// Owners add admin-approved supervisors/contractors by Sankalp ID (see /api/partners).
+projectsRouter.post('/:id/members', OWNER, validate({ body: v.addMemberSchema }), p.addMember);
 projectsRouter.delete('/:id/members/:userId', OWNER, validObjectId('userId'), p.removeMember);
 projectsRouter.get('/:id/contractors', ANY_MEMBER, p.listProjectContractors);
 projectsRouter.post('/:id/contractors', OWNER, validate({ body: v.assignContractorSchema }), p.assignContractorToProject);

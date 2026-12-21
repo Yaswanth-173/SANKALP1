@@ -11,6 +11,8 @@ function FormField({
   hint,
   rightElement,
   disabled = false,
+  // Any other <input> attribute (inputMode, autoCapitalize, spellCheck, maxLength...).
+  ...inputProps
 }) {
   return (
     <div>
@@ -28,6 +30,7 @@ function FormField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           disabled={disabled}
+          {...inputProps}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
           className={`w-full rounded-lg border bg-navy-900/60 px-4 py-2.5 text-sm text-ink outline-none transition-all duration-200 placeholder:text-ink/30 focus:bg-navy-900 disabled:cursor-not-allowed disabled:opacity-50 ${

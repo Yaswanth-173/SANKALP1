@@ -39,6 +39,10 @@ function Footer() {
           © {new Date().getFullYear()} Sankalp. All rights reserved. ·{' '}
           <Link to="/privacy" className="underline-offset-2 hover:text-gold-400 hover:underline">
             Privacy policy
+          </Link>{' '}
+          ·{' '}
+          <Link to="/apply" className="underline-offset-2 hover:text-gold-400 hover:underline">
+            Join as a supervisor, contractor or supplier
           </Link>
         </p>
       </motion.div>

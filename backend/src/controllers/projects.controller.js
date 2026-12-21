@@ -11,7 +11,8 @@ import {
   Task,
 } from '../models/project.js';
 import { User } from '../models/User.js';
-import { deliverInvite, upsertProjectInvitee } from '../services/invite.service.js';
+import { sendAddedToProject } from '../services/email.service.js';
+import { loginUrlFor } from '../services/partner.service.js';
 import { getAccessibleProject } from '../services/projectAccess.js';
 import { storeFile } from '../services/storage.service.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -83,25 +84,66 @@ export async function listMyProjects(req, res) {
 
 export async function getProject(req, res) {
   const project = await getAccessibleProject(req.user, req.params.id);
-  const memberships = await ProjectMember.find({ project: project._id }).populate('user', 'fullName email');
+  const memberships = await ProjectMember.find({ project: project._id }).populate('user', 'fullName email partnerId');
   const members = memberships
     .filter((m) => m.user)
-    .map((m) => ({ id: m.user._id.toString(), fullName: m.user.fullName, email: m.user.email, roleOnProject: m.roleOnProject }));
+    .map((m) => ({
+      id: m.user._id.toString(),
+      fullName: m.user.fullName,
+      email: m.user.email,
+      partnerId: m.user.partnerId ?? null,
+      roleOnProject: m.roleOnProject,
+    }));
   sendSuccess(res, { data: { project: project.toPublic({ members }) } });
 }
 
-export async function inviteSupervisor(req, res) {
-  const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
-  const { fullName, email, phone } = req.body;
-  const invite = await withTransaction((session) =>
-    upsertProjectInvitee({ project, inviter: req.user, fullName, email, phone, role: 'supervisor', session }),
+/** Approved, active partner of a role that can join projects, or 404. */
+async function findApprovedPartner(partnerId) {
+  const user = await User.findOne({ partnerId, 'approval.status': 'approved', isActive: true });
+  if (!user) throw ApiError.notFound(`No approved supervisor or contractor has the Sankalp ID ${partnerId}`);
+  if (user.role !== 'supervisor' && user.role !== 'contractor') {
+    throw ApiError.badRequest(`${partnerId} is a material supplier. Order from them in Materials instead.`);
+  }
+  return user;
+}
+
+/** Add, then tell the partner by email (best effort: the add stands even if the email fails). */
+async function addPartnerToProject(project, owner, partner) {
+  const { upsertedCount } = await ProjectMember.updateOne(
+    { project: project._id, user: partner._id },
+    { $setOnInsert: { roleOnProject: partner.role, addedBy: owner._id } },
+    { upsert: true },
   );
-  await deliverInvite({ ...invite, project, inviter: req.user, role: 'supervisor' });
+  if (!upsertedCount) return false;
+  try {
+    await sendAddedToProject(partner.email, {
+      fullName: partner.fullName,
+      role: partner.role,
+      partnerId: partner.partnerId,
+      ownerName: owner.fullName,
+      projectName: project.name,
+      loginUrl: loginUrlFor(partner.role),
+    });
+  } catch (err) {
+    console.error(`[projects] could not email ${partner.partnerId} about "${project.name}": ${err.message}`);
+  }
+  return true;
+}
+
+/**
+ * POST /api/projects/:id/members { partnerId } - the owner adds an
+ * admin-approved supervisor or contractor (found in /api/partners).
+ */
+export async function addMember(req, res) {
+  const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
+  const partner = await findApprovedPartner(req.body.partnerId);
+  const added = await addPartnerToProject(project, req.user, partner);
   sendSuccess(res, {
-    status: 201,
-    message: invite.tempPassword
-      ? 'Supervisor added. Their sign-in details have been emailed to them.'
-      : 'Supervisor added to the project',
+    status: added ? 201 : 200,
+    message: added
+      ? `${partner.fullName} (${partner.partnerId}) was added as the ${partner.role} and has been emailed.`
+      : `${partner.fullName} is already on this project.`,
+    data: { member: { id: partner._id.toString(), fullName: partner.fullName, partnerId: partner.partnerId, roleOnProject: partner.role } },
   });
 }
 
@@ -132,59 +174,22 @@ export async function listProjectContractors(req, res) {
 }
 
 /**
- * Attach a directory contractor to the project. If they have no login yet a
- * contractor account is created and the temporary password is emailed.
+ * Attach a contractor from the directory to the project. Only admin-approved
+ * contractors (directory entries linked to a CT- account) can be added;
+ * sample entries have no login.
  */
 export async function assignContractorToProject(req, res) {
   const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
-  const { teamMemberId, email, phone } = req.body;
-  const member = await ContractorMember.findById(teamMemberId);
+  const member = await ContractorMember.findById(req.body.teamMemberId);
   if (!member) throw ApiError.notFound('Contractor not found');
-
-  if (member.user) {
-    const linked = await User.findById(member.user);
-    if (linked) {
-      await ProjectMember.updateOne(
-        { project: project._id, user: linked._id },
-        { $setOnInsert: { roleOnProject: 'contractor', addedBy: req.user._id } },
-        { upsert: true },
-      );
-      return sendSuccess(res, { status: 201, message: 'Contractor assigned to the project' });
-    }
-  }
-
-  const inviteEmail = email || member.email;
-  const invitePhone = phone || member.phone;
-  if (!inviteEmail) {
-    throw ApiError.badRequest('This contractor has no login yet - provide an email and phone to invite them', [
-      { field: 'email', message: 'Enter a valid email address' },
-    ]);
-  }
-
-  const invite = await withTransaction(async (session) => {
-    const result = await upsertProjectInvitee({
-      project,
-      inviter: req.user,
-      fullName: member.name,
-      email: inviteEmail,
-      phone: invitePhone,
-      role: 'contractor',
-      session,
-    });
-    await ContractorMember.updateOne(
-      { _id: member._id },
-      { $set: { user: result.user._id, email: inviteEmail, phone: invitePhone } },
-      { session },
+  const linked = member.user ? await User.findById(member.user) : null;
+  if (!linked?.partnerId || linked.role !== 'contractor' || linked.approval?.status !== 'approved' || !linked.isActive) {
+    throw ApiError.badRequest(
+      'Only Sankalp-approved contractors (with a CT- ID) can be added to a project. This directory entry has no approved account.',
     );
-    return result;
-  });
-  await deliverInvite({ ...invite, project, inviter: req.user, role: 'contractor' });
-  sendSuccess(res, {
-    status: 201,
-    message: invite.tempPassword
-      ? 'Contractor assigned. Their sign-in details have been emailed to them.'
-      : 'Contractor assigned to the project',
-  });
+  }
+  const added = await addPartnerToProject(project, req.user, linked);
+  sendSuccess(res, { status: added ? 201 : 200, message: added ? 'Contractor assigned to the project' : 'This contractor is already on the project' });
 }
 
 /* ================= Progress ================= */

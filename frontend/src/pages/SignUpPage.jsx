@@ -150,6 +150,12 @@ function SignUpPage() {
           <Link to="/login" className="font-medium text-gold-400 hover:text-gold-300">
             {t('auth.signup.signIn')}
           </Link>
+          <span className="mt-2 block text-xs">
+            Supervisor, contractor or material supplier?{' '}
+            <Link to="/apply" className="font-medium text-gold-400 hover:text-gold-300">
+              Apply here
+            </Link>
+          </span>
         </>
       }
     >

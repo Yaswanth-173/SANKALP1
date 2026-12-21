@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
-export const LOGIN_RESULTS = Object.freeze(['success', 'invalid_password', 'unknown_account', 'unverified', 'deactivated']);
+// wrong_portal: right password, but signed in on another role's tab (e.g. a contractor on the Homeowner tab).
+export const LOGIN_RESULTS = Object.freeze(['success', 'invalid_password', 'unknown_account', 'unverified', 'deactivated', 'wrong_portal']);
 
 /**
  * One document per sign-in attempt, successful or not (collection `loginEvents`).

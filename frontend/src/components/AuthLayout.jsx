@@ -2,7 +2,8 @@ import { motion } from 'framer-motion'
 import { Link } from 'react-router'
 import Logo from './Logo.jsx'
 
-function AuthLayout({ eyebrow, title, subtitle, children, footer }) {
+// `wide`: a roomier card for longer forms (the partner application).
+function AuthLayout({ eyebrow, title, subtitle, children, footer, wide = false }) {
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-navy-950 px-5 py-16">
       {/* Cinematic atmosphere, matching the landing page hero */}
@@ -29,7 +30,7 @@ function AuthLayout({ eyebrow, title, subtitle, children, footer }) {
         initial={{ opacity: 0, y: 28 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 w-full max-w-md rounded-3xl border border-ink/10 bg-ink/[0.04] p-8 shadow-2xl backdrop-blur-xl sm:p-10"
+        className={`relative z-10 w-full ${wide ? 'max-w-2xl' : 'max-w-md'} rounded-3xl border border-ink/10 bg-ink/[0.04] p-8 shadow-2xl backdrop-blur-xl sm:p-10`}
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.85 }}

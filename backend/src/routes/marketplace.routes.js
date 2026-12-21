@@ -18,9 +18,13 @@ materialsRouter.get('/', validate({ query: v.materialListQuery }), m.listMateria
 
 /* /api/suppliers */
 export const suppliersRouter = Router().use(requireAuth);
-suppliersRouter.post('/register', validate({ body: v.supplierRegisterSchema }), m.registerSupplier);
-suppliersRouter.get('/mine', m.getMySupplier);
-suppliersRouter.get('/mine/materials', m.listMySupplierMaterials);
+// The supplier portal: only approved material suppliers (role 'supplier', signed in with their MS- ID).
+const SUPPLIER = requireRole('supplier');
+suppliersRouter.get('/mine', SUPPLIER, m.getMySupplier);
+suppliersRouter.patch('/mine', SUPPLIER, validate({ body: v.supplierProfileSchema }), m.updateMySupplier);
+suppliersRouter.get('/mine/materials', SUPPLIER, m.listMySupplierMaterials);
+suppliersRouter.get('/mine/orders', SUPPLIER, validate({ query: v.supplierOrdersQuery }), m.listMySupplierOrders);
+suppliersRouter.patch('/mine/orders/:orderId/status', SUPPLIER, validObjectId('orderId'), validate({ body: v.supplierOrderStatusSchema }), m.updateMySupplierOrder);
 // Admin verification queue (declared before /:id so 'admin' isn't read as an id).
 suppliersRouter.get('/admin/pending', requireRole('admin'), validate({ query: v.supplierStatusQuery }), m.listSuppliersByStatus);
 suppliersRouter.patch('/:id/verify', requireRole('admin'), validObjectId('id'), validate({ body: v.verifySchema }), m.verifySupplier);
@@ -31,6 +35,7 @@ suppliersRouter.get('/:id/reviews', validObjectId('id'), m.listReviews);
 suppliersRouter.post('/:id/reviews', requireRole('customer'), validObjectId('id'), validate({ body: v.reviewSchema }), m.addReview);
 
 /* /api/supplier-materials (a supplier managing their own catalog) */
-export const supplierMaterialsRouter = Router().use(requireAuth);
+export const supplierMaterialsRouter = Router().use(requireAuth, requireRole('supplier'));
 supplierMaterialsRouter.post('/', validate({ body: v.supplierMaterialSchema }), m.addSupplierMaterial);
 supplierMaterialsRouter.post('/:id/price', validObjectId('id'), validate({ body: v.priceSchema }), m.addPrice);
+supplierMaterialsRouter.patch('/:id/stock', validObjectId('id'), validate({ body: v.stockSchema }), m.updateStock);

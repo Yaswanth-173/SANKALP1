@@ -14,6 +14,8 @@ import { nextSeq } from '../models/project.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { todayKey } from './personal.controller.js';
+import { sendNewOrderToSupplier } from '../services/email.service.js';
+import { appUrl } from '../services/partner.service.js';
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const ci = (s) => new RegExp(`^${escapeRegex(s.trim())}$`, 'i');
@@ -362,6 +364,7 @@ export async function createOrder(req, res) {
     return created;
   });
 
+  if (!order.isSample) await notifySupplierOfOrder(order, req.user);
   sendSuccess(res, {
     status: 201,
     message: order.isSample
@@ -451,24 +454,6 @@ async function mySupplier(userId) {
   return supplier;
 }
 
-export async function registerSupplier(req, res) {
-  if (await Supplier.exists({ user: req.user._id })) throw ApiError.conflict('You have already registered a supplier account');
-  const { latitude, longitude, address, state, district, city, pincode, ...fields } = req.body;
-  const supplier = await Supplier.create({
-    ...fields,
-    whatsapp: fields.whatsapp ?? fields.phone,
-    user: req.user._id,
-    source: 'registration',
-    verificationStatus: 'pending',
-    location: { address, state, district, city, pincode, geo: { type: 'Point', coordinates: [longitude, latitude] } },
-  });
-  sendSuccess(res, {
-    status: 201,
-    message: 'Registration submitted. Your listing stays hidden from customer search until an admin verifies it.',
-    data: { supplier: supplier.toPublic() },
-  });
-}
-
 export async function getMySupplier(req, res) {
   sendSuccess(res, { data: { supplier: (await mySupplier(req.user._id)).toPublic() } });
 }
@@ -550,6 +535,127 @@ export async function addPrice(req, res) {
     return created;
   });
   sendSuccess(res, { status: 201, message: 'Price updated', data: { price: { id: entry._id.toString(), price: entry.price, validFrom: entry.validFrom } } });
+}
+
+/* ================= Supplier portal (approved material suppliers) ================= */
+
+/** Best effort: the order stands even if the email can't be sent. */
+async function notifySupplierOfOrder(order, customer) {
+  try {
+    const supplier = await Supplier.findById(order.supplier, { user: 1, email: 1, businessName: 1 }).populate('user', 'email');
+    const to = supplier?.user?.email ?? supplier?.email;
+    if (!to) return;
+    await sendNewOrderToSupplier(to, {
+      businessName: supplier.businessName,
+      customerName: customer.fullName,
+      displayId: order.toPublic().displayId,
+      itemCount: order.items.length,
+      totalAmount: order.totalAmount,
+      ordersUrl: appUrl('/supplier/orders'),
+    });
+  } catch (err) {
+    console.error(`[orders] could not email the supplier about order ${order._id}: ${err.message}`);
+  }
+}
+
+// A supplier moves an order forward or cancels it; delivered and cancelled are final.
+const ORDER_FLOW = Object.freeze({ placed: ['confirmed', 'cancelled'], confirmed: ['delivered', 'cancelled'], delivered: [], cancelled: [] });
+
+/** The customer's contact details are shared with the supplier they ordered from, to arrange delivery. */
+function supplierOrderView(order) {
+  const customer = order.user;
+  return {
+    ...order.toPublic(),
+    updatedAt: order.updatedAt,
+    nextStatuses: ORDER_FLOW[order.status] ?? [],
+    customer: customer ? { name: customer.fullName, phone: customer.phone ?? null, email: customer.email } : null,
+  };
+}
+
+/** PATCH /api/suppliers/mine - contact and delivery settings shown on the listing. */
+export async function updateMySupplier(req, res) {
+  const supplier = await mySupplier(req.user._id);
+  supplier.set(req.body);
+  await supplier.save();
+  sendSuccess(res, { message: 'Business details saved', data: { supplier: supplier.toPublic() } });
+}
+
+/** GET /api/suppliers/mine/orders?status */
+export async function listMySupplierOrders(req, res) {
+  const supplier = await mySupplier(req.user._id);
+  const filter = { supplier: supplier._id, ...(req.query.status && { status: req.query.status }) };
+  const [orders, counts] = await Promise.all([
+    Order.find(filter).sort({ createdAt: -1 }).limit(200).populate('user', 'fullName phone email'),
+    Order.aggregate([{ $match: { supplier: supplier._id } }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
+  ]);
+  sendSuccess(res, {
+    data: {
+      orders: orders.map(supplierOrderView),
+      counts: { placed: 0, confirmed: 0, delivered: 0, cancelled: 0, ...Object.fromEntries(counts.map((c) => [c._id, c.n])) },
+    },
+  });
+}
+
+/** PATCH /api/suppliers/mine/orders/:orderId/status { status } - cancelling gives tracked stock back. */
+export async function updateMySupplierOrder(req, res) {
+  const supplier = await mySupplier(req.user._id);
+  const { status } = req.body;
+  const order = await withTransaction(async (session) => {
+    const doc = await Order.findOne({ _id: req.params.orderId, supplier: supplier._id }).session(session);
+    if (!doc) throw ApiError.notFound('Order not found');
+    if (!ORDER_FLOW[doc.status]?.includes(status)) throw ApiError.badRequest(`A ${doc.status} order can't be marked ${status}.`);
+    doc.status = status;
+    await doc.save({ session });
+
+    if (status === 'cancelled') {
+      for (const item of doc.items.filter((i) => i.supplierMaterial)) {
+        await SupplierMaterial.collection.updateOne(
+          { _id: item.supplierMaterial, 'inventory.quantity': { $ne: null } },
+          [
+            { $set: { 'inventory.quantity': { $add: ['$inventory.quantity', item.quantity] }, 'inventory.lastUpdatedAt': '$$NOW' } },
+            {
+              $set: {
+                'inventory.stockStatus': {
+                  $switch: {
+                    branches: [
+                      { case: { $lte: ['$inventory.quantity', 0] }, then: 'OUT_OF_STOCK' },
+                      { case: { $lte: ['$inventory.quantity', 3] }, then: 'LIMITED' },
+                      { case: { $in: ['$inventory.stockStatus', ['OUT_OF_STOCK', 'LIMITED']] }, then: 'IN_STOCK' },
+                    ],
+                    default: '$inventory.stockStatus',
+                  },
+                },
+              },
+            },
+          ],
+          { session },
+        );
+      }
+    }
+    return doc;
+  });
+  await order.populate('user', 'fullName phone email');
+  const label = { confirmed: 'confirmed', delivered: 'marked delivered', cancelled: 'cancelled' }[status];
+  sendSuccess(res, { message: `Order ${order.toPublic().displayId} ${label}`, data: { order: supplierOrderView(order) } });
+}
+
+/** PATCH /api/supplier-materials/:id/stock { available?, stockStatus?, quantity? } */
+export async function updateStock(req, res) {
+  const supplier = await mySupplier(req.user._id);
+  const listing = await SupplierMaterial.findOne({ _id: req.params.id, supplier: supplier._id });
+  if (!listing) throw ApiError.notFound('Listing not found');
+  const { available, stockStatus, quantity } = req.body;
+  if (available !== undefined) listing.available = available;
+  if (quantity !== undefined) listing.inventory.quantity = quantity;
+  if (stockStatus !== undefined) listing.inventory.stockStatus = stockStatus;
+  listing.inventory.lastUpdatedAt = new Date();
+  listing.inventory.source = 'supplier';
+  listing.inventory.verified = true;
+  await listing.save();
+  sendSuccess(res, {
+    message: 'Stock updated',
+    data: { listing: { id: listing._id.toString(), available: listing.available, quantity: listing.inventory.quantity, stockStatus: listing.inventory.stockStatus } },
+  });
 }
 
 /* ================= Admin verification ================= */

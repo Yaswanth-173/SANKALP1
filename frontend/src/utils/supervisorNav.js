@@ -1,4 +1,5 @@
-import { DashboardIcon, SettingsIcon } from '../components/dashboard/icons.jsx'
+import { DashboardIcon, MaterialIcon, SettingsIcon } from '../components/dashboard/icons.jsx'
+import { CartIcon } from '../components/contractors/contractorIcons.jsx'
 
 export const supervisorNavItems = [
   { to: '/supervisor', label: 'Projects', icon: DashboardIcon, end: true },
@@ -13,5 +14,13 @@ export const supervisorNavItems = [
 export const contractorNavItems = [
   { to: '/contractor', label: 'Projects', icon: DashboardIcon, end: true },
   { to: '/dashboard/progress', label: 'Progress Updates', icon: DashboardIcon },
+  { to: '/dashboard/settings', label: 'Settings', icon: SettingsIcon },
+]
+
+// Approved material suppliers (MS- IDs): their listing, catalog and incoming orders.
+export const supplierNavItems = [
+  { to: '/supplier', label: 'Overview', icon: DashboardIcon, end: true },
+  { to: '/supplier/materials', label: 'Materials & Prices', icon: MaterialIcon },
+  { to: '/supplier/orders', label: 'Orders', icon: CartIcon },
   { to: '/dashboard/settings', label: 'Settings', icon: SettingsIcon },
 ]

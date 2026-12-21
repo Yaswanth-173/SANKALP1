@@ -301,7 +301,7 @@ function MaterialsPage() {
             </div>
             <div className="flex items-center gap-2.5">
               <button
-                onClick={() => navigate('/dashboard/materials/become-a-supplier')}
+                onClick={() => navigate('/apply?type=supplier')}
                 className="rounded-full border border-ink/15 px-4 py-2 text-xs font-medium text-ink/70 hover:border-gold-500/40 hover:text-ink"
               >
                 Become a Supplier

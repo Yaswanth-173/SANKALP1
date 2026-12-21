@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import Logo from '../components/Logo.jsx'
 
-const UPDATED = '20 December 2026'
+const UPDATED = '21 December 2026'
 
 function Section({ title, children }) {
   return (
@@ -45,10 +45,11 @@ export default function PrivacyPage() {
           <List
             items={[
               'Account details: your name, username, email address, optional phone number, role and preferences (theme, language, email notifications).',
+              'If you apply as a supervisor, contractor or material supplier: the details on your application (city and state, experience, qualification or trade, company name, a short description; for suppliers also the business name, GSTIN, shop address and map location, and delivery area), the admin\'s decision and, once approved, your Sankalp ID.',
               'Your password, stored only as a one-way bcrypt hash. Nobody at Sankalp can read it.',
               'Email verification and password-reset codes, stored only as hashes. They expire after 5 minutes and are deleted automatically shortly after.',
               'Sign-in records: the time of each sign-in attempt (successful or failed), the IP address it came from, and your browser, operating system and device type. These help protect accounts and show administrators how the platform is used.',
-              'What you add to Sankalp: projects, tasks, progress updates, budgets and expenses, notes, calendar events, contacts and messages, supplier registrations, orders and reviews.',
+              'What you add to Sankalp: projects, tasks, progress updates, budgets and expenses, notes, calendar events, contacts and messages, supplier listings, materials and prices, orders and reviews.',
               'Files you upload, such as project photos and documents, when file uploads are enabled.',
             ]}
           />
@@ -58,8 +59,12 @@ export default function PrivacyPage() {
           <List
             items={[
               'To create your account, sign you in and keep your session secure.',
-              'To send emails you need: verification codes, password-reset codes and project invitations.',
-              'To show your projects and data to you and to the people you share a project with (for example, a supervisor you invite).',
+              'To send emails you need: verification and password-reset codes, application decisions and Sankalp IDs, notices when you are added to a project, and new-order notices for suppliers.',
+              'To show your projects and data to you and to the people you share a project with (for example, a supervisor you add).',
+              'Approved supervisors and contractors are shown to signed-in homeowners with their name, Sankalp ID, city and the work details from their application. Their email address and phone number are not shown.',
+              'An approved supplier has a listing that signed-in users can see: business name, what they sell, shop address and map location, delivery area, and the contact phone, WhatsApp number and email given in the application. Suppliers can change the phone numbers in their portal.',
+              'When you place an order, the supplier sees your name, email address and phone number (if you added one) so they can arrange delivery and payment with you.',
+              'Administrators see applications in full so they can decide on them.',
               'To detect misuse, such as repeated failed sign-ins, and to give administrators overall counts of sign-ups and sign-ins.',
             ]}
           />

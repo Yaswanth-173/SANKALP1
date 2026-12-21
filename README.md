@@ -22,11 +22,32 @@ The UI is ported from the original Sankalp client (`Yaswanth-173/SANKALP`), with
 | Role | How the account is created | Home |
 |------|---------------------------|------|
 | `customer` (homeowner) | Sign up + email OTP | `/dashboard` |
-| `supervisor` | Invited by a homeowner from a project (temporary password is emailed) | `/supervisor` |
-| `contractor` | Assigned from the contractor directory to a project (temporary password is emailed) | `/contractor` |
+| `supervisor` | Applies at `/apply`, verifies the email, an admin approves → gets a Sankalp ID `SV-0001` | `/supervisor` |
+| `contractor` | Same, ID `CT-0001` | `/contractor` |
+| `supplier` (material supplier) | Same, ID `MS-0001`. Approval also creates the supplier listing | `/supplier` |
 | `admin` | An existing verified account promoted with `npm run make-admin` | `/admin` |
 
 Permissions are enforced on the server. Every project route checks that the user owns the project (homeowner) or is a member of it (supervisor/contractor), and returns 404 otherwise.
+
+### Sankalp IDs (supervisors, contractors, suppliers)
+
+1. **Apply.** `/apply` collects details only (no document uploads yet) plus a password. The email is verified with an OTP, but no session is created.
+2. **Admin review.** All admins are emailed. The application appears under **Admin → Applications**.
+   - **Approve** gives the next ID for that type (`SV-`, `CT-`, `MS-`, from the `counters` collection) and emails it.
+   - **Reject** needs a reason, which is emailed. The person may apply again with the same email.
+   - Approving a contractor adds them to the contractor directory, so they can be assigned tasks. Approving a supplier creates their verified listing at the location they gave.
+3. **Sign in.** `/login` has four tabs.
+   - Homeowners (and admins) use **email or username**.
+   - Supervisors, contractors and suppliers use their **ID** on their own tab.
+   - A partner on the wrong tab is pointed to the right one, but only after the password is correct.
+   - Forgot-password works with the ID too; the code goes to the account's email.
+4. **Projects.** Homeowners find approved people under **Dashboard → Professionals** (email and phone are not shown). They add supervisors and contractors to a project by ID; that person is emailed.
+5. **Suppliers** manage the following in the supplier portal. They are emailed about each new order, and see the customer's name, phone and email for it:
+   - listing details
+   - materials, prices and stock
+   - orders: confirm, deliver or cancel (cancelling returns tracked stock)
+
+An admin can deactivate any partner; that ends their sessions and hides them from the directory.
 
 ---
 
@@ -57,7 +78,7 @@ Fill in `backend/.env`:
 | `GMAIL_APP_PASSWORD` | Gmail SMTP with a 16-character [App Password](https://myaccount.google.com/apppasswords). Fine locally (port 587). Used only if the Gmail API values are missing. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email via Resend (takes priority when set). `EMAIL_FROM` must use a domain verified in Resend. |
 | `TRUST_PROXY` | Production only: proxy hops in front of the API (default `1`). **Use `4` behind the Vercel rewrite** (Vercel, Cloudflare and Render's load balancer sit in front); with `1` every visitor shares one rate-limit bucket. `loginEvents.forwardedFor` shows the chain. |
-| *(no email provider)* | **OTP codes and invite passwords are printed in the backend console (development only).** In production the API refuses to send without a provider. |
+| *(no email provider)* | **OTP codes and application/order notices are printed in the backend console (development only).** In production the API refuses to send without a provider. |
 | `CLOUDINARY_*` | File uploads. **Until set, upload endpoints answer 503 with a clear message**; everything else works. |
 
 ```bash
@@ -132,7 +153,7 @@ Render's free tier sleeps after 15 idle minutes. The first request afterwards ta
   - can't be reviewed, and can never be marked verified
 - **Contractor directory:** 51 sample companies with 357 sample team members. The original CSV's ratings are not imported, so the UI shows "No ratings yet" and a sample-data notice.
 
-Real data comes from people: homeowners' projects, and suppliers who register. Registered suppliers stay hidden from search until an admin verifies them. Ratings come only from real customer reviews.
+Real data comes from people: homeowners' projects, and supervisors, contractors and suppliers who apply. Nobody gets a Sankalp ID, a supplier listing or a place in the Professionals directory until an admin approves the application. Ratings come only from real customer reviews.
 
 ---
 
@@ -143,20 +164,21 @@ Base path `/api`. Responses: `{ success, message, data, meta? }`; errors: `{ suc
 | Area | Endpoints |
 |------|-----------|
 | Health | `GET /health` |
-| Auth | `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/change-password` · `GET /auth/me` · `PATCH /auth/profile`, `/auth/preferences` |
+| Auth | `POST /auth/register`, `/auth/apply` (supervisor, contractor, supplier), `/auth/verify-email`, `/auth/resend-verification`, `/auth/login` (`portal`: homeowner, supervisor, contractor, supplier), `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password` (`email` or `partnerId`), `/auth/change-password` · `GET /auth/me` · `PATCH /auth/profile`, `/auth/preferences` |
 | Notes | `GET, POST /notes` · `PATCH, DELETE /notes/:id` |
 | Calendar | `GET, POST /calendar/events` · `PATCH, DELETE /calendar/events/:id` |
 | Deals & messages | `GET, POST /messages/contacts` · `DELETE /messages/contacts/:id` · `GET, POST /messages/contacts/:id/messages` |
 | Personal tasks | `GET, POST /tasks` · `PATCH /tasks/:id/status` · `DELETE /tasks/:id` |
 | Contractor directory | `GET /contractors` |
-| Projects | `GET, POST /projects` · `GET, PUT, DELETE /projects/:id` · `POST /projects/:id/invite-supervisor` · `DELETE /projects/:id/members/:userId` · `GET, POST /projects/:id/contractors` |
+| Professionals | `GET /partners?type=&q=&city=` (type: supervisor, contractor or supplier) · `GET /partners/by-id/:partnerId` (homeowners, admins; approved and active only) |
+| Projects | `GET, POST /projects` · `GET, PUT, DELETE /projects/:id` · `POST /projects/:id/members` `{ partnerId }` · `DELETE /projects/:id/members/:userId` · `GET, POST /projects/:id/contractors` |
 | Progress | `GET /projects/:id/progress` · `POST /projects/:id/progress-updates` · `PUT, DELETE /projects/:id/progress-updates/:updateId` |
 | Project tasks | `GET /projects/:id/tasks` · `PUT /projects/:id/tasks/:taskId/assign` · `PATCH /projects/:id/tasks/:taskId/progress` · `DELETE /projects/:id/tasks/:taskId` |
 | Budget | `GET, PUT /projects/:id/budget` · `GET, POST /projects/:id/expenses` · `PUT, DELETE /projects/:id/expenses/:expenseId` · `GET /budget-categories` (+ admin `POST`, `PUT /:id`, `PATCH /:id/active`, `PATCH /reorder`) |
 | Uploads | `POST /projects/:id/files/images` (up to 6 images) · `POST /projects/:id/files/document` (image/PDF), 8 MB each, type checked by content |
 | Materials | `GET /materials`, `/materials/categories`, `/materials/search` (geo radius, city/state/pincode, text, category, sort) · `GET /materials/listings/:id/price-history` · `GET, POST /materials/orders` |
-| Suppliers | `POST /suppliers/register` · `GET /suppliers/mine`, `/suppliers/mine/materials` · `GET /suppliers/:id`, `/:id/materials`, `/:id/reviews` · `POST /suppliers/:id/reviews` · `POST /supplier-materials`, `/supplier-materials/:id/price` |
-| Admin | `GET /admin/stats` (sign-ups, sign-ins, recent and failed logins), `/admin/overview`, `/admin/users` · `PATCH /admin/users/:id/active` · `GET /suppliers/admin/pending?status=` · `PATCH /suppliers/:id/verify`, `/suppliers/:id/disable` |
+| Suppliers | Supplier role: `GET, PATCH /suppliers/mine` · `GET /suppliers/mine/materials`, `/suppliers/mine/orders?status=` · `PATCH /suppliers/mine/orders/:orderId/status` · `PATCH /supplier-materials/:id/stock` · `GET /suppliers/:id`, `/:id/materials`, `/:id/reviews` · `POST /suppliers/:id/reviews` · `POST /supplier-materials`, `/supplier-materials/:id/price` |
+| Admin | `GET /admin/stats` (sign-ups, sign-ins, recent and failed logins, pending applications), `/admin/overview`, `/admin/users` · `GET /admin/applications?status=&type=` · `POST /admin/applications/:id/approve`, `/admin/applications/:id/reject` `{ reason }` · `PATCH /admin/users/:id/active` · `GET /suppliers/admin/pending?status=` · `PATCH /suppliers/:id/verify`, `/suppliers/:id/disable` |
 
 ## Security
 - bcrypt-hashed passwords; OTPs stored only as hashes. OTPs expire in 5 minutes, allow 5 attempts, have a 60-second resend cooldown and are single-use. Previous codes are invalidated.

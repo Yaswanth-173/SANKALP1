@@ -1,9 +1,10 @@
 import bcrypt from 'bcryptjs';
-import { User } from '../models/User.js';
+import { isPartnerRole, PARTNER_ID_RE, User } from '../models/User.js';
 import { OtpVerification } from '../models/OtpVerification.js';
 import { issueOtp, verifyOtp, OTP_TTL_MINUTES, OTP_RESEND_COOLDOWN_SECONDS } from '../services/otp.service.js';
 import { sendPasswordResetOtp, sendVerificationOtp } from '../services/email.service.js';
 import { recordLoginAttempt } from '../services/loginTracking.js';
+import { notifyAdminsOfApplication } from '../services/partner.service.js';
 import { clearLoginLock } from '../middleware/rateLimiter.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -34,7 +35,8 @@ export async function register(req, res) {
   let user;
   if (existing) {
     // Unverified sign-up being retried: refresh details; only the real inbox owner can verify.
-    existing.set({ fullName, username, phone, passwordHash });
+    // An abandoned (never verified) partner application becomes a homeowner sign-up.
+    existing.set({ fullName, username, phone, passwordHash, role: 'customer', approval: undefined, partnerProfile: undefined });
     user = await existing.save();
   } else {
     user = await User.create({ fullName, username, email, phone, passwordHash, role: 'customer' });
@@ -50,7 +52,84 @@ export async function register(req, res) {
   });
 }
 
-/** POST /api/auth/verify-email - activates the account and signs the user in. */
+/**
+ * POST /api/auth/apply - a supervisor, contractor or material supplier applies.
+ * They verify their email next; the admin then approves or rejects. Nobody can
+ * sign in as a partner until approval issues their Sankalp ID.
+ */
+export async function apply(req, res) {
+  const { type, fullName, email, phone, password, state, city, about } = req.body;
+  const existing = await User.findOne({ email });
+  // A verified account keeps its email, unless it is a rejected application being resubmitted.
+  const resubmission = existing?.approval?.status === 'rejected';
+  if (existing?.emailVerifiedAt && !resubmission) {
+    const pending = existing.approval?.status === 'pending';
+    throw ApiError.conflict(
+      pending
+        ? 'You have already applied with this email. The admin will email you once it is reviewed.'
+        : 'This email already has a Sankalp account. Please use a different email for your application.',
+      [{ field: 'email', message: pending ? 'Application already submitted' : 'Email already registered' }],
+    );
+  }
+
+  const b = req.body;
+  const partnerProfile = {
+    state,
+    city,
+    about,
+    experienceYears: b.experienceYears,
+    qualification: b.qualification,
+    trade: b.trade,
+    companyName: b.companyName,
+    business:
+      type === 'supplier'
+        ? {
+            name: b.businessName,
+            gstNumber: b.gstNumber,
+            supplierType: b.supplierType,
+            address: b.address,
+            district: b.district,
+            pincode: b.pincode,
+            latitude: b.latitude,
+            longitude: b.longitude,
+            deliveryAvailable: b.deliveryAvailable,
+            deliveryRadiusKm: b.deliveryRadiusKm,
+          }
+        : undefined,
+  };
+  const fields = {
+    fullName,
+    phone,
+    passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS),
+    role: type,
+    username: undefined,
+    // Resubmitting proves the inbox again before it reaches the admin.
+    emailVerifiedAt: null,
+    approval: { status: 'pending', submittedAt: new Date() },
+    partnerProfile,
+  };
+
+  let user;
+  if (existing) {
+    existing.set(fields);
+    user = await existing.save();
+  } else {
+    user = await User.create({ ...fields, email });
+  }
+
+  const code = await issueOtp(user, 'verify_email');
+  await sendVerificationOtp(user.email, code, OTP_TTL_MINUTES);
+  sendSuccess(res, {
+    status: 201,
+    message: 'Application started. Check your email for the 6-digit code to confirm your email address.',
+    data: { verificationRequired: true, email: user.email, ...otpMeta },
+  });
+}
+
+/**
+ * POST /api/auth/verify-email - activates the account and signs the user in.
+ * For a partner application it only confirms the email and sends it to the admin.
+ */
 export async function verifyEmail(req, res) {
   const { email, otp } = req.body;
   const user = await User.findOne({ email });
@@ -59,6 +138,16 @@ export async function verifyEmail(req, res) {
   }
 
   await verifyOtp(email, 'verify_email', otp);
+
+  if (isPartnerRole(user.role) && user.approval?.status !== 'approved') {
+    await User.updateOne({ _id: user._id }, { $set: { emailVerifiedAt: new Date() } });
+    await notifyAdminsOfApplication(user);
+    return sendSuccess(res, {
+      message: 'Email verified. Your application is now with the Sankalp admin.',
+      data: { applicationSubmitted: true, type: user.role, status: 'pending' },
+    });
+  }
+
   // Verifying signs the user in, so it counts as their first login.
   const now = new Date();
   await User.updateOne({ _id: user._id }, { $set: { emailVerifiedAt: now, lastLoginAt: now }, $inc: { loginCount: 1 } });
@@ -82,12 +171,39 @@ export async function resendVerification(req, res) {
   sendSuccess(res, { message: generic, data: otpMeta });
 }
 
-/** POST /api/auth/login - accepts email or username. */
+const PORTAL_LABEL = { homeowner: 'Homeowner', supervisor: 'Supervisor', contractor: 'Contractor', supplier: 'Material supplier' };
+const PREFIX_PORTAL = { SV: 'supervisor', CT: 'contractor', MS: 'supplier' };
+const portalOf = (role) => (isPartnerRole(role) ? role : 'homeowner');
+
+/**
+ * POST /api/auth/login
+ *   portal "homeowner" (default): email or username - homeowners and admins.
+ *   portal "supervisor" | "contractor" | "supplier": the Sankalp ID issued on approval.
+ */
 export async function login(req, res) {
-  const { email: identifier, password, remember } = req.body;
-  const user = await User.findOne({ $or: [{ email: identifier }, { username: identifier }] }).select(
-    '+passwordHash +tokenVersion',
-  );
+  const { email: identifier, password, remember, portal } = req.body;
+  const byId = portal !== 'homeowner';
+
+  if (byId) {
+    const id = identifier.replace(/\s+/g, '').toUpperCase();
+    if (!PARTNER_ID_RE.test(id)) {
+      throw ApiError.badRequest(`Sign in with your Sankalp ID (for example ${portal === 'supervisor' ? 'SV' : portal === 'contractor' ? 'CT' : 'MS'}-0001), not your email.`, [
+        { field: 'email', message: 'Enter your Sankalp ID' },
+      ]);
+    }
+    // The prefix is part of the ID itself, so pointing to the right tab reveals nothing.
+    const idPortal = PREFIX_PORTAL[id.slice(0, 2)];
+    if (idPortal !== portal) {
+      throw ApiError.badRequest(`${id} is a ${PORTAL_LABEL[idPortal].toLowerCase()} ID. Choose the "${PORTAL_LABEL[idPortal]}" tab.`, [
+        { field: 'email', message: `Use the ${PORTAL_LABEL[idPortal]} tab` },
+      ]);
+    }
+  }
+
+  const query = byId
+    ? { partnerId: identifier.replace(/\s+/g, '').toUpperCase() }
+    : { $or: [{ email: identifier }, { username: identifier }] };
+  const user = await User.findOne(query).select('+passwordHash +tokenVersion');
 
   const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   // Every outcome is recorded in loginEvents; the client-facing answers stay as generic as before.
@@ -95,8 +211,27 @@ export async function login(req, res) {
     await recordLoginAttempt(req, { user, identifier, result });
     throw error;
   };
-  if (!user) await fail('unknown_account', ApiError.unauthorized('Invalid email or password'));
-  if (!valid) await fail('invalid_password', ApiError.unauthorized('Invalid email or password'));
+  const invalid = byId ? 'Invalid Sankalp ID or password' : 'Invalid email or password';
+  if (!user) await fail('unknown_account', ApiError.unauthorized(invalid));
+  if (!valid) await fail('invalid_password', ApiError.unauthorized(invalid));
+  // Only after the password is right: say which tab this account belongs to.
+  if (portalOf(user.role) !== portal) {
+    const right = PORTAL_LABEL[portalOf(user.role)];
+    await fail(
+      'wrong_portal',
+      new ApiError(
+        403,
+        !isPartnerRole(user.role)
+          ? 'This account signs in on the "Homeowner" tab with its email address.'
+          : user.partnerId
+            ? `This is a ${right.toLowerCase()} account. Choose the "${right}" tab and sign in with your Sankalp ID ${user.partnerId}.`
+            : user.approval?.status === 'rejected'
+              ? 'Your application was not approved. The email we sent you has the reason, and you can apply again.'
+              : 'Your application has not been approved yet. You can sign in once the admin approves it and emails you your Sankalp ID.',
+        [{ field: 'portal', message: portalOf(user.role) }],
+      ),
+    );
+  }
   if (!user.isActive) await fail('deactivated', ApiError.forbidden('This account has been deactivated. Contact support.'));
   if (!user.emailVerifiedAt) {
     await fail(
@@ -125,24 +260,32 @@ export async function me(req, res) {
   sendSuccess(res, { data: { user: req.user.toPublic() } });
 }
 
+/** The account a reset is for: by email (homeowners, admins) or by Sankalp ID (partners). */
+const resetTarget = ({ email, partnerId }) => (partnerId ? { partnerId } : { email });
+
 /** POST /api/auth/forgot-password - always answers generically. */
 export async function forgotPassword(req, res) {
-  const { email } = req.body;
-  const user = await User.findOne({ email, isActive: true });
+  const user = await User.findOne({ ...resetTarget(req.body), isActive: true });
 
   if (user?.emailVerifiedAt) {
     const code = await issueOtp(user, 'reset_password');
     await sendPasswordResetOtp(user.email, code, OTP_TTL_MINUTES);
   }
   sendSuccess(res, {
-    message: 'If an account exists for that email, a reset code has been sent.',
+    message: req.body.partnerId
+      ? 'If that Sankalp ID exists, a reset code has been sent to its registered email.'
+      : 'If an account exists for that email, a reset code has been sent.',
     data: otpMeta,
   });
 }
 
 /** POST /api/auth/reset-password - verifies the code, sets the password, revokes all sessions. */
 export async function resetPassword(req, res) {
-  const { email, otp, newPassword } = req.body;
+  const { otp, newPassword } = req.body;
+  // Partners reset by ID; their code was sent to (and is stored under) the account's email.
+  const account = await User.findOne(resetTarget(req.body), { email: 1 }).lean();
+  if (!account) throw ApiError.badRequest('Invalid or expired code', [{ field: 'otp', message: 'Invalid or expired code' }]);
+  const { email } = account;
   const userId = await verifyOtp(email, 'reset_password', otp);
 
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
@@ -150,13 +293,13 @@ export async function resetPassword(req, res) {
     { _id: userId, email },
     { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
   )
-    .select('username')
+    .select('username partnerId')
     .lean();
   if (!user) throw ApiError.badRequest('Invalid or expired code');
 
   await OtpVerification.deleteMany({ email, purpose: 'reset_password' });
-  // The code proved they own the email, so lift any wrong-password lock (by email or username).
-  clearLoginLock(email, user.username);
+  // The code proved they own the email, so lift any wrong-password lock (email, username or ID).
+  clearLoginLock(email, user.username, user.partnerId?.toLowerCase());
   endSession(res);
   sendSuccess(res, { message: 'Password reset successfully. Please sign in with your new password.' });
 }

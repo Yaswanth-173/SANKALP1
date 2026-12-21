@@ -4,10 +4,12 @@ import LogoTilt from '../LogoTilt.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useTranslation } from '../../i18n/index.js'
 import { CartIcon } from '../contractors/contractorIcons.jsx'
+import { PARTNER_LABEL } from '../../utils/partners.js'
 import {
   BackArrowIcon,
   CalendarIcon,
   CloseIcon,
+  ContractorsIcon,
   DashboardIcon,
   LogoutIcon,
   MessagesIcon,
@@ -18,7 +20,7 @@ import {
 // Reused by every role's portal — pass `navItems` to show a different menu
 // (see SupervisorLayout) instead of the customer's.
 function Sidebar({ onClose, navItems: navItemsProp }) {
-  const { logout } = useAuth()
+  const { logout, user } = useAuth()
   const navigate = useNavigate()
   const { t } = useTranslation()
 
@@ -27,13 +29,16 @@ function Sidebar({ onClose, navItems: navItemsProp }) {
     { to: '/dashboard/calendar', label: t('nav.calendar'), icon: CalendarIcon },
     { to: '/dashboard/notes', label: t('nav.notes'), icon: NotesIcon },
     { to: '/dashboard/messages', label: t('nav.messages'), icon: MessagesIcon },
+    { to: '/dashboard/professionals', label: 'Professionals', icon: ContractorsIcon },
     { to: '/dashboard/cart', label: 'Cart', icon: CartIcon },
     { to: '/dashboard/settings', label: t('nav.settings'), icon: SettingsIcon },
   ]
 
   const handleLogout = async () => {
+    const role = user?.role
     await logout()
-    navigate('/login')
+    // Partners go back to their own tab of the sign-in page.
+    navigate(PARTNER_LABEL[role] ? `/login?as=${role}` : '/login')
   }
 
   return (
@@ -86,6 +91,13 @@ function Sidebar({ onClose, navItems: navItemsProp }) {
           </NavLink>
         ))}
       </nav>
+
+      {user?.partnerId && (
+        <div className="mb-3 rounded-xl border border-gold-500/25 bg-gold-500/5 px-3.5 py-2.5">
+          <p className="text-[10px] uppercase tracking-wider text-ink/45">{PARTNER_LABEL[user.role]} ID</p>
+          <p className="font-mono text-sm font-semibold text-gold-400">{user.partnerId}</p>
+        </div>
+      )}
 
       <button
         onClick={handleLogout}

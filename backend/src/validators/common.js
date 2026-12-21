@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import { PARTNER_ID_RE } from '../models/User.js';
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PHONE_RE = /^(?:\+91[\s-]?)?[6-9]\d{9}$/;
@@ -43,6 +44,12 @@ export const phoneOptional = z.preprocess(
 export const password = z
   .string({ error: PASSWORD_MESSAGE })
   .regex(PASSWORD_RE, PASSWORD_MESSAGE);
+
+/** Sankalp ID of an approved partner (SV-0001, CT-0001, MS-0001). Spaces and case are ignored. */
+export const partnerId = z
+  .string({ error: 'Enter your Sankalp ID, for example CT-0001' })
+  .transform((v) => v.replace(/\s+/g, '').toUpperCase())
+  .pipe(z.string().regex(PARTNER_ID_RE, 'Enter your Sankalp ID, for example CT-0001'));
 
 export const otp = z
   .string({ error: 'Enter the 6-digit code' })

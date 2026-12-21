@@ -292,21 +292,22 @@ function ProgressUpdatesPage() {
   const [projectContractors, setProjectContractors] = useState([])
   const [directory, setDirectory] = useState([])
   const [showAssignContractor, setShowAssignContractor] = useState(false)
-  const [assignContractorForm, setAssignContractorForm] = useState({ teamMemberId: '', email: '', phone: '' })
+  const [assignContractorForm, setAssignContractorForm] = useState({ partnerId: '' })
   const [assigningContractor, setAssigningContractor] = useState(false)
   const [taskAssignDrafts, setTaskAssignDrafts] = useState({}) // { [taskId]: { contractorMemberId, startDate, dueDate } }
 
   useEffect(() => {
-    if (!canManageProject) return
+    // Only the homeowner adds contractors, and only admin-approved ones (CT- IDs).
+    if (!canManageProject || user?.role !== 'customer') return
     ;(async () => {
       try {
-        const res = await apiFetch('/api/contractors')
-        setDirectory((res.contractors || []).flatMap((c) => c.team.map((m) => ({ ...m, companyName: c.name, category: c.category }))))
+        const res = await apiFetch('/api/partners?type=contractor&limit=60')
+        setDirectory(res.partners || [])
       } catch {
         // Non-fatal — the "assign a new contractor" picker just stays empty.
       }
     })()
-  }, [canManageProject])
+  }, [canManageProject, user?.role])
 
   const loadProjects = async () => {
     const res = await apiFetch('/api/projects')
@@ -636,15 +637,15 @@ function ProgressUpdatesPage() {
 
   const handleAssignContractorToProject = async (e) => {
     e.preventDefault()
-    if (assigningContractor || !assignContractorForm.teamMemberId) return
+    if (assigningContractor || !assignContractorForm.partnerId) return
     setAssigningContractor(true)
     try {
-      await apiFetch(`/api/projects/${selectedProjectId}/contractors`, {
+      const res = await apiFetch(`/api/projects/${selectedProjectId}/members`, {
         method: 'POST',
         body: JSON.stringify(assignContractorForm),
       })
-      showToast('Contractor assigned to the project')
-      setAssignContractorForm({ teamMemberId: '', email: '', phone: '' })
+      showToast(res.message || 'Contractor assigned to the project')
+      setAssignContractorForm({ partnerId: '' })
       setShowAssignContractor(false)
       await loadProgress(selectedProjectId)
     } catch (err) {
@@ -907,31 +908,19 @@ function ProgressUpdatesPage() {
                           {showAssignContractor && user?.role === 'customer' && (
                             <form onSubmit={handleAssignContractorToProject} className="mb-3 space-y-2 rounded-xl border border-ink/10 bg-navy-950/40 p-3">
                               <select
-                                value={assignContractorForm.teamMemberId}
-                                onChange={(e) => setAssignContractorForm((p) => ({ ...p, teamMemberId: e.target.value }))}
+                                value={assignContractorForm.partnerId}
+                                onChange={(e) => setAssignContractorForm({ partnerId: e.target.value })}
                                 className="w-full rounded-lg border border-ink/15 bg-navy-900/60 px-2 py-1.5 text-xs text-ink outline-none"
                               >
-                                <option value="">Choose from the contractor directory…</option>
+                                <option value="">{directory.length ? 'Choose an approved contractor…' : 'No approved contractors yet'}</option>
                                 {directory.map((m) => (
-                                  <option key={m.id} value={m.id}>{m.name} — {m.role} ({m.companyName})</option>
+                                  <option key={m.id} value={m.partnerId}>
+                                    {m.fullName} — {m.trade} ({m.partnerId}{m.city ? `, ${m.city}` : ''})
+                                  </option>
                                 ))}
                               </select>
-                              <p className="text-[10px] text-ink/40">If this contractor has never been assigned before, they'll need an email + phone so we can create their login.</p>
-                              <div className="grid grid-cols-2 gap-2">
-                                <input
-                                  value={assignContractorForm.email}
-                                  onChange={(e) => setAssignContractorForm((p) => ({ ...p, email: e.target.value }))}
-                                  placeholder="Email (if new)"
-                                  className="rounded-lg border border-ink/15 bg-navy-900/60 px-2 py-1.5 text-xs text-ink outline-none placeholder:text-ink/35"
-                                />
-                                <input
-                                  value={assignContractorForm.phone}
-                                  onChange={(e) => setAssignContractorForm((p) => ({ ...p, phone: e.target.value }))}
-                                  placeholder="Phone (if new)"
-                                  className="rounded-lg border border-ink/15 bg-navy-900/60 px-2 py-1.5 text-xs text-ink outline-none placeholder:text-ink/35"
-                                />
-                              </div>
-                              <button type="submit" disabled={assigningContractor || !assignContractorForm.teamMemberId} className="flex w-full items-center justify-center gap-2 rounded-lg bg-ink/10 py-1.5 text-xs font-semibold text-ink hover:bg-ink/15 disabled:opacity-50">
+                              <p className="text-[10px] text-ink/40">Only contractors approved by the Sankalp admin (CT- IDs) can be added. They're emailed when you add them.</p>
+                              <button type="submit" disabled={assigningContractor || !assignContractorForm.partnerId} className="flex w-full items-center justify-center gap-2 rounded-lg bg-ink/10 py-1.5 text-xs font-semibold text-ink hover:bg-ink/15 disabled:opacity-50">
                                 {assigningContractor && <Spinner className="h-3 w-3" />}
                                 Assign to Project
                               </button>

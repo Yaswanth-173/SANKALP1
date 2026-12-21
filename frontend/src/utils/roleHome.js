@@ -3,6 +3,7 @@ const ROLE_HOME = {
   customer: '/dashboard',
   supervisor: '/supervisor',
   contractor: '/contractor',
+  supplier: '/supplier',
   admin: '/admin',
 }
 

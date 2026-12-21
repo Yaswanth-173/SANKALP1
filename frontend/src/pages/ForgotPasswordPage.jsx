@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { motion, AnimatePresence } from 'framer-motion'
 import AuthLayout from '../components/AuthLayout.jsx'
 import FormField from '../components/FormField.jsx'
@@ -8,12 +8,19 @@ import Spinner from '../components/Spinner.jsx'
 import { validateEmail, validateResetPassword } from '../utils/validators.js'
 import { useTranslation } from '../i18n/index.js'
 import { apiFetch } from '../lib/api.js'
+import { isPartnerPortal, normalizePartnerId, PARTNER_ID_RE, portalOf } from '../utils/partners.js'
 
 const RESEND_COOLDOWN = 60
 
 function ForgotPasswordPage() {
   const navigate = useNavigate()
   const { t } = useTranslation()
+  // ?as=supervisor|contractor|supplier: partners reset by Sankalp ID; the code goes to their email.
+  const [params] = useSearchParams()
+  const portal = portalOf(params.get('as'))
+  const byId = isPartnerPortal(portal.key)
+  const loginPath = byId ? `/login?as=${portal.key}` : '/login'
+  const accountBody = () => (byId ? { partnerId: normalizePartnerId(email) } : { email })
   const [step, setStep] = useState('email') // email | reset | done
   const [email, setEmail] = useState('')
   const [form, setForm] = useState({ otp: '', newPassword: '', confirmPassword: '' })
@@ -37,7 +44,7 @@ function ForgotPasswordPage() {
     try {
       const data = await apiFetch('/api/auth/forgot-password', {
         method: 'POST',
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(accountBody()),
       })
       return data.message
     } catch (err) {
@@ -67,7 +74,11 @@ function ForgotPasswordPage() {
     e.preventDefault()
     if (status === 'submitting') return
 
-    const validationErrors = validateEmail({ email })
+    const validationErrors = byId
+      ? PARTNER_ID_RE.test(normalizePartnerId(email))
+        ? {}
+        : { email: `Enter your Sankalp ID, for example ${portal.prefix}-0001` }
+      : validateEmail({ email })
     setErrors(validationErrors)
     setTouched({ email: true })
     setFormError('')
@@ -102,10 +113,10 @@ function ForgotPasswordPage() {
     try {
       await apiFetch('/api/auth/reset-password', {
         method: 'POST',
-        body: JSON.stringify({ email, ...form }),
+        body: JSON.stringify({ ...accountBody(), ...form }),
       })
       setStep('done')
-      setTimeout(() => navigate('/login'), 1800)
+      setTimeout(() => navigate(loginPath), 1800)
     } catch (err) {
       if (err.errors && Object.keys(err.errors).length) setErrors(err.errors)
       setFormError(err.message)
@@ -124,13 +135,17 @@ function ForgotPasswordPage() {
       }
       subtitle={
         step === 'email'
-          ? t('auth.forgot.step1Subtitle')
+          ? byId
+            ? "Enter your Sankalp ID. We'll email a reset code to the address you applied with."
+            : t('auth.forgot.step1Subtitle')
           : step === 'reset'
-            ? t('auth.forgot.step2Subtitle', { email })
+            ? byId
+              ? `We sent a 6-digit code to the email registered for ${normalizePartnerId(email)}.`
+              : t('auth.forgot.step2Subtitle', { email })
             : t('auth.forgot.doneSubtitle')
       }
       footer={
-        <Link to="/login" className="font-medium text-gold-400 hover:text-gold-300">
+        <Link to={loginPath} className="font-medium text-gold-400 hover:text-gold-300">
           {t('auth.forgot.backToSignIn')}
         </Link>
       }
@@ -151,17 +166,36 @@ function ForgotPasswordPage() {
                 {formError}
               </p>
             )}
-            <FormField
-              id="email"
-              label={t('auth.login.email')}
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onBlur={() => setTouched({ email: true })}
-              error={touched.email ? errors.email : ''}
-              placeholder="you@example.com"
-              autoComplete="email"
-            />
+            {byId ? (
+              <FormField
+                id="email"
+                label="Sankalp ID"
+                type="text"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onBlur={() => {
+                  setTouched({ email: true })
+                  setEmail((v) => normalizePartnerId(v))
+                }}
+                error={touched.email ? errors.email : ''}
+                placeholder={`${portal.prefix}-0001`}
+                autoComplete="username"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+            ) : (
+              <FormField
+                id="email"
+                label={t('auth.login.email')}
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onBlur={() => setTouched({ email: true })}
+                error={touched.email ? errors.email : ''}
+                placeholder="you@example.com"
+                autoComplete="email"
+              />
+            )}
             <button
               type="submit"
               disabled={status === 'submitting'}
@@ -259,7 +293,7 @@ function ForgotPasswordPage() {
               }}
               className="text-xs text-ink/40 hover:text-ink/70"
             >
-              {t('auth.forgot.useAnotherEmail')}
+              {byId ? 'Use a different Sankalp ID' : t('auth.forgot.useAnotherEmail')}
             </button>
           </motion.form>
         )}

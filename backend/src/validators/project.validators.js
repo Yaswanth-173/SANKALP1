@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { PAYMENT_MODES, PROJECT_STATUSES, TASK_PRIORITIES, TASK_STATUSES, TASK_TYPES } from '../models/project.js';
-import { email, objectId, optionalObjectId, optionalText, percent, phoneRequired, phoneOptional, requiredText } from './common.js';
+import { objectId, optionalObjectId, optionalText, partnerId, percent, requiredText } from './common.js';
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const isBlank = (v) => v === '' || v === null || v === undefined;
@@ -63,16 +63,10 @@ export const projectUpdateSchema = z
   .refine(datesInOrder, dateOrderIssue)
   .refine((d) => Object.keys(d).length > 0, { message: 'Nothing to update' });
 
-export const inviteSupervisorSchema = z.object({
-  fullName: z.string({ error: 'Enter the supervisor’s full name' }).trim().min(2, 'Enter the supervisor’s full name').max(120),
-  email,
-  phone: phoneRequired,
-});
+export const addMemberSchema = z.object({ partnerId });
 
 export const assignContractorSchema = z.object({
   teamMemberId: objectId('Choose a contractor to assign'),
-  email: z.preprocess((v) => (isBlank(v) ? undefined : v), email.optional()),
-  phone: phoneOptional,
 });
 
 /* ---------------- Progress updates ---------------- */

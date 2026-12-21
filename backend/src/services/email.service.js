@@ -167,11 +167,11 @@ export function sendTestEmail(to) {
   return deliver({
     to,
     subject: 'Sankalp email test',
-    text: 'If you can read this, Sankalp can send email (verification codes, password resets and invites).',
+    text: 'If you can read this, Sankalp can send email (verification codes, password resets and application updates).',
     html: layout({
       preheader: 'Sankalp can send email',
       heading: 'Email is working',
-      body: 'If you can read this, Sankalp can deliver verification codes, password-reset codes and project invitations.',
+      body: 'If you can read this, Sankalp can deliver verification codes, password-reset codes and application updates.',
       footnote: `Sent via ${env.emailProvider ?? 'no provider'} at ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.`,
     }),
     devLog: `Test email for ${to} (no provider configured)`,
@@ -210,19 +210,91 @@ export function sendPasswordResetOtp(to, code, minutes) {
   });
 }
 
-export function sendInviteEmail(to, { inviterName, projectName, role, tempPassword, loginUrl }) {
-  const roleLabel = role === 'supervisor' ? 'supervisor' : 'contractor';
+/* ---------------- Partner applications ---------------- */
+
+const PARTNER_LABEL = { supervisor: 'supervisor', contractor: 'contractor', supplier: 'material supplier' };
+const PARTNER_TAB = { supervisor: 'Supervisor', contractor: 'Contractor', supplier: 'Material supplier' };
+const link = (url) => `<a href="${escapeHtml(url)}" style="color:#c8941a;">${escapeHtml(url)}</a>`;
+
+/** To the admins, once an applicant has verified their email. */
+export function sendApplicationAlert(to, { applicantName, role, reviewUrl }) {
+  const label = PARTNER_LABEL[role];
+  return deliver({
+    to,
+    subject: `New ${label} application: ${applicantName}`,
+    text: `${applicantName} applied to join Sankalp as a ${label}. Review it at ${reviewUrl}`,
+    html: layout({
+      preheader: `${applicantName} applied as a ${label}`,
+      heading: 'New application to review',
+      body: `<strong>${escapeHtml(applicantName)}</strong> applied to join Sankalp as a <strong>${label}</strong> and verified their email. Approve or reject it at ${link(reviewUrl)}.`,
+      footnote: 'You are receiving this because you are a Sankalp admin.',
+    }),
+    devLog: `Application alert: ${applicantName} (${label}) -> ${reviewUrl}`,
+  });
+}
+
+export function sendApplicationApproved(to, { fullName, role, partnerId, loginUrl }) {
+  const label = PARTNER_LABEL[role];
+  return deliver({
+    to,
+    subject: `You're approved - your Sankalp ID is ${partnerId}`,
+    text: `Hi ${fullName}, your application to join Sankalp as a ${label} was approved. Your Sankalp ID is ${partnerId}. Sign in at ${loginUrl}: choose the "${PARTNER_TAB[role]}" tab and use this ID with the password you chose.`,
+    html: layout({
+      preheader: `Your Sankalp ID is ${partnerId}`,
+      heading: 'Your application is approved',
+      body: `Hi ${escapeHtml(fullName)}, welcome to Sankalp! You're approved as a <strong>${label}</strong>. Sign in at ${link(loginUrl)}: choose the <strong>${PARTNER_TAB[role]}</strong> tab and enter the Sankalp ID below with the password you chose when applying.`,
+      code: partnerId,
+      footnote: 'Keep this ID: it is your sign-in name. Forgot your password? Use "Forgot password" on the same tab and we will email you a code.',
+    }),
+    devLog: `Approved ${to} as ${label}: Sankalp ID ${partnerId}`,
+  });
+}
+
+export function sendApplicationRejected(to, { fullName, role, reason, applyUrl }) {
+  const label = PARTNER_LABEL[role];
+  return deliver({
+    to,
+    subject: 'Update on your Sankalp application',
+    text: `Hi ${fullName}, your application to join Sankalp as a ${label} was not approved. Reason: ${reason}. You can apply again at ${applyUrl}.`,
+    html: layout({
+      preheader: 'Your application was not approved',
+      heading: 'Your application was not approved',
+      body: `Hi ${escapeHtml(fullName)}, thank you for applying to join Sankalp as a ${label}. The admin did not approve it this time.<br><br><strong>Reason:</strong> ${escapeHtml(reason)}`,
+      footnote: `If you can fix this, you're welcome to apply again at ${link(applyUrl)}.`,
+    }),
+    devLog: `Rejected ${to} (${label}): ${reason}`,
+  });
+}
+
+/** To a material supplier when a homeowner places an order request with them. */
+export function sendNewOrderToSupplier(to, { businessName, customerName, displayId, itemCount, totalAmount, ordersUrl }) {
+  const total = `₹${Number(totalAmount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  return deliver({
+    to,
+    subject: `New order ${displayId} from ${customerName}`,
+    text: `${customerName} placed order ${displayId} with ${businessName}: ${itemCount} item(s), ${total}. Confirm it at ${ordersUrl}`,
+    html: layout({
+      preheader: `${customerName} placed an order (${total})`,
+      heading: `New order ${escapeHtml(displayId)}`,
+      body: `<strong>${escapeHtml(customerName)}</strong> placed an order with <strong>${escapeHtml(businessName)}</strong>: ${itemCount} item(s), ${total}. Their contact details are in your portal. Confirm or cancel it at ${link(ordersUrl)}.`,
+      footnote: 'No payment is taken through Sankalp: arrange payment and delivery directly with the customer.',
+    }),
+    devLog: `New order ${displayId} for ${businessName} from ${customerName} (${total})`,
+  });
+}
+
+/** To a supervisor/contractor a homeowner has just added to a project. */
+export function sendAddedToProject(to, { fullName, role, partnerId, ownerName, projectName, loginUrl }) {
   return deliver({
     to,
     subject: `You've been added to "${projectName}" on Sankalp`,
-    text: `${inviterName} added you as a ${roleLabel} on "${projectName}". Sign in at ${loginUrl} with this email and the temporary password: ${tempPassword}. Please change it after signing in.`,
+    text: `Hi ${fullName}, ${ownerName} added you as the ${role} on "${projectName}". Sign in at ${loginUrl} with your Sankalp ID ${partnerId} to see it.`,
     html: layout({
-      preheader: `You've been invited as a ${roleLabel}`,
-      heading: `You're invited to ${escapeHtml(projectName)}`,
-      body: `${escapeHtml(inviterName)} added you as a <strong>${roleLabel}</strong> on this project. Sign in at <a href="${escapeHtml(loginUrl)}" style="color:#c8941a;">${escapeHtml(loginUrl)}</a> with this email address and the temporary password below.`,
-      code: tempPassword,
-      footnote: 'For your security, change this password from Settings right after you sign in.',
+      preheader: `${ownerName} added you to ${projectName}`,
+      heading: `You're on ${escapeHtml(projectName)}`,
+      body: `Hi ${escapeHtml(fullName)}, <strong>${escapeHtml(ownerName)}</strong> added you as the <strong>${role}</strong> on this project. Sign in at ${link(loginUrl)} with your Sankalp ID <strong>${escapeHtml(partnerId)}</strong> to see it.`,
+      footnote: 'If you think this was a mistake, reply to this email.',
     }),
-    devLog: `Invite for ${to} (${roleLabel} on "${projectName}") - temporary password: ${tempPassword}`,
+    devLog: `Added ${partnerId} to "${projectName}" by ${ownerName}`,
   });
 }

@@ -37,12 +37,13 @@ export const apiLimiter = createLimiter({
  * Mount them after validate(): they read the cleaned, lower-cased body.
  */
 
-/** Wrong passwords for one email/username. Successful sign-ins don't count. */
+/** Wrong passwords for one email, username or Sankalp ID. Successful sign-ins don't count. */
 export const loginAccountLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   skipSuccessfulRequests: true,
-  keyGenerator: (req) => `login:${req.body.email}`,
+  // Whitespace stripped: Sankalp IDs ignore spaces, so 'ct 0001' must share 'ct-0001''s bucket.
+  keyGenerator: (req) => `login:${req.body.email.replace(/\s+/g, '')}`,
   message: 'Too many wrong passwords for this account. Wait 15 minutes, or reset your password.',
 });
 
@@ -51,12 +52,12 @@ export function clearLoginLock(...identifiers) {
   for (const id of identifiers) if (id) loginAccountLimiter.resetKey(`login:${id}`);
 }
 
-/** Code emails (sign-up, resend, password reset) to one address. Rejected requests don't count. */
+/** Code emails (sign-up, apply, resend, password reset) to one address or Sankalp ID. Rejected requests don't count. */
 export const otpEmailLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 5,
   skipFailedRequests: true,
-  keyGenerator: (req) => `otp:${req.body.email}`,
+  keyGenerator: (req) => `otp:${req.body.email ?? req.body.partnerId}`,
   message: 'Too many codes sent to this email address. Please wait 15 minutes before asking again.',
 });
 

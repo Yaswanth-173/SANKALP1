@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { CheckCircle2, CircleSlash, Clock, HelpCircle, Loader2, Monitor, RefreshCw, Search, ShieldCheck, Smartphone, Tablet, XCircle } from 'lucide-react'
+import { CheckCircle2, CircleSlash, ClipboardCheck, Clock, HelpCircle, Loader2, MapPin, Monitor, RefreshCw, Search, ShieldCheck, Smartphone, Tablet, XCircle } from 'lucide-react'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import Spinner from '../components/Spinner.jsx'
@@ -11,14 +11,18 @@ import { useAuth } from '../context/AuthContext.jsx'
 export const adminNavItems = [
   { to: '/admin', label: 'Dashboard', icon: DashboardIcon, end: true },
   { to: '/admin/users', label: 'Users', icon: UserIcon },
+  { to: '/admin/applications', label: 'Applications', icon: ClipboardCheck },
   { to: '/admin/platform', label: 'Platform activity', icon: ProjectsIcon },
-  { to: '/admin/suppliers', label: 'Supplier approvals', icon: MaterialIcon },
+  { to: '/admin/suppliers', label: 'Supplier listings', icon: MaterialIcon },
   { to: '/admin/categories', label: 'Budget categories', icon: BudgetIcon },
   { to: '/dashboard/settings', label: 'Settings', icon: SettingsIcon },
 ]
 
 const compact = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 })
-const ROLE_LABEL = { customer: 'Homeowners', supervisor: 'Supervisors', contractor: 'Contractors', admin: 'Admins' }
+const ROLE_LABEL = { customer: 'Homeowners', supervisor: 'Supervisors', contractor: 'Contractors', supplier: 'Suppliers', admin: 'Admins' }
+// Supervisors, contractors and suppliers only get a Sankalp ID once approved; until then show where their application stands.
+const APPLICATION_TAG = { pending: 'application waiting', rejected: 'application rejected' }
+const roleText = (u) => [ROLE_LABEL[u.role]?.replace(/s$/, '') ?? u.role, u.partnerId ?? APPLICATION_TAG[u.approvalStatus]].filter(Boolean).join(' · ')
 const STATUS = {
   pending: { label: 'Pending review', icon: Clock, cls: 'text-amber-300' },
   verified: { label: 'Verified', icon: CheckCircle2, cls: 'text-emerald-300' },
@@ -65,6 +69,7 @@ const FAIL_REASON = {
   unknown_account: 'No such account',
   unverified: 'Email not verified',
   deactivated: 'Deactivated account',
+  wrong_portal: 'Used the wrong sign-in tab',
 }
 const DEVICE_ICON = { desktop: Monitor, mobile: Smartphone, tablet: Tablet, unknown: HelpCircle }
 const fullTime = (d) => new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
@@ -250,7 +255,11 @@ function AllUsers() {
                       </p>
                       <p className="truncate text-xs text-ink/50">{u.email}</p>
                     </td>
-                    <td className="whitespace-nowrap py-3 pr-4 text-ink/70">{ROLE_LABEL[u.role]?.replace(/s$/, '') ?? u.role}</td>
+                    <td className="whitespace-nowrap py-3 pr-4 text-ink/70">
+                      {ROLE_LABEL[u.role]?.replace(/s$/, '') ?? u.role}
+                      {u.partnerId && <span className="ml-1.5 font-mono text-xs text-gold-400">{u.partnerId}</span>}
+                      {!u.partnerId && APPLICATION_TAG[u.approvalStatus] && <span className="ml-1.5 text-xs text-amber-300/80">{APPLICATION_TAG[u.approvalStatus]}</span>}
+                    </td>
                     <td className="whitespace-nowrap py-3 pr-4"><VerifiedBadge verified={u.emailVerified} /></td>
                     <td className="whitespace-nowrap py-3 pr-4 text-ink/70">{u.lastLoginAt ? <Time value={u.lastLoginAt} /> : <span className="text-ink/40">Never</span>}</td>
                     <td className="py-3 text-right font-semibold tabular-nums text-ink">{u.loginCount.toLocaleString('en-IN')}</td>
@@ -268,7 +277,7 @@ function AllUsers() {
                 </div>
                 <p className="truncate text-xs text-ink/50">{u.email}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink/55">
-                  <span>{ROLE_LABEL[u.role]?.replace(/s$/, '') ?? u.role}</span>
+                  <span>{roleText(u)}</span>
                   <VerifiedBadge verified={u.emailVerified} />
                   <span>Last login: {u.lastLoginAt ? <Time value={u.lastLoginAt} /> : 'never'}</span>
                   {!u.isActive && <span className="text-red-300">Deactivated</span>}
@@ -334,6 +343,22 @@ function Dashboard() {
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
 
+      {stats.applications?.pending > 0 && (
+        <Link
+          to="/admin/applications"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100 transition hover:border-amber-300/60"
+        >
+          <span className="flex items-center gap-2">
+            <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+            <strong>{stats.applications.pending}</strong> application{stats.applications.pending === 1 ? '' : 's'} waiting for your decision
+            <span className="text-amber-200/70">
+              ({Object.entries(stats.applications.pendingByType).filter(([, n]) => n).map(([t, n]) => `${n} ${APP_TYPE[t].toLowerCase()}`).join(', ')})
+            </span>
+          </span>
+          <span className="font-semibold">Review →</span>
+        </Link>
+      )}
+
       <section aria-labelledby="signups-h">
         <h2 id="signups-h" className="mb-3 text-sm font-semibold text-ink/70">Sign-ups</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -350,7 +375,7 @@ function Dashboard() {
           <StatTile label="Total logins" value={l.total} hint="Since tracking began" />
           <StatTile label="Logins today" value={l.today} hint={`${l.failedToday.toLocaleString('en-IN')} failed today`} />
           <StatTile label="Last 7 days" value={l.last7Days} hint="Rolling 7 days" />
-          <StatTile label="Failed, last 7 days" value={l.failedLast7Days} hint="Wrong password, unknown email..." />
+          <StatTile label="Failed, last 7 days" value={l.failedLast7Days} hint="Wrong password, unknown account..." />
         </div>
       </section>
 
@@ -508,7 +533,7 @@ function Users() {
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Search name, email or username"
+            placeholder="Search name, email, username or Sankalp ID"
             className="w-full rounded-lg border border-ink/15 bg-navy-950/60 py-2 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-ink/35 focus:border-gold-500/60"
           />
         </label>
@@ -545,7 +570,7 @@ function Users() {
                   {!u.isActive && <span className="ml-2 rounded-full bg-red-400/10 px-2 py-0.5 text-[10px] font-medium text-red-300">Deactivated</span>}
                 </p>
                 <p className="truncate text-xs text-ink/50">
-                  {u.email} · {ROLE_LABEL[u.role]?.replace(/s$/, '') ?? u.role} · joined {new Date(u.createdAt).toLocaleDateString('en-IN')}
+                  {u.email} · {roleText(u)} · joined {new Date(u.createdAt).toLocaleDateString('en-IN')}
                   {u.lastLoginAt ? ` · last sign-in ${new Date(u.lastLoginAt).toLocaleDateString('en-IN')}` : ''}
                 </p>
               </div>
@@ -580,9 +605,217 @@ function Users() {
   )
 }
 
+/* ---------------- Partner applications ---------------- */
+const APP_TYPE = { supervisor: 'Supervisor', contractor: 'Contractor', supplier: 'Material supplier' }
+const APP_STATUS = [
+  { key: 'pending', label: 'Waiting' },
+  { key: 'approved', label: 'Approved' },
+  { key: 'rejected', label: 'Rejected' },
+]
+
+function Fact({ label, children }) {
+  if (children == null || children === '') return null
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] uppercase tracking-wide text-ink/40">{label}</dt>
+      <dd className="break-words text-sm text-ink/85">{children}</dd>
+    </div>
+  )
+}
+
+function ApplicationCard({ app, onDecided }) {
+  const [mode, setMode] = useState(null) // null | 'reject'
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const p = app.profile
+  const b = p.business
+
+  const decide = async (action) => {
+    setBusy(true)
+    setError('')
+    try {
+      const res = await apiFetch(`/api/admin/applications/${app.id}/${action}`, {
+        method: 'POST',
+        ...(action === 'reject' && { body: JSON.stringify({ reason: reason.trim() }) }),
+      })
+      onDecided(res.message)
+    } catch (e) {
+      setError(e.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <li className="rounded-xl border border-ink/10 bg-navy-950/40 p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gold-400">{APP_TYPE[app.type]}</p>
+          <p className="mt-0.5 font-display text-lg font-semibold text-ink">{b?.name ?? app.fullName}</p>
+          {b && <p className="text-sm text-ink/60">Owner: {app.fullName}</p>}
+        </div>
+        <div className="text-right text-xs text-ink/50">
+          {app.partnerId && <p className="font-mono text-base font-semibold text-gold-400">{app.partnerId}</p>}
+          <p>Applied {fullTime(app.submittedAt)}</p>
+          {app.reviewedAt && <p>Decided {fullTime(app.reviewedAt)}</p>}
+        </div>
+      </div>
+
+      <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Fact label="Email">
+          {app.email} {app.emailVerified && <span className="ml-1 text-xs text-emerald-300">verified</span>}
+        </Fact>
+        <Fact label="Phone">{app.phone}</Fact>
+        <Fact label="City">{[p.city, p.state].filter(Boolean).join(', ')}</Fact>
+        <Fact label="Kind of work">{p.trade}</Fact>
+        <Fact label="Experience">{p.experienceYears != null ? `${p.experienceYears} years` : null}</Fact>
+        <Fact label="Qualification">{p.qualification}</Fact>
+        <Fact label="Company">{p.companyName}</Fact>
+        {b && (
+          <>
+            <Fact label="Sells">{b.supplierType}</Fact>
+            <Fact label="GSTIN">{b.gstNumber ?? 'Not given'}</Fact>
+            <Fact label="Delivery">{b.deliveryAvailable ? `Yes${b.deliveryRadiusKm ? `, up to ${b.deliveryRadiusKm} km` : ''}` : 'No'}</Fact>
+            <Fact label="Shop address">
+              {[b.address, b.district, b.pincode].filter(Boolean).join(', ')}
+              {b.latitude != null && (
+                <a
+                  href={`https://www.openstreetmap.org/?mlat=${b.latitude}&mlon=${b.longitude}#map=17/${b.latitude}/${b.longitude}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-2 inline-flex items-center gap-1 text-xs text-gold-400 hover:text-gold-300"
+                >
+                  <MapPin className="h-3 w-3" aria-hidden="true" /> Map
+                </a>
+              )}
+            </Fact>
+          </>
+        )}
+      </dl>
+      {p.about && <p className="mt-3 whitespace-pre-line rounded-lg bg-navy-900/60 p-3 text-sm text-ink/75">{p.about}</p>}
+      {app.status === 'rejected' && app.note && (
+        <p className="mt-3 rounded-lg border border-red-400/20 bg-red-400/5 p-3 text-sm text-red-200">Reason given: {app.note}</p>
+      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
+
+      {app.status === 'pending' && (
+        <div className="mt-4 border-t border-ink/10 pt-4">
+          {mode === 'reject' ? (
+            <div className="space-y-2">
+              <label htmlFor={`reason-${app.id}`} className="text-xs text-ink/60">Reason (emailed to the applicant)</label>
+              <textarea
+                id={`reason-${app.id}`}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                rows={2}
+                maxLength={500}
+                placeholder="e.g. We couldn't confirm your GSTIN. Please re-apply with the correct one."
+                className="w-full rounded-lg border border-ink/15 bg-navy-950/60 px-3 py-2 text-sm text-ink outline-none focus:border-gold-500/60"
+              />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={busy || reason.trim().length < 5} onClick={() => decide('reject')} className="inline-flex items-center gap-1.5 rounded-lg bg-red-500/80 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50">
+                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                  Reject and email reason
+                </button>
+                <button type="button" disabled={busy} onClick={() => setMode(null)} className="rounded-lg px-3 py-1.5 text-xs text-ink/60 hover:text-ink">Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" disabled={busy} onClick={() => decide('approve')} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/20 px-4 py-2 text-sm font-semibold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-60">
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
+                Approve and issue ID
+              </button>
+              <button type="button" disabled={busy} onClick={() => setMode('reject')} className="rounded-lg border border-red-400/30 px-4 py-2 text-sm font-medium text-red-300 hover:bg-red-400/10 disabled:opacity-60">
+                Reject…
+              </button>
+              <span className="text-xs text-ink/45">Approving emails them a {APP_TYPE[app.type].toLowerCase()} ID to sign in with.</span>
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  )
+}
+
+function Applications() {
+  const [status, setStatus] = useState('pending')
+  const [type, setType] = useState('')
+  const [apps, setApps] = useState(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const load = useCallback(async () => {
+    setApps(null)
+    setError('')
+    try {
+      const q = new URLSearchParams({ status, ...(type && { type }) })
+      const data = await apiFetch(`/api/admin/applications?${q}`)
+      setApps(data.applications)
+    } catch (e) {
+      setError(e.message)
+      setApps([])
+    }
+  }, [status, type])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const pill = (active) =>
+    `rounded-full border px-3 py-1.5 text-xs font-medium transition ${active ? 'border-gold-500/60 bg-gold-500/15 text-gold-300' : 'border-ink/15 text-ink/60 hover:text-ink'}`
+
+  return (
+    <Card>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Application status">
+          {APP_STATUS.map((s) => (
+            <button key={s.key} role="tab" aria-selected={status === s.key} onClick={() => setStatus(s.key)} className={pill(status === s.key)}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2" aria-label="Type">
+          {[['', 'All types'], ...Object.entries(APP_TYPE)].map(([k, l]) => (
+            <button key={k || 'all'} onClick={() => setType(k)} className={pill(type === k)}>{l}</button>
+          ))}
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-ink/45">
+        Applications show up here after the applicant verifies their email. Approving issues their ID (SV-, CT- or MS-) and emails it; rejecting emails your reason.
+      </p>
+
+      {error && <ErrorNote>{error}</ErrorNote>}
+      {notice && <p role="status" className="mt-4 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-200">{notice}</p>}
+
+      {!apps ? (
+        <Loading />
+      ) : apps.length === 0 ? (
+        <div className="py-12 text-center">
+          <ClipboardCheck className="mx-auto h-8 w-8 text-ink/25" aria-hidden="true" />
+          <p className="mt-2 text-sm text-ink/50">{status === 'pending' ? 'No applications waiting.' : `No ${status} applications.`}</p>
+        </div>
+      ) : (
+        <ul className="mt-5 space-y-4">
+          {apps.map((a) => (
+            <ApplicationCard
+              key={a.id}
+              app={a}
+              onDecided={(message) => {
+                setNotice(message)
+                load()
+              }}
+            />
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
 /* ---------------- Supplier approvals ---------------- */
 function Suppliers() {
-  const [status, setStatus] = useState('pending')
+  const [status, setStatus] = useState('verified')
   const [suppliers, setSuppliers] = useState(null)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null)
@@ -796,7 +1029,8 @@ const SECTIONS = {
   dashboard: { title: 'Admin Dashboard', subtitle: 'Sign-ups and sign-ins across Sankalp.', Component: Dashboard },
   platform: { title: 'Platform Activity', subtitle: 'Projects, orders, suppliers and recent activity.', Component: Overview },
   users: { title: 'Users', subtitle: 'Search accounts and control access.', Component: Users },
-  suppliers: { title: 'Supplier Approvals', subtitle: 'Only verified suppliers appear in customer search.', Component: Suppliers },
+  applications: { title: 'Applications', subtitle: 'Supervisors, contractors and material suppliers waiting for approval.', Component: Applications },
+  suppliers: { title: 'Supplier Listings', subtitle: 'Approved suppliers appear in customer search. Disable a listing to hide it.', Component: Suppliers },
   categories: { title: 'Budget Categories', subtitle: 'The shared list used by budgets and expenses.', Component: Categories },
 }
 

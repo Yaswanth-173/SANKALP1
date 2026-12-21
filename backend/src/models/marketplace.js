@@ -229,6 +229,7 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true },
 );
 orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ supplier: 1, createdAt: -1 });
 orderSchema.methods.toPublic = function toPublic() {
   return {
     id: this._id.toString(),

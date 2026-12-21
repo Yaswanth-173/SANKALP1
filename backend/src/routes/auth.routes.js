@@ -30,12 +30,14 @@ const otpSendLimiter = createLimiter({
 const sendsCode = [otpEmailLimiter, emailDailyCap];
 
 router.post('/register', otpSendLimiter, validate({ body: v.registerSchema }), ...sendsCode, auth.register);
+// Supervisors, contractors and material suppliers apply; an admin approves them.
+router.post('/apply', otpSendLimiter, validate({ body: v.applySchema }), ...sendsCode, auth.apply);
 router.post('/verify-email', authLimiter, validate({ body: v.verifyEmailSchema }), auth.verifyEmail);
 router.post('/resend-verification', otpSendLimiter, validate({ body: v.emailOnlySchema }), ...sendsCode, auth.resendVerification);
 router.post('/login', authLimiter, validate({ body: v.loginSchema }), loginAccountLimiter, auth.login);
 router.post('/logout', auth.logout);
 router.get('/me', requireAuth, auth.me);
-router.post('/forgot-password', otpSendLimiter, validate({ body: v.emailOnlySchema }), ...sendsCode, auth.forgotPassword);
+router.post('/forgot-password', otpSendLimiter, validate({ body: v.forgotPasswordSchema }), ...sendsCode, auth.forgotPassword);
 router.post('/reset-password', authLimiter, validate({ body: v.resetPasswordSchema }), auth.resetPassword);
 router.patch('/profile', requireAuth, validate({ body: v.profileSchema }), auth.updateProfile);
 router.post('/change-password', requireAuth, authLimiter, validate({ body: v.changePasswordSchema }), auth.changePassword);

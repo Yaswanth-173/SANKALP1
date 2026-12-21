@@ -32,6 +32,13 @@ function Navbar() {
           <ThemeToggle />
 
           <button
+            onClick={() => navigate('/apply')}
+            className="hidden whitespace-nowrap text-sm font-medium text-ink/70 transition-colors hover:text-gold-400 sm:block"
+          >
+            For professionals
+          </button>
+
+          <button
             onClick={() => navigate('/login')}
             className="group relative overflow-hidden rounded-full border border-gold-500/60 px-5 py-2 text-sm font-medium tracking-wide text-gold-400 transition-colors duration-300 hover:text-charcoal sm:px-6 sm:text-base"
           >

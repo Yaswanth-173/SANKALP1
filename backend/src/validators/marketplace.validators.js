@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { STOCK_STATUSES } from '../models/marketplace.js';
-import { email, objectId, optionalObjectId, optionalText, phoneRequired, phoneOptional, requiredText } from './common.js';
+import { objectId, optionalObjectId, optionalText, phoneRequired, phoneOptional, requiredText } from './common.js';
 
 const isBlank = (v) => v === '' || v === null || v === undefined;
 const optional = (schema) => z.preprocess((v) => (isBlank(v) ? undefined : v), schema.optional());
@@ -48,27 +48,35 @@ export const reviewSchema = z.object({
   comment: optionalText(1000),
 });
 
-export const supplierRegisterSchema = z.object({
-  businessName: requiredText('Enter a business name', 200),
-  ownerName: optionalText(160),
-  phone: phoneRequired,
-  whatsapp: phoneOptional,
-  email: optional(email),
-  gstNumber: optional(
-    z.string().trim().toUpperCase().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/, 'Enter a valid 15-character GSTIN'),
-  ),
-  description: optionalText(2000),
-  supplierType: optionalText(60),
-  deliveryAvailable: z.preprocess((v) => v === true || v === 'true', z.boolean()).optional().default(false),
-  deliveryRadiusKm: optional(z.coerce.number().int().min(0).max(1000)),
-  address: optionalText(240),
-  state: optionalText(80),
-  district: optionalText(80),
-  city: optionalText(80),
-  pincode: optional(z.string().trim().regex(/^\d{6}$/, 'Enter a 6-digit pincode')),
-  latitude: z.coerce.number({ error: 'Set your business location' }).min(-90).max(90),
-  longitude: z.coerce.number({ error: 'Set your business location' }).min(-180).max(180),
+/** What an approved supplier can change on their listing (name, GSTIN and location go through the admin). */
+export const supplierProfileSchema = z
+  .object({
+    phone: phoneRequired.optional(),
+    whatsapp: phoneOptional,
+    description: optionalText(2000),
+    supplierType: optionalText(60),
+    deliveryAvailable: z.boolean().optional(),
+    deliveryRadiusKm: z.preprocess((v) => (v === '' ? null : v), z.coerce.number().int().min(0).max(1000).nullable().optional()),
+    minimumOrderValue: z.preprocess((v) => (v === '' ? null : v), z.coerce.number().min(0).max(1e9).nullable().optional()),
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: 'Nothing to update' });
+
+export const supplierOrdersQuery = z.object({
+  status: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['placed', 'confirmed', 'delivered', 'cancelled']).optional()),
 });
+
+export const supplierOrderStatusSchema = z.object({
+  status: z.enum(['confirmed', 'delivered', 'cancelled'], { error: 'Choose confirmed, delivered or cancelled' }),
+});
+
+export const stockSchema = z
+  .object({
+    available: z.boolean().optional(),
+    stockStatus: z.enum(STOCK_STATUSES).optional(),
+    // null = stop tracking an exact quantity.
+    quantity: z.preprocess((v) => (v === '' ? null : v), z.coerce.number().min(0, 'Quantity cannot be negative').max(1e9).nullable().optional()),
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: 'Nothing to update' });
 
 export const supplierMaterialSchema = z.object({
   materialId: objectId('Choose a material'),

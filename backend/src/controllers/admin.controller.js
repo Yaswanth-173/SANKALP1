@@ -1,7 +1,8 @@
 import { Order, Supplier } from '../models/marketplace.js';
 import { Expense, ProgressUpdate, Project, Task } from '../models/project.js';
-import { ROLES, User } from '../models/User.js';
+import { PARTNER_ROLES, ROLES, User } from '../models/User.js';
 import { LoginEvent } from '../models/LoginEvent.js';
+import { applicationView, approveApplication, rejectApplication } from '../services/partner.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getPagination, paginationMeta, sendSuccess } from '../utils/apiResponse.js';
 
@@ -23,7 +24,7 @@ export async function stats(req, res) {
   const ok = { success: true };
   const failed = { success: false };
 
-  const [totalUsers, verifiedUsers, deactivatedUsers, byRole, logins, recent, recentFailed] = await Promise.all([
+  const [totalUsers, verifiedUsers, deactivatedUsers, byRole, logins, recent, recentFailed, pendingApps] = await Promise.all([
     User.countDocuments(),
     User.countDocuments({ emailVerifiedAt: { $ne: null } }),
     User.countDocuments({ isActive: false }),
@@ -37,8 +38,10 @@ export async function stats(req, res) {
     ]),
     LoginEvent.find(ok).sort({ createdAt: -1 }).limit(20).populate('user', 'fullName role').lean(),
     LoginEvent.find(failed).sort({ createdAt: -1 }).limit(10).lean(),
+    countBy(User, 'role', { 'approval.status': 'pending', emailVerifiedAt: { $ne: null } }),
   ]);
   const [total, todayCount, last7Days, failedToday, failedLast7Days] = logins;
+  const pendingByType = Object.fromEntries(PARTNER_ROLES.map((r) => [r, pendingApps[r] ?? 0]));
 
   sendSuccess(res, {
     data: {
@@ -52,6 +55,8 @@ export async function stats(req, res) {
         byRole: Object.fromEntries(ROLES.map((r) => [r, byRole[r] ?? 0])),
       },
       logins: { total, today: todayCount, last7Days, failedToday, failedLast7Days },
+      // Applications waiting for a decision (email verified, not yet approved or rejected).
+      applications: { pending: Object.values(pendingByType).reduce((a, b) => a + b, 0), pendingByType },
       recentLogins: recent.map((e) => ({
         id: e._id.toString(),
         email: e.email,
@@ -121,7 +126,7 @@ export async function listUsers(req, res) {
   if (req.query.role) filter.role = req.query.role;
   if (req.query.q) {
     const rx = new RegExp(req.query.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ fullName: rx }, { email: rx }, { username: rx }];
+    filter.$or = [{ fullName: rx }, { email: rx }, { username: rx }, { partnerId: rx }];
   }
   const [users, total] = await Promise.all([
     User.find(filter).sort({ createdAt: -1 }).skip(pg.skip).limit(pg.limit),
@@ -145,4 +150,41 @@ export async function setUserActive(req, res) {
     message: user.isActive ? 'Account activated' : 'Account deactivated and signed out',
     data: { user: { ...user.toPublic(), isActive: user.isActive } },
   });
+}
+
+/* ================= Partner applications ================= */
+
+/**
+ * GET /api/admin/applications?status&type&q&page&limit
+ * Pending ones are listed only once the applicant has verified their email.
+ */
+export async function listApplications(req, res) {
+  const pg = getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
+  const status = req.query.status ?? 'pending';
+  const filter = { role: req.query.type ?? { $in: PARTNER_ROLES }, 'approval.status': status };
+  if (status === 'pending') filter.emailVerifiedAt = { $ne: null };
+  if (req.query.q) {
+    const rx = new RegExp(req.query.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ fullName: rx }, { email: rx }, { partnerId: rx }, { 'partnerProfile.business.name': rx }, { 'partnerProfile.city': rx }];
+  }
+  const [users, total] = await Promise.all([
+    User.find(filter).sort(status === 'pending' ? { 'approval.submittedAt': 1 } : { 'approval.reviewedAt': -1 }).skip(pg.skip).limit(pg.limit),
+    User.countDocuments(filter),
+  ]);
+  sendSuccess(res, { data: { applications: users.map(applicationView) }, meta: paginationMeta(pg, total) });
+}
+
+/** POST /api/admin/applications/:id/approve - issues the Sankalp ID and emails it. */
+export async function approve(req, res) {
+  const user = await approveApplication(req.params.id, req.user);
+  sendSuccess(res, {
+    message: `Approved. ${user.fullName}'s Sankalp ID is ${user.partnerId} and it has been emailed to them.`,
+    data: { application: applicationView(user) },
+  });
+}
+
+/** POST /api/admin/applications/:id/reject { reason } */
+export async function reject(req, res) {
+  const user = await rejectApplication(req.params.id, req.user, req.body.reason);
+  sendSuccess(res, { message: `Rejected. ${user.fullName} has been emailed the reason.`, data: { application: applicationView(user) } });
 }
