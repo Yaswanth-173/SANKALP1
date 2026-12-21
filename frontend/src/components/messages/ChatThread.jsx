@@ -5,7 +5,7 @@ import { roleConfig } from './roleConfig.js'
 import { useTranslation } from '../../i18n/index.js'
 import { Avatar } from '../app/ui.jsx'
 
-const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN', te: 'te-IN' }
+const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN-u-hc-h23', te: 'te-IN-u-hc-h23' }
 
 function formatTime(iso, language) {
   return new Date(iso).toLocaleTimeString(LOCALE_MAP[language] || 'en-IN', { hour: 'numeric', minute: '2-digit' })
@@ -115,7 +115,7 @@ function ChatThread({ contact, messages, loading, onSend }) {
                   )}
                   <div className="mb-1.5 flex justify-end">
                     <div className="max-w-[78%] rounded-xl rounded-br-[4px] bg-gold-500 px-3.5 py-2 text-[13.5px] leading-relaxed text-charcoal shadow-[0_1px_1px_rgba(0,0,0,0.08)]">
-                      <p className="whitespace-pre-wrap">{m.content}</p>
+                      <p data-no-translate className="whitespace-pre-wrap">{m.content}</p>
                       <p className="mt-0.5 text-right text-[10.5px] text-charcoal/60">{formatTime(m.createdAt, language)}</p>
                     </div>
                   </div>

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { getMonthMatrix, getWeekdayLabels, toDateKey } from '../../utils/date.js'
 import { eventTypeConfig } from './eventTypes.js'
 import { useTranslation } from '../../i18n/index.js'
+import { appLocale } from '../../i18n/locale.js'
 
 /**
  * Month view in the style of a desk calendar: ruled grid, the date in the
@@ -36,7 +37,7 @@ function CalendarGrid({ year, month, eventsByDate, selectedDate, onSelectDate, t
               type="button"
               onClick={() => onSelectDate(key)}
               aria-pressed={isSelected}
-              aria-label={`${date.toDateString()}${dayEvents.length ? `, ${dayEvents.length} event${dayEvents.length > 1 ? 's' : ''}` : ''}`}
+              aria-label={`${date.toLocaleDateString(appLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${dayEvents.length ? `, ${dayEvents.length} event${dayEvents.length > 1 ? 's' : ''}` : ''}`}
               className={`relative flex h-[74px] flex-col items-stretch gap-1 p-1 text-left outline-none transition-colors sm:h-[104px] sm:p-1.5 ${
                 inMonth ? (weekend ? 'bg-navy-900/90' : 'bg-navy-900') : 'bg-navy-950'
               } ${isSelected ? 'z-[1] ring-2 ring-inset ring-gold-500' : 'hover:bg-navy-800'} focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-500`}

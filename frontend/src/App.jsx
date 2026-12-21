@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router'
 import LandingPage from './pages/LandingPage.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import { contractorNavItems } from './utils/supervisorNav.js'
+import LiveTranslator from './i18n/live/LiveTranslator.jsx'
+import { usePreferences } from './context/PreferencesContext.jsx'
 
 // Every page except the landing page is code-split and loaded on demand.
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
@@ -66,9 +68,13 @@ function useAppSurface() {
 
 function App() {
   useAppSurface()
+  // Changing language redraws every page from scratch so dates, months and
+  // all text come out in the new language at once.
+  const { language } = usePreferences()
   return (
     <>
-      <Suspense fallback={<PageLoader />}>
+      <LiveTranslator />
+      <Suspense key={language} fallback={<PageLoader />}>
         <Routes>
           {/* Public */}
           <Route path="/" element={<LandingPage />} />

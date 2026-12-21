@@ -4,7 +4,7 @@ import Spinner from '../Spinner.jsx'
 import { NOTE_COLOR_LIST, noteColorConfig } from './noteColors.js'
 import { useTranslation } from '../../i18n/index.js'
 
-const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN', te: 'te-IN' }
+const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN-u-hc-h23', te: 'te-IN-u-hc-h23' }
 
 function formatTimestamp(iso, language) {
   return new Date(iso).toLocaleDateString(LOCALE_MAP[language] || 'en-IN', {
@@ -63,7 +63,7 @@ function NoteCard({ note, onSave, onDelete, index = 0 }) {
       {/* A strip of coloured tape along the top, like a note on a site board. */}
       <div aria-hidden="true" className={`absolute left-1/2 top-0 h-2.5 w-16 -translate-x-1/2 -translate-y-1/2 rounded-[2px] ${cfg.tape}`} />
       <div className={`rounded-lg px-4 pb-3 pt-4 ${cfg.bg}`}>
-        {note.title && <h3 className="mb-1.5 text-[14px] font-semibold leading-snug text-ink">{note.title}</h3>}
+        {note.title && <h3 data-no-translate className="mb-1.5 text-[14px] font-semibold leading-snug text-ink">{note.title}</h3>}
         <div className="cursor-text" onClick={() => !editing && setEditing(true)}>
           {editing ? (
             <textarea
@@ -83,7 +83,7 @@ function NoteCard({ note, onSave, onDelete, index = 0 }) {
               className="w-full resize-none rounded-md bg-navy-900/80 p-1.5 text-[13.5px] leading-relaxed text-ink outline-none ring-1 ring-gold-500/40"
             />
           ) : (
-            <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-ink/80">{note.content}</p>
+            <p data-no-translate className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-ink/80">{note.content}</p>
           )}
         </div>
         <div className="mt-3 flex items-center justify-between gap-2">

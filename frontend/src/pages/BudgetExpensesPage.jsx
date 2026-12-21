@@ -13,6 +13,18 @@ import { apiFetch } from '../utils/api.js'
 import { uploadDocument, resolveFileUrl } from '../utils/upload.js'
 import { supervisorNavItems } from '../utils/supervisorNav.js'
 import { getSelectedProjectId, setSelectedProjectId as persistSelectedProjectId } from '../utils/selectedProject.js'
+import { appLocale } from '../i18n/locale.js'
+
+// "Structure · Sri Traders · 16 Dec": each part is its own piece of text so the
+// category can be shown in the chosen language while names stay as typed.
+function Dotted({ parts }) {
+  return parts.filter(Boolean).map((part, i) => (
+    <span key={i}>
+      {i > 0 && ' · '}
+      <span>{part}</span>
+    </span>
+  ))
+}
 
 // The default 6 names created by ensureSchema.js — used only as a render
 // placeholder before /api/budget-categories resolves, and as the fallback
@@ -42,7 +54,7 @@ function formatPrice(n) {
 
 function formatDate(d) {
   if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(d).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 const TABS = [
@@ -637,7 +649,7 @@ function BudgetExpensesPage() {
                               <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ background: colors[e.category] }} />
                               <div className="min-w-0 flex-1">
                                 <p className="truncate font-medium text-ink/90">{e.description}</p>
-                                <p className="truncate text-[12px] text-ink/50">{[e.category, e.vendor, formatDate(e.expenseDate)].filter(Boolean).join(' · ')}</p>
+                                <p className="truncate text-[12px] text-ink/50"><Dotted parts={[e.category, e.vendor, formatDate(e.expenseDate)]} /></p>
                               </div>
                               {e.status === 'pending' && <Badge tone="ochre">To pay</Badge>}
                               <span className="tnum w-24 shrink-0 text-right font-semibold text-ink">{formatPrice(e.amount)}</span>
@@ -744,7 +756,7 @@ function BudgetExpensesPage() {
                                 <td className="px-3 py-3">
                                   <p className="font-medium text-ink/90">{e.description}</p>
                                   {(e.vendor || e.invoiceNumber || e.material) && (
-                                    <p className="mt-0.5 text-[12px] text-ink/50">{[e.vendor, e.material, e.invoiceNumber && `Invoice ${e.invoiceNumber}`].filter(Boolean).join(' · ')}</p>
+                                    <p className="mt-0.5 text-[12px] text-ink/50"><Dotted parts={[e.vendor, e.material, e.invoiceNumber && `Invoice ${e.invoiceNumber}`]} /></p>
                                   )}
                                 </td>
                                 <td className="whitespace-nowrap px-3 py-3">

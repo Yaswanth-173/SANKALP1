@@ -9,6 +9,7 @@ import { STATE_CITIES } from '../../data/indianCities.js'
 import SettingsPanelShell from './SettingsPanelShell.jsx'
 import { Avatar, Badge, buttonClass } from '../app/ui.jsx'
 import { PARTNER_LABEL } from '../../utils/partners.js'
+import { appLocale } from '../../i18n/locale.js'
 
 function ProfilePanel() {
   const { t } = useTranslation()
@@ -56,7 +57,7 @@ function ProfilePanel() {
   }
 
   const roleLabel = user?.partnerId ? `${PARTNER_LABEL[user.role]} · ${user.partnerId}` : user?.role === 'admin' ? 'Administrator' : 'Homeowner'
-  const memberSince = user?.createdAt ? new Date(user.createdAt).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : null
+  const memberSince = user?.createdAt ? new Date(user.createdAt).toLocaleDateString(appLocale(), { month: 'long', year: 'numeric' }) : null
 
   return (
     <form onSubmit={handleSubmit} noValidate>

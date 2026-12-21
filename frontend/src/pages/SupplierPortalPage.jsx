@@ -7,6 +7,7 @@ import Spinner from '../components/Spinner.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { apiFetch } from '../utils/api.js'
 import { supplierNavItems } from '../utils/supervisorNav.js'
+import { appLocale } from '../i18n/locale.js'
 
 const STOCK_LABEL = {
   IN_STOCK: 'In stock',
@@ -23,7 +24,7 @@ const ORDER_TONE = {
 }
 const ACTION_LABEL = { confirmed: 'Confirm', delivered: 'Mark delivered', cancelled: 'Cancel' }
 const rupees = (n) => (n == null ? '—' : `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`)
-const when = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const when = (d) => new Date(d).toLocaleString(appLocale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 const inputClass =
   'w-full rounded-lg border border-ink/15 bg-navy-900/60 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink/30 focus:border-gold-500/60'

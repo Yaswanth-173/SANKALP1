@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { useAuth } from './AuthContext.jsx'
 import { apiFetch } from '../utils/api.js'
+import { setAppLanguage } from '../i18n/locale.js'
 
 const PreferencesContext = createContext(null)
 
@@ -27,6 +28,12 @@ function writeLocal(prefs) {
 export function PreferencesProvider({ children }) {
   const { user, status } = useAuth()
   const [preferences, setPreferences] = useState(readLocal)
+  // Date and time helpers read this; set before any page renders.
+  setAppLanguage(preferences.language)
+
+  useEffect(() => {
+    document.documentElement.lang = preferences.language || 'en'
+  }, [preferences.language])
 
   // Apply the theme to the document root immediately, and on every change.
   useEffect(() => {

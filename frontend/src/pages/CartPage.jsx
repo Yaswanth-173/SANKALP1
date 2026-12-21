@@ -10,6 +10,7 @@ import CategoryIcon from '../components/contractors/CategoryIcon.jsx'
 import { Button, Card, EmptyState } from '../components/app/ui.jsx'
 import { findCategoryByName, isCartDealNote } from '../data/contractorCategories.js'
 import { apiFetch } from '../utils/api.js'
+import { appLocale } from '../i18n/locale.js'
 
 function CartPage() {
   const navigate = useNavigate()
@@ -104,7 +105,7 @@ function CartPage() {
                             {requested && <p className="mt-0.5 text-[12.5px] font-medium text-gold-400">Requested: {requested}</p>}
                           </div>
                           <span className="shrink-0 text-[12px] text-ink/45">
-                            Added {new Date(item.createdAt || item.lastMessageAt || Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                            Added {new Date(item.createdAt || item.lastMessageAt || Date.now()).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short' })}
                           </span>
                         </div>
                         {category?.description && <p className="mt-1 text-[13px] leading-relaxed text-ink/55">{category.description}</p>}

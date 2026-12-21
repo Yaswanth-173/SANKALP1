@@ -32,6 +32,7 @@ import {
   TaskTrackerIcon,
 } from '../components/dashboard/icons.jsx'
 import { HammerIcon } from '../components/contractors/contractorIcons.jsx'
+import { appLocale } from '../i18n/locale.js'
 
 const STATUS = {
   planning: ['Planning', 'steel'],
@@ -201,7 +202,7 @@ function CustomerDashboard() {
   const spentPct = budget?.totalBudget ? (budget.totalSpent / budget.totalBudget) * 100 : 0
   const [statusLabel, statusTone] = STATUS[project?.status] || ['Active', 'moss']
 
-  const subtitle = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
+  const subtitle = new Date().toLocaleDateString(appLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
     <DashboardShell>

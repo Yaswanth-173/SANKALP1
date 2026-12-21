@@ -26,7 +26,7 @@ export function getMonthMatrix(year, month) {
   return weeks
 }
 
-const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN', te: 'te-IN' }
+const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN-u-hc-h23', te: 'te-IN-u-hc-h23' }
 
 export function getMonthNames(language = 'en') {
   const locale = LOCALE_MAP[language] || 'en-IN'

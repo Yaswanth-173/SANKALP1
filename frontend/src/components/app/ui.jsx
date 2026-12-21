@@ -5,6 +5,7 @@
  * index.css (navy-* = surfaces, ink = text, gold-* = brass).
  */
 import { Link } from 'react-router'
+import { appLocale } from '../../i18n/locale.js'
 
 export function cx(...parts) {
   return parts.filter(Boolean).join(' ')
@@ -204,7 +205,7 @@ export function formatDay(dateKeyOrDate, opts = { day: 'numeric', month: 'short'
   const d = typeof dateKeyOrDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKeyOrDate)
     ? new Date(`${dateKeyOrDate}T00:00:00`)
     : new Date(dateKeyOrDate)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', opts)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(appLocale(), opts)
 }
 
 export function relativeTime(date) {
@@ -215,5 +216,5 @@ export function relativeTime(date) {
   if (diff < 3600) return `${Math.floor(diff / 60)} min ago`
   if (diff < 86400) return `${Math.floor(diff / 3600)} h ago`
   if (diff < 86400 * 7) return `${Math.floor(diff / 86400)} d ago`
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  return d.toLocaleDateString(appLocale(), { day: 'numeric', month: 'short' })
 }

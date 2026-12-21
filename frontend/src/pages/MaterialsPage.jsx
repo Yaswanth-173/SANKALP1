@@ -10,6 +10,7 @@ import { ShopIcon, CartIcon, SearchIcon, CheckCircleIcon, LocationIcon, StarIcon
 import { apiFetch } from '../utils/api.js'
 import { STATE_CITIES } from '../data/indianCities.js'
 import { forwardGeocode, timeAgo, whatsappLink, directionsLink } from '../utils/geoSearch.js'
+import { appLocale } from '../i18n/locale.js'
 
 const RADIUS_OPTIONS = [
   { value: '5', label: '5 km' },
@@ -481,7 +482,7 @@ function MaterialsPage() {
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-semibold text-gold-300">{formatPrice(order.totalAmount)}</p>
-                        <p className="text-xs text-ink/40">{new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                        <p className="text-xs text-ink/40">{new Date(order.createdAt).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                       </div>
                     </div>
                     <div className="mt-2.5 space-y-1 border-t border-ink/5 pt-2.5">

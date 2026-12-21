@@ -4,7 +4,7 @@ import Spinner from '../Spinner.jsx'
 import { EVENT_TYPES, eventTypeConfig } from './eventTypes.js'
 import { useTranslation } from '../../i18n/index.js'
 
-const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN', te: 'te-IN' }
+const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN-u-hc-h23', te: 'te-IN-u-hc-h23' }
 
 function formatDateLabel(dateKey, language) {
   const [y, m, d] = dateKey.split('-').map(Number)

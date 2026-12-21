@@ -29,7 +29,7 @@ const FAQ = [
   },
   {
     q: 'Can I use Sankalp in Telugu or Hindi?',
-    a: 'Yes. Pick a language under Settings, Language. Some newer screens are in English only for now.',
+    a: 'Yes. Pick a language under Settings, Language. Every screen changes to that language.',
   },
 ]
 

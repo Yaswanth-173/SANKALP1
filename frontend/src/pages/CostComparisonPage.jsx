@@ -8,6 +8,7 @@ import ProductImage from '../components/materials/ProductImage.jsx'
 import { CartIcon, SearchIcon, CheckCircleIcon, LocationIcon, StarIcon, TruckIcon } from '../components/materials/materialIcons.jsx'
 import { apiFetch } from '../utils/api.js'
 import { Badge, Button } from '../components/app/ui.jsx'
+import { appLocale } from '../i18n/locale.js'
 
 function formatPrice(n) {
   return `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
@@ -73,7 +74,7 @@ function mapResultToListing(r) {
   }
 }
 
-const shortDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+const shortDate = (d) => new Date(d).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short' })
 
 // Real recorded prices for this listing (each supplier price change is kept).
 function PriceHistoryChart({ listing }) {

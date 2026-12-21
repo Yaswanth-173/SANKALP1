@@ -8,6 +8,7 @@ import { TYPE_CONFIG, PlusIcon } from '../components/tasks/taskIcons.jsx'
 import { Avatar, Badge, Button, EmptyState, cx, formatDay } from '../components/app/ui.jsx'
 import { TaskTrackerIcon } from '../components/dashboard/icons.jsx'
 import { apiFetch } from '../utils/api.js'
+import { appLocale } from '../i18n/locale.js'
 
 // One column per status, left to right in the order work moves.
 const COLUMNS = [
@@ -64,7 +65,7 @@ function TaskCard({ task, onOpen, column }) {
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {task.status !== 'completed' && <Badge tone={pTone} dot={false}>{pLabel}</Badge>}
-          <span className="tnum text-[11px] text-ink/45" title={`${column.datePrefix} ${new Date(when).toLocaleString('en-IN')}`}>
+          <span className="tnum text-[11px] text-ink/45" title={`${column.datePrefix} ${new Date(when).toLocaleString(appLocale(), { dateStyle: 'medium', timeStyle: 'short' })}`}>
             {formatDay(when)}
           </span>
         </span>

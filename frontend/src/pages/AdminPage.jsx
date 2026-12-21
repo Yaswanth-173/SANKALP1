@@ -7,6 +7,7 @@ import Spinner from '../components/Spinner.jsx'
 import { DashboardIcon, SettingsIcon, UserIcon, MaterialIcon, BudgetIcon, ProjectsIcon } from '../components/dashboard/icons.jsx'
 import { apiFetch } from '../lib/api.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import { appLocale } from '../i18n/locale.js'
 
 export const adminNavItems = [
   { to: '/admin', label: 'Dashboard', icon: DashboardIcon, end: true },
@@ -72,7 +73,7 @@ const FAIL_REASON = {
   wrong_portal: 'Used the wrong sign-in tab',
 }
 const DEVICE_ICON = { desktop: Monitor, mobile: Smartphone, tablet: Tablet, unknown: HelpCircle }
-const fullTime = (d) => new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+const fullTime = (d) => new Date(d).toLocaleString(appLocale(), { dateStyle: 'medium', timeStyle: 'short' })
 const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 function ago(d) {
   const s = Math.round((new Date(d).getTime() - Date.now()) / 1000)
@@ -81,7 +82,7 @@ function ago(d) {
   if (a < 3600) return rtf.format(Math.round(s / 60), 'minute')
   if (a < 86400) return rtf.format(Math.round(s / 3600), 'hour')
   if (a < 7 * 86400) return rtf.format(Math.round(s / 86400), 'day')
-  return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(d).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 function Time({ value }) {
@@ -329,7 +330,7 @@ function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-ink/50">
-          Updated {new Date(stats.generatedAt).toLocaleTimeString('en-IN', { timeStyle: 'short' })} · "Today" starts at midnight India time
+          Updated {new Date(stats.generatedAt).toLocaleTimeString(appLocale(), { timeStyle: 'short' })} · "Today" starts at midnight India time
         </p>
         <button
           type="button"
@@ -463,7 +464,7 @@ function Overview() {
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-400" aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="block text-ink/80">{a.text}</span>
-                    <span className="text-xs text-ink/45">{new Date(a.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                    <span className="text-xs text-ink/45">{new Date(a.at).toLocaleString(appLocale(), { dateStyle: 'medium', timeStyle: 'short' })}</span>
                   </span>
                 </li>
               ))}
@@ -570,8 +571,8 @@ function Users() {
                   {!u.isActive && <span className="ml-2 rounded-full bg-red-400/10 px-2 py-0.5 text-[10px] font-medium text-red-300">Deactivated</span>}
                 </p>
                 <p className="truncate text-xs text-ink/50">
-                  {u.email} · {roleText(u)} · joined {new Date(u.createdAt).toLocaleDateString('en-IN')}
-                  {u.lastLoginAt ? ` · last sign-in ${new Date(u.lastLoginAt).toLocaleDateString('en-IN')}` : ''}
+                  {u.email} · {roleText(u)} · joined {new Date(u.createdAt).toLocaleDateString(appLocale())}
+                  {u.lastLoginAt ? ` · last sign-in ${new Date(u.lastLoginAt).toLocaleDateString(appLocale())}` : ''}
                 </p>
               </div>
               {u.id !== me?.id && (
@@ -900,7 +901,7 @@ function Suppliers() {
                   <p className="mt-1 text-xs text-ink/55">
                     {[s.ownerName, s.phone, s.email, s.gstNumber && `GSTIN ${s.gstNumber}`].filter(Boolean).join(' · ')}
                   </p>
-                  <p className="mt-1 text-[11px] text-ink/40">Registered {new Date(s.createdAt).toLocaleDateString('en-IN')}</p>
+                  <p className="mt-1 text-[11px] text-ink/40">Registered {new Date(s.createdAt).toLocaleDateString(appLocale())}</p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   {status !== 'verified' && (

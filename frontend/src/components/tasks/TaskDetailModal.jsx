@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Spinner from '../Spinner.jsx'
 import { TYPE_CONFIG, PRIORITY_CONFIG } from './taskIcons.jsx'
+import { appLocale } from '../../i18n/locale.js'
 
 const NEXT_STATUS = { pending: 'in_progress', in_progress: 'completed', completed: null }
 const NEXT_LABEL = { pending: 'Start Work', in_progress: 'Mark Complete' }
 
 function formatDate(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+  return new Date(iso).toLocaleString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
 function TaskDetailModal({ task, onClose, onAdvance, onDelete }) {

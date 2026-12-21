@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { CheckCircle2, CircleDashed, Database, ImageUp, Loader2, Mail, RefreshCw, Server, XCircle } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
 import { api, getErrorMessage } from '../lib/api.js'
+import { appLocale } from '../i18n/locale.js'
 
 const TONES = {
   pass: { icon: CheckCircle2, text: 'text-emerald-400', label: 'Operational', badge: 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/30' },
@@ -116,7 +117,7 @@ export default function SystemStatus() {
 
           <div className="flex flex-col gap-3 border-t border-ink/10 bg-navy-800/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p className="text-sm text-ink/60">
-              {result.checkedAt ? `Last checked ${result.checkedAt.toLocaleTimeString()}` : 'Running first check...'}
+              {result.checkedAt ? `Last checked ${result.checkedAt.toLocaleTimeString(appLocale())}` : 'Running first check...'}
             </p>
             <button
               type="button"

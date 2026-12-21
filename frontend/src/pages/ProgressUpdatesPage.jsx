@@ -13,6 +13,7 @@ import { supervisorNavItems, contractorNavItems } from '../utils/supervisorNav.j
 import { apiFetch } from '../utils/api.js'
 import { uploadImages, resolveFileUrl } from '../utils/upload.js'
 import { getSelectedProjectId, setSelectedProjectId as persistSelectedProjectId } from '../utils/selectedProject.js'
+import { appLocale } from '../i18n/locale.js'
 
 const iconBase = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' }
 const TimelineTabIcon = (p) => <svg {...iconBase} {...p}><path d="M4 6h16M4 12h16M4 18h10" /></svg>
@@ -137,12 +138,12 @@ function initialsOf(name) {
 
 function formatDate(d) {
   if (!d) return null
-  return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(d).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 function formatDateTime(iso) {
   const d = new Date(iso)
-  return `${formatDate(iso)} · ${d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`
+  return `${formatDate(iso)} · ${d.toLocaleTimeString(appLocale(), { hour: 'numeric', minute: '2-digit' })}`
 }
 
 function timeAgo(iso) {

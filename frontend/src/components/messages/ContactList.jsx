@@ -4,7 +4,7 @@ import { useTranslation } from '../../i18n/index.js'
 import { Avatar, cx } from '../app/ui.jsx'
 import { SearchIcon } from '../contractors/contractorIcons.jsx'
 
-const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN', te: 'te-IN' }
+const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN-u-hc-h23', te: 'te-IN-u-hc-h23' }
 
 function formatWhen(iso, language) {
   if (!iso) return ''
