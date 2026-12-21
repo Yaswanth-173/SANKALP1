@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import NoteCard from '../components/notes/NoteCard.jsx'
 import NoteComposer from '../components/notes/NoteComposer.jsx'
 import { apiFetch } from '../utils/api.js'
 import { useTranslation } from '../i18n/index.js'
+import Spinner from '../components/Spinner.jsx'
+import { EmptyState } from '../components/app/ui.jsx'
+import { NotesIcon } from '../components/dashboard/icons.jsx'
 
 function NotesPage() {
   const { t } = useTranslation()
@@ -26,10 +29,10 @@ function NotesPage() {
     })()
   }, [])
 
-  const handleCreate = async ({ content, color }) => {
+  const handleCreate = async (payload) => {
     const data = await apiFetch('/api/notes', {
       method: 'POST',
-      body: JSON.stringify({ content, color }),
+      body: JSON.stringify(payload),
     })
     setNotes((prev) => [data.note, ...prev])
   }
@@ -49,30 +52,35 @@ function NotesPage() {
 
   return (
     <DashboardShell>
-      {({ onMenuClick }) => (
-        <>
-          <DashboardHeader
-            onMenuClick={onMenuClick}
-            title={t('notes.title')}
-            subtitle={t('notes.subtitle')}
-          />
+      <DashboardHeader
+        title={t('notes.title')}
+        subtitle={t('notes.subtitle')}
+        actions={notes.length > 0 && <span className="text-[13px] text-ink/50">{notes.length} {notes.length === 1 ? 'note' : 'notes'}</span>}
+      />
 
-          {error && <p className="mt-5 text-sm text-red-400">{error}</p>}
+      <NoteComposer onCreate={handleCreate} />
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: loading ? 0 : 1 }}
-            transition={{ duration: 0.3 }}
-            className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-          >
-            <NoteComposer onCreate={handleCreate} />
-            <AnimatePresence mode="popLayout">
-              {notes.map((note, i) => (
-                <NoteCard key={note.id} note={note} index={i} onSave={handleSave} onDelete={handleDelete} />
-              ))}
-            </AnimatePresence>
-          </motion.div>
-        </>
+      {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
+
+      {loading ? (
+        <div className="flex justify-center py-20">
+          <Spinner className="h-6 w-6 text-ink/40" />
+        </div>
+      ) : notes.length === 0 ? (
+        <div className="app-card max-w-xl">
+          <EmptyState icon={NotesIcon} title="No notes yet">
+            Questions for the engineer, tile choices, measurements: keep them here so nothing gets lost.
+          </EmptyState>
+        </div>
+      ) : (
+        // Masonry columns, so short and long notes pack together like a pin-board.
+        <div className="columns-1 gap-4 pt-1.5 sm:columns-2 lg:columns-3 2xl:columns-4">
+          <AnimatePresence>
+            {notes.map((note, i) => (
+              <NoteCard key={note.id} note={note} index={i} onSave={handleSave} onDelete={handleDelete} />
+            ))}
+          </AnimatePresence>
+        </div>
       )}
     </DashboardShell>
   )

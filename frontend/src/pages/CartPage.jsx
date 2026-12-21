@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { AnimatePresence, motion } from 'framer-motion'
+import { Link } from 'react-router'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import Spinner from '../components/Spinner.jsx'
 import { CartIcon } from '../components/contractors/contractorIcons.jsx'
-import { CONTRACTOR_ICON_IMAGES } from '../components/contractors/contractorIconImages.js'
+import CategoryIcon from '../components/contractors/CategoryIcon.jsx'
+import { Button, Card, EmptyState } from '../components/app/ui.jsx'
 import { findCategoryByName, isCartDealNote } from '../data/contractorCategories.js'
 import { apiFetch } from '../utils/api.js'
 
@@ -41,115 +43,121 @@ function CartPage() {
 
   return (
     <DashboardShell>
-      {({ onMenuClick }) => (
-        <>
-          <DashboardHeader
-            onMenuClick={onMenuClick}
-            title="Cart"
-            subtitle="Contractor categories you've added, ready to follow up on."
-          />
+      <DashboardHeader
+        title="Cart"
+        subtitle="Trades you've shortlisted for your build. You agree the work and price with contractors directly. There is no online payment."
+        actions={
+          items.length > 0 && (
+            <Button to="/dashboard/contractors" variant="secondary">
+              Add more trades
+            </Button>
+          )
+        }
+      />
 
-          {error && <p className="mt-5 text-sm text-red-400">{error}</p>}
+      {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
 
-          {loading ? (
-            <div className="mt-16 flex justify-center">
-              <Spinner className="h-6 w-6 text-ink/40" />
+      {loading ? (
+        <div className="flex justify-center py-24">
+          <Spinner className="h-6 w-6 text-ink/40" />
+        </div>
+      ) : items.length === 0 ? (
+        <Card className="max-w-2xl">
+          <EmptyState
+            icon={CartIcon}
+            title="Your cart is empty"
+            action={
+              <Button variant="primary" onClick={() => navigate('/dashboard/contractors')}>
+                Browse the contractor directory
+              </Button>
+            }
+          >
+            Add the trades your house needs, such as civil, electrical or plumbing, and follow up with them from here.
+          </EmptyState>
+        </Card>
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <Card className="overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[var(--app-line)] px-4 py-3 sm:px-5">
+              <h2 className="text-[13.5px] font-semibold text-ink">Shortlisted trades</h2>
+              <span className="tnum text-[13px] text-ink/50">{items.length} {items.length === 1 ? 'item' : 'items'}</span>
             </div>
-          ) : items.length === 0 ? (
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="mt-16 flex flex-col items-center gap-4 text-center"
-            >
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-ink/10 bg-navy-900/60 text-ink/30">
-                <CartIcon className="h-6 w-6" />
-              </span>
-              <div>
-                <p className="font-display text-base font-semibold text-ink">Your cart is empty</p>
-                <p className="mt-1 text-sm text-ink/50">Browse contractor categories and add the ones you need.</p>
-              </div>
-              <button
-                onClick={() => navigate('/dashboard/contractors')}
-                className="mt-2 rounded-full bg-gold-500 px-5 py-2.5 text-sm font-semibold text-charcoal transition-colors duration-200 hover:bg-gold-400"
-              >
-                Browse Contractors
-              </button>
-            </motion.div>
-          ) : (
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <AnimatePresence mode="popLayout">
-                {items.map((item, i) => {
+            <ul className="divide-y divide-[var(--app-line)]">
+              <AnimatePresence initial={false}>
+                {items.map((item) => {
                   const category = findCategoryByName(item.name)
-                  const iconSrc = category ? CONTRACTOR_ICON_IMAGES[category.slug] : null
+                  const requested = item.dealNote?.includes('Requested:') ? item.dealNote.split('Requested:')[1].trim() : null
                   return (
-                    <motion.div
+                    <motion.li
                       key={item.id}
-                      layout
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.92 }}
-                      transition={{ duration: 0.4, delay: i * 0.05, ease: [0.16, 1, 0.3, 1] }}
-                      whileHover={{ y: -4 }}
-                      className="flex flex-col rounded-2xl border border-ink/10 bg-navy-900/50 p-5 transition-colors duration-300 hover:border-gold-500/30"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="flex gap-4 px-4 py-4 sm:px-5"
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        {iconSrc ? (
-                          <img src={iconSrc} alt="" className="h-11 w-11" draggable={false} />
-                        ) : (
-                          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-ink/10 bg-ink/5 text-gold-400/90">
-                            <CartIcon className="h-5 w-5" />
+                      <CategoryIcon category={category} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="text-[14px] font-semibold text-ink">{item.name}</h3>
+                            {requested && <p className="mt-0.5 text-[12.5px] font-medium text-gold-400">Requested: {requested}</p>}
+                          </div>
+                          <span className="shrink-0 text-[12px] text-ink/45">
+                            Added {new Date(item.createdAt || item.lastMessageAt || Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                           </span>
-                        )}
-                        <button
-                          onClick={() => handleRemove(item.id)}
-                          disabled={removingId === item.id}
-                          className="rounded-md p-1.5 text-ink/30 hover:bg-red-400/10 hover:text-red-400"
-                          aria-label={`Remove ${item.name}`}
-                        >
-                          {removingId === item.id ? (
-                            <Spinner className="h-3.5 w-3.5" />
-                          ) : (
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5">
-                              <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
-                            </svg>
+                        </div>
+                        {category?.description && <p className="mt-1 text-[13px] leading-relaxed text-ink/55">{category.description}</p>}
+                        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-medium">
+                          {category && (
+                            <Link to={`/dashboard/contractors/${category.slug}`} className="text-ink/70 hover:text-ink hover:underline">
+                              View specialists
+                            </Link>
                           )}
-                        </button>
-                      </div>
-
-                      <h3 className="mt-3 font-display text-sm font-semibold text-ink">{item.name}</h3>
-                      {item.dealNote?.includes('Requested:') && (
-                        <p className="mt-1 text-xs font-medium text-gold-300">
-                          {item.dealNote.split('Requested:')[1].trim()}
-                        </p>
-                      )}
-                      {category?.description && (
-                        <p className="mt-1 text-xs leading-relaxed text-ink/50">{category.description}</p>
-                      )}
-
-                      <div className="mt-4 flex items-center gap-2">
-                        {category && (
+                          <Link to="/dashboard/messages" className="text-ink/70 hover:text-ink hover:underline">
+                            Open conversation
+                          </Link>
                           <button
-                            onClick={() => navigate(`/dashboard/contractors/${category.slug}`)}
-                            className="flex-1 rounded-lg border border-ink/15 px-3 py-2 text-xs font-medium text-ink/70 transition-colors duration-200 hover:border-gold-500/40 hover:text-ink"
+                            onClick={() => handleRemove(item.id)}
+                            disabled={removingId === item.id}
+                            className="flex items-center gap-1.5 text-red-400 hover:underline disabled:opacity-60"
                           >
-                            View Details
+                            {removingId === item.id && <Spinner className="h-3 w-3" />}
+                            Remove
                           </button>
-                        )}
-                        <button
-                          onClick={() => navigate('/dashboard/messages')}
-                          className="flex-1 rounded-lg bg-gold-500/15 px-3 py-2 text-xs font-semibold text-gold-300 transition-colors duration-200 hover:bg-gold-500/25"
-                        >
-                          View in Messages
-                        </button>
+                        </div>
                       </div>
-                    </motion.div>
+                    </motion.li>
                   )
                 })}
               </AnimatePresence>
-            </div>
-          )}
-        </>
+            </ul>
+          </Card>
+
+          <Card className="p-5 lg:sticky lg:top-20">
+            <h2 className="text-[13.5px] font-semibold text-ink">What happens next</h2>
+            <ol className="mt-4 space-y-4">
+              {[
+                ['Check the specialists', 'Open each trade to see the kinds of work it covers.'],
+                ['Talk it through', 'Agree the scope, dates and price in Messages or over the phone.'],
+                ['Bring them onto the project', 'Once agreed, add approved contractors to your project from Professionals using their CT- ID.'],
+              ].map(([title, body], i) => (
+                <li key={title} className="flex gap-3">
+                  <span className="tnum flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--app-line-strong)] text-xs font-semibold text-ink/70">
+                    {i + 1}
+                  </span>
+                  <div>
+                    <p className="text-[13.5px] font-medium text-ink">{title}</p>
+                    <p className="mt-0.5 text-[12.5px] leading-relaxed text-ink/55">{body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Button to="/dashboard/professionals" variant="primary" className="mt-5 w-full">
+              Find approved contractors
+            </Button>
+          </Card>
+        </div>
       )}
     </DashboardShell>
   )

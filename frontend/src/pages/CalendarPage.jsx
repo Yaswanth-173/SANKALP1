@@ -93,10 +93,10 @@ function CalendarPage() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-7 grid grid-cols-1 gap-5 lg:grid-cols-[1fr_320px]"
+            className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_320px]"
           >
-            <div className="overflow-hidden rounded-2xl border border-ink/10 bg-navy-900/40 p-5 sm:p-6">
-              <div className="mb-5 flex items-center justify-between">
+            <div className="app-card overflow-hidden p-3 sm:p-5">
+              <div className="mb-4 flex items-center justify-between px-1">
                 <AnimatePresence mode="wait">
                   <motion.h2
                     key={`${year}-${month}`}
@@ -104,7 +104,7 @@ function CalendarPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 8 }}
                     transition={{ duration: 0.25 }}
-                    className="font-display text-lg font-semibold text-ink"
+                    className="text-lg font-semibold tracking-tight text-ink"
                   >
                     {monthNames[month]} {year}
                   </motion.h2>
@@ -112,7 +112,7 @@ function CalendarPage() {
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={goToToday}
-                    className="rounded-lg border border-ink/10 px-2.5 py-1 text-xs text-ink/60 hover:bg-ink/5"
+                    className="h-8 rounded-lg border border-[var(--app-line-strong)] px-3 text-[13px] font-medium text-ink/75 hover:bg-ink/5"
                   >
                     {t('calendar.today')}
                   </button>

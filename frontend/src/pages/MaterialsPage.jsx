@@ -27,8 +27,8 @@ const SORT_OPTIONS = [
   { value: 'delivery', label: 'Delivery availability' },
 ]
 const STOCK_LABEL = {
-  IN_STOCK: { text: 'In Stock', dot: '🟢' },
-  LIMITED: { text: 'Limited Stock', dot: '🟡' },
+  IN_STOCK: { text: 'In stock', dot: '🟢' },
+  LIMITED: { text: 'Limited stock', dot: '🟡' },
   OUT_OF_STOCK: { text: 'Out of Stock', dot: '🔴' },
   ON_REQUEST: { text: 'Available on Request', dot: '🟠' },
   UNKNOWN: { text: 'Stock not reported', dot: '⚪' },
@@ -273,7 +273,7 @@ function MaterialsPage() {
         <>
           <DashboardHeader
             onMenuClick={onMenuClick}
-            title="Materials Marketplace"
+            title="Material details"
             subtitle="Search construction materials from suppliers near you, compare prices and order."
           />
 
@@ -285,13 +285,13 @@ function MaterialsPage() {
                 className="flex items-center gap-1.5 rounded-full border border-gold-500/30 bg-gold-500/10 px-3.5 py-1.5 text-xs font-medium text-gold-300 hover:bg-gold-500/15"
               >
                 {locationStatus === 'detecting' ? <Spinner className="h-3.5 w-3.5" /> : <LocationIcon className="h-3.5 w-3.5" />}
-                Use My Current Location
+                Use my location
               </button>
               <button
                 onClick={() => setShowLocationPanel((v) => !v)}
                 className="rounded-full border border-ink/15 px-3.5 py-1.5 text-xs font-medium text-ink/70 hover:border-gold-500/40 hover:text-ink"
               >
-                Select Location
+                Choose area
               </button>
               {locationLabel && (
                 <span className="rounded-full border border-ink/10 bg-navy-950/40 px-3 py-1.5 text-xs text-ink/60">
@@ -304,13 +304,13 @@ function MaterialsPage() {
                 onClick={() => navigate('/apply?type=supplier')}
                 className="rounded-full border border-ink/15 px-4 py-2 text-xs font-medium text-ink/70 hover:border-gold-500/40 hover:text-ink"
               >
-                Become a Supplier
+                Become a supplier
               </button>
               <button
                 onClick={() => setShowOrders((v) => !v)}
                 className="rounded-full border border-ink/15 px-4 py-2 text-xs font-medium text-ink/70 hover:border-gold-500/40 hover:text-ink"
               >
-                {showOrders ? 'Browse Materials' : `My Orders (${orders.length})`}
+                {showOrders ? 'Browse materials' : `My orders (${orders.length})`}
               </button>
               <button
                 onClick={() => setCartOpen(true)}
@@ -373,7 +373,7 @@ function MaterialsPage() {
                   <span className="text-ink/30">or</span>
                   <div className="flex items-end gap-2">
                     <div>
-                      <label className="mb-1 block text-[11px] font-medium text-ink/50">Search Location</label>
+                      <label className="mb-1 block text-[11px] font-medium text-ink/50">Search location</label>
                       <input
                         value={searchLocationText}
                         onChange={(e) => setSearchLocationText(e.target.value)}
@@ -412,7 +412,7 @@ function MaterialsPage() {
                   onChange={(e) => setCategoryId(e.target.value)}
                   className="rounded-full border border-ink/10 bg-navy-950/40 px-3 py-2 text-xs text-ink/70 outline-none"
                 >
-                  <option value="">All Categories</option>
+                  <option value="">All categories</option>
                   {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
                 <select
@@ -598,7 +598,7 @@ function MaterialsPage() {
                     <div className="flex items-center gap-2">
                       {quantity === 0 ? (
                         <button onClick={() => increment(item.supplierMaterialId)} disabled={disabled} className="flex-1 rounded-lg border border-gold-500/40 px-3 py-1.5 text-xs font-semibold text-gold-300 hover:bg-gold-500/10 disabled:cursor-not-allowed disabled:opacity-40">
-                          Add to Cart
+                          Add to cart
                         </button>
                       ) : (
                         <div className="flex flex-1 items-center justify-center gap-2">
@@ -608,7 +608,7 @@ function MaterialsPage() {
                         </div>
                       )}
                       <button onClick={() => handleBuyNow(item)} disabled={disabled || placingSupplierId === item.supplier.id} className="flex-1 rounded-lg bg-gold-500 px-3 py-1.5 text-xs font-semibold text-charcoal hover:bg-gold-400 disabled:cursor-not-allowed disabled:opacity-40">
-                        Buy Now
+                        Buy now
                       </button>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -616,7 +616,7 @@ function MaterialsPage() {
                         Compare
                       </button>
                       <button onClick={() => navigate(`/dashboard/materials/suppliers/${item.supplier.id}`)} className="rounded-full border border-ink/10 px-2.5 py-1 font-medium text-ink/60 hover:border-ink/20">
-                        View Shop
+                        View shop
                       </button>
                       {item.location.latitude != null && (
                         <a href={directionsLink(item.location.latitude, item.location.longitude)} target="_blank" rel="noreferrer" className="rounded-full border border-ink/10 px-2.5 py-1 font-medium text-ink/60 hover:border-ink/20">
@@ -644,7 +644,7 @@ function MaterialsPage() {
                 className="fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full bg-gold-500 px-5 py-3 text-sm font-semibold text-charcoal shadow-2xl hover:bg-gold-400"
               >
                 <CartIcon className="h-4 w-4" /> {cartCount} item{cartCount > 1 ? 's' : ''} · {formatPrice(cartTotal)}
-                <span className="text-charcoal/70">View Cart</span>
+                <span className="text-charcoal/70">View cart</span>
               </motion.button>
             )}
           </AnimatePresence>
@@ -657,7 +657,7 @@ function MaterialsPage() {
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setCompareOpen(false)} className="fixed inset-0 z-40 bg-black/60" />
                 <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="fixed inset-x-4 top-16 z-50 mx-auto max-w-4xl overflow-x-auto rounded-2xl border border-ink/10 bg-navy-900 p-5 shadow-2xl">
                   <div className="mb-3 flex items-center justify-between">
-                    <h3 className="font-display text-lg font-semibold text-ink">Compare Suppliers</h3>
+                    <h3 className="font-display text-lg font-semibold text-ink">Compare suppliers</h3>
                     <button onClick={() => setCompareOpen(false)} className="text-ink/40 hover:text-ink">✕</button>
                   </div>
                   <table className="w-full min-w-[560px] border-collapse text-sm">

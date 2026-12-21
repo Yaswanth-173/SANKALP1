@@ -5,7 +5,7 @@ import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import { BackArrowIcon, ChevronRightIcon } from '../components/dashboard/icons.jsx'
 import { CartIcon, CheckCircleIcon } from '../components/contractors/contractorIcons.jsx'
-import { CONTRACTOR_ICON_IMAGES } from '../components/contractors/contractorIconImages.js'
+import CategoryIcon from '../components/contractors/CategoryIcon.jsx'
 import { MessagesIcon } from '../components/dashboard/icons.jsx'
 import { findCategoryBySlug, FULL_HOUSE, isCartDealNote } from '../data/contractorCategories.js'
 import { apiFetch } from '../utils/api.js'
@@ -99,7 +99,6 @@ function ContractorDetailPage() {
   }
 
   const isFullHouse = category.slug === FULL_HOUSE.slug
-  const iconSrc = CONTRACTOR_ICON_IMAGES[category.slug]
   const services = isFullHouse ? null : category.services
   const selectedMember = company?.team.find((m) => m.id === selectedMemberId) || null
 
@@ -153,14 +152,14 @@ function ContractorDetailPage() {
           {view === 'profile' && company ? (
             <button
               onClick={() => setView('list')}
-              className="mt-5 flex items-center gap-2 text-sm text-ink/50 transition-colors hover:text-ink"
+              className="flex items-center gap-1.5 text-[13px] font-medium text-ink/55 transition-colors hover:text-ink"
             >
               <BackArrowIcon className="h-4 w-4" /> Back to Team List
             </button>
           ) : (
             <button
               onClick={() => navigate('/dashboard/contractors')}
-              className="mt-5 flex items-center gap-2 text-sm text-ink/50 transition-colors hover:text-ink"
+              className="flex items-center gap-1.5 text-[13px] font-medium text-ink/55 transition-colors hover:text-ink"
             >
               <BackArrowIcon className="h-4 w-4" /> Back to Contractors
             </button>
@@ -175,12 +174,12 @@ function ContractorDetailPage() {
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               >
-                <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-gold-500/30 bg-gradient-to-br from-gold-500/10 via-navy-900/60 to-navy-900/60 p-6 sm:flex-row sm:items-center">
-                  <img src={iconSrc} alt="" draggable={false} className="h-20 w-20 shrink-0" />
+                <div className="app-card mt-4 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+                  <CategoryIcon category={category} size="lg" />
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-display text-xl font-semibold text-ink">{category.name}</h2>
-                      <span className="rounded-full border border-gold-500/30 bg-gold-500/10 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-gold-300">
+                      <h2 className="text-lg font-semibold tracking-tight text-ink">{category.name}</h2>
+                      <span className="rounded-md bg-gold-500/15 px-2 py-0.5 text-[11.5px] font-medium text-gold-400">
                         {isFullHouse ? 'Full House Construction' : category.groupLabel}
                       </span>
                     </div>
@@ -190,7 +189,7 @@ function ContractorDetailPage() {
 
                 {isFullHouse ? (
                   <div className="mt-6 rounded-2xl border border-ink/10 bg-navy-900/50 p-6">
-                    <h3 className="font-display text-lg font-semibold text-gold-400">{FULL_HOUSE.packageTitle}</h3>
+                    <h3 className="text-base font-semibold text-ink">{FULL_HOUSE.packageTitle}</h3>
                     <p className="mt-1 text-sm text-ink/50">Everything your build needs, coordinated end to end.</p>
                     <div className="mt-5 space-y-1">
                       {FULL_HOUSE.checklist.map((step, i) => (
@@ -206,7 +205,7 @@ function ContractorDetailPage() {
                   </div>
                 ) : (
                   <div className="mt-6 rounded-2xl border border-ink/10 bg-navy-900/50 p-6">
-                    <h3 className="font-display text-lg font-semibold text-gold-400">Services Offered</h3>
+                    <h3 className="text-base font-semibold text-ink">Services Offered</h3>
                     <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       {services?.map((service) => (
                         <div key={service} className="flex items-center gap-2.5 rounded-lg border border-ink/10 bg-navy-950/40 px-3 py-2">

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
+import { Button } from '../components/app/ui.jsx'
 import Spinner from '../components/Spinner.jsx'
 import FormField from '../components/FormField.jsx'
 import { ProjectsIcon } from '../components/dashboard/icons.jsx'
@@ -87,19 +88,14 @@ function ProjectsPage() {
       {({ onMenuClick }) => (
         <>
           <DashboardHeader
-            onMenuClick={onMenuClick}
             title="Projects"
-            subtitle="Create a project and invite a supervisor to help run it day-to-day."
+            subtitle="Each house you are building, with its supervisor, budget and site updates."
+            actions={
+              <Button variant={showForm ? 'secondary' : 'primary'} onClick={() => setShowForm((v) => !v)} aria-expanded={showForm}>
+                {showForm ? 'Cancel' : 'New project'}
+              </Button>
+            }
           />
-
-          <div className="mt-5 flex justify-end">
-            <button
-              onClick={() => setShowForm((v) => !v)}
-              className="rounded-full bg-gold-500 px-4 py-2 text-xs font-semibold text-charcoal hover:bg-gold-400"
-            >
-              {showForm ? 'Cancel' : '+ New Project'}
-            </button>
-          </div>
 
           <AnimatePresence>
             {showForm && (
@@ -242,14 +238,14 @@ function ProjectsPage() {
                       onClick={() => setSelectedProjectId(project.id)}
                       className="rounded-full border border-ink/15 px-2.5 py-1 text-[10px] font-medium text-ink/60 hover:bg-ink/5"
                     >
-                      Progress Updates
+                      Progress updates
                     </Link>
                     <Link
                       to="/dashboard/budget"
                       onClick={() => setSelectedProjectId(project.id)}
                       className="rounded-full border border-ink/15 px-2.5 py-1 text-[10px] font-medium text-ink/60 hover:bg-ink/5"
                     >
-                      Budget & Expenses
+                      Budget & expenses
                     </Link>
                   </div>
                 </motion.div>

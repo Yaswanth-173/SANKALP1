@@ -69,7 +69,7 @@ function MapView({ userCoords, suppliers, selectedSupplierId, onSelectSupplier, 
                     onClick={() => onViewShop?.(s.supplier.id)}
                     className="mt-1.5 rounded bg-amber-500 px-2 py-1 text-xs font-semibold text-black"
                   >
-                    View Shop
+                    View shop
                   </button>
                 </div>
               </Popup>

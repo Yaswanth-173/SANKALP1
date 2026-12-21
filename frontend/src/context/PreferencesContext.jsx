@@ -24,22 +24,6 @@ function writeLocal(prefs) {
   }
 }
 
-// Gold shockwave ring + flash spawned at the click origin on a theme
-// switch. A plain DOM node (not React state) since it's a fire-and-forget
-// visual effect with no bearing on app state; self-removes after playing.
-function spawnThemeRipple(x, y, radius) {
-  const ripple = document.createElement('div')
-  ripple.className = 'theme-ripple'
-  ripple.style.setProperty('--rx', `${x}px`)
-  ripple.style.setProperty('--ry', `${y}px`)
-  ripple.style.setProperty('--rr', `${radius}px`)
-  ripple.style.setProperty('--ripple-color', 'rgba(234, 180, 36, 0.85)')
-  document.body.appendChild(ripple)
-  requestAnimationFrame(() => ripple.classList.add('is-active'))
-  ripple.addEventListener('animationend', () => ripple.remove(), { once: true })
-  setTimeout(() => ripple.remove(), 1500)
-}
-
 export function PreferencesProvider({ children }) {
   const { user, status } = useAuth()
   const [preferences, setPreferences] = useState(readLocal)
@@ -57,39 +41,20 @@ export function PreferencesProvider({ children }) {
     }
   }, [status, user])
 
-  // Animates a theme change as a circle expanding from the click origin,
-  // using the View Transitions API. Falls back to a plain instant swap
-  // (which the existing CSS color-transition on <body> then softens) in
-  // browsers without support, or when the user prefers reduced motion.
-  const setTheme = (theme, origin) => {
+  // Changes the theme with a short, even cross-fade of the whole page
+  // (View Transitions API), the way an operating system switches
+  // appearance. Browsers without support, or people who prefer reduced
+  // motion, get an instant swap softened by the body colour transition.
+  // `_origin` (the click position) is accepted for older callers and ignored.
+  const setTheme = (theme, _origin) => {
     if (theme === preferences.theme) return
-
     const root = document.documentElement
-    const x = origin?.x ?? window.innerWidth - 48
-    const y = origin?.y ?? 48
-    const maxRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    )
-    root.style.setProperty('--theme-x', `${x}px`)
-    root.style.setProperty('--theme-y', `${y}px`)
-    root.style.setProperty('--theme-r', `${maxRadius}px`)
-
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const canAnimate = typeof document.startViewTransition === 'function' && !prefersReducedMotion
-
-    if (canAnimate) {
-      document.startViewTransition(() => {
-        root.setAttribute('data-theme', theme)
-      })
+    if (typeof document.startViewTransition === 'function' && !prefersReducedMotion) {
+      document.startViewTransition(() => root.setAttribute('data-theme', theme))
     } else {
       root.setAttribute('data-theme', theme)
     }
-
-    if (!prefersReducedMotion) {
-      spawnThemeRipple(x, y, maxRadius)
-    }
-
     update({ theme })
   }
 

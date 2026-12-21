@@ -102,9 +102,9 @@ function MessagesPage() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-7 grid h-[calc(100vh-220px)] min-h-[420px] grid-cols-1 gap-4 overflow-hidden rounded-2xl border border-ink/10 bg-navy-900/40 lg:grid-cols-[300px_1fr]"
+            className="app-card grid h-[calc(100svh-210px)] min-h-[460px] grid-cols-1 overflow-hidden lg:grid-cols-[320px_1fr]"
           >
-            <div className={`overflow-hidden border-ink/10 p-3 lg:block lg:border-r ${mobileView === 'list' ? 'block' : 'hidden'}`}>
+            <div className={`overflow-hidden border-[var(--app-line)] lg:block lg:border-r ${mobileView === 'list' ? 'block' : 'hidden'}`}>
               <ContactList
                 contacts={contacts}
                 activeId={activeId}
@@ -114,16 +114,18 @@ function MessagesPage() {
               />
             </div>
 
-            <div className={`overflow-hidden lg:block ${mobileView === 'thread' ? 'block' : 'hidden'}`}>
+            <div className={`min-h-0 flex-col overflow-hidden lg:flex ${mobileView === 'thread' ? 'flex' : 'hidden'}`}>
               {mobileView === 'thread' && (
                 <button
                   onClick={() => setMobileView('list')}
-                  className="m-2 flex items-center gap-1 text-xs text-ink/50 hover:text-ink lg:hidden"
+                  className="flex items-center gap-1 border-b border-[var(--app-line)] px-4 py-2 text-[13px] font-medium text-ink/60 hover:text-ink lg:hidden"
                 >
                   {t('messages.backToDeals')}
                 </button>
               )}
-              <ChatThread contact={activeContact} messages={messages} loading={loadingMessages} onSend={handleSend} />
+              <div className="min-h-0 flex-1">
+                <ChatThread contact={activeContact} messages={messages} loading={loadingMessages} onSend={handleSend} />
+              </div>
             </div>
           </motion.div>
 

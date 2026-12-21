@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
+import { Button } from '../components/app/ui.jsx'
 import CategoryTabs from '../components/contractors/CategoryTabs.jsx'
 import ContractorCard from '../components/contractors/ContractorCard.jsx'
-import { SearchIcon } from '../components/contractors/contractorIcons.jsx'
+import { CartIcon, SearchIcon } from '../components/contractors/contractorIcons.jsx'
 import { CONTRACTOR_GROUPS, FULL_HOUSE, isCartDealNote } from '../data/contractorCategories.js'
 import { apiFetch } from '../utils/api.js'
 
@@ -73,26 +74,33 @@ function ContractorsPage() {
       {({ onMenuClick }) => (
         <>
           <DashboardHeader
-            onMenuClick={onMenuClick}
-            title="List of Contractors"
-            subtitle="Find and manage trusted construction professionals."
+            title="Contractor directory"
+            subtitle="Every trade a house needs, from earthwork to interiors. Add the ones you need to your cart to follow up."
+            actions={
+              <Button to="/dashboard/cart" variant="secondary">
+                <CartIcon className="h-4 w-4 text-ink/55" />
+                Cart
+                <span className="tnum rounded-md bg-ink/[0.07] px-1.5 text-xs font-semibold text-ink/70">{Object.keys(cartByName).length}</span>
+              </Button>
+            }
           />
 
-          <div className="mt-6 flex flex-col gap-4">
-            <div className="relative max-w-md">
-              <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/35" />
+          <div className="flex flex-col gap-3">
+            <div className="relative max-w-sm">
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search contractors…"
-                className="w-full rounded-full border border-ink/15 bg-navy-900/60 py-2.5 pl-10 pr-4 text-sm text-ink outline-none placeholder:text-ink/35 focus:border-gold-500/50"
+                placeholder="Search trades, e.g. plumbing"
+                aria-label="Search trades"
+                className="h-9 w-full rounded-lg border border-[var(--app-line-strong)] bg-navy-900 pl-9 pr-3 text-[13.5px] text-ink outline-none placeholder:text-ink/40 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
               />
             </div>
 
             <CategoryTabs groups={CONTRACTOR_GROUPS} active={activeTab} onChange={setActiveTab} />
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <AnimatePresence mode="wait">
               <motion.div
                 key={`${activeTab}-${query}`}
@@ -138,7 +146,8 @@ function ContractorsPage() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.9 }}
                 transition={{ type: 'spring', stiffness: 340, damping: 26 }}
-                className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-gold-500/40 bg-navy-900 px-5 py-2.5 text-sm text-ink shadow-2xl"
+                role="status"
+                className="app-pop fixed bottom-6 left-1/2 z-50 -translate-x-1/2 px-4 py-2.5 text-[13.5px] text-ink"
               >
                 {toast}
               </motion.div>

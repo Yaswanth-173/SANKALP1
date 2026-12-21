@@ -1,8 +1,7 @@
-import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense, useLayoutEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import LandingPage from './pages/LandingPage.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
-import CursorFX from './components/fx/CursorFX.jsx'
 import { contractorNavItems } from './utils/supervisorNav.js'
 
 // Every page except the landing page is code-split and loaded on demand.
@@ -50,10 +49,25 @@ function PageLoader() {
   )
 }
 
+// Signed-in portals use the app palette (see :root[data-surface="app"] in
+// index.css); public pages keep the marketing navy and gold. Set from the
+// route, before paint, so lazy-loaded pages never flash the wrong colours.
+const APP_ROUTES = /^\/(dashboard|supervisor|contractor|supplier|admin)(\/|$)/
+
+function useAppSurface() {
+  const { pathname } = useLocation()
+  const isApp = APP_ROUTES.test(pathname)
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (isApp) root.setAttribute('data-surface', 'app')
+    else root.removeAttribute('data-surface')
+  }, [isApp])
+}
+
 function App() {
+  useAppSurface()
   return (
     <>
-      <CursorFX />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Public */}

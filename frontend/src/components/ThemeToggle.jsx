@@ -3,54 +3,41 @@ import { MoonIcon, SunIcon } from './dashboard/icons.jsx'
 import { usePreferences } from '../context/PreferencesContext.jsx'
 
 /**
- * One-click sun/moon theme switch. Triggers the same gold shockwave-ring
- * reveal as the Settings > Appearance panel (via setTheme), so switching
- * from anywhere in the app feels consistent.
+ * Light / dark switch. The page itself cross-fades (see setTheme); the
+ * icon just swaps with a short fade, the way a system control does.
+ * `variant="app"` is the square ghost button used in the app's top bar.
  */
-function ThemeToggle({ className = '' }) {
+function ThemeToggle({ className = '', variant }) {
   const { theme, setTheme } = usePreferences()
   const isDark = theme === 'dark'
+  const label = isDark ? 'Switch to light mode' : 'Switch to dark mode'
 
-  const handleClick = (e) => {
-    setTheme(isDark ? 'light' : 'dark', { x: e.clientX, y: e.clientY })
-  }
+  const look =
+    variant === 'app'
+      ? 'h-9 w-9 rounded-lg text-ink/60 hover:bg-ink/[0.06] hover:text-ink'
+      : 'h-10 w-10 rounded-full border border-ink/10 bg-navy-900/60 text-ink/70 hover:text-gold-300'
 
   return (
-    <motion.button
+    <button
       type="button"
-      onClick={handleClick}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      whileHover={{ scale: 1.08 }}
-      whileTap={{ scale: 0.88, rotate: isDark ? -25 : 25 }}
-      transition={{ type: 'spring', stiffness: 400, damping: 18 }}
-      className={`relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-ink/10 bg-navy-900/60 text-ink/70 transition-colors duration-200 hover:text-gold-300 ${className}`}
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      aria-label={label}
+      title={label}
+      className={`relative flex items-center justify-center overflow-hidden transition-colors duration-150 ${look} ${className}`}
     >
       <AnimatePresence mode="wait" initial={false}>
-        {isDark ? (
-          <motion.span
-            key="moon"
-            initial={{ rotate: -90, opacity: 0, scale: 0.4 }}
-            animate={{ rotate: 0, opacity: 1, scale: 1 }}
-            exit={{ rotate: 90, opacity: 0, scale: 0.4 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="flex items-center justify-center"
-          >
-            <MoonIcon className="h-5 w-5" />
-          </motion.span>
-        ) : (
-          <motion.span
-            key="sun"
-            initial={{ rotate: 90, opacity: 0, scale: 0.4 }}
-            animate={{ rotate: 0, opacity: 1, scale: 1 }}
-            exit={{ rotate: -90, opacity: 0, scale: 0.4 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="flex items-center justify-center"
-          >
-            <SunIcon className="h-5 w-5" />
-          </motion.span>
-        )}
+        <motion.span
+          key={isDark ? 'moon' : 'sun'}
+          initial={{ opacity: 0, scale: 0.85 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.85 }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+          className="flex items-center justify-center"
+        >
+          {isDark ? <MoonIcon className="h-[18px] w-[18px]" /> : <SunIcon className="h-[18px] w-[18px]" />}
+        </motion.span>
       </AnimatePresence>
-    </motion.button>
+    </button>
   )
 }
 

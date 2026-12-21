@@ -19,13 +19,14 @@
      both themes, independent of the reactive navy-950 surface token. */
   --color-charcoal: #05070f;
 
-  /* Brand gold. The two pale shades darken in the light theme (see
-     --c-gold-*) so gold text stays readable on cream; the rest are constant. */
+  /* Brand gold. Theme-reactive (see --c-gold-*): the pale shades darken in
+     the light theme so gold text stays readable on cream, and the signed-in
+     app swaps the bright marketing gold for a quieter brass. */
   --color-gold-200: #fbe2a8;
   --color-gold-300: var(--c-gold-300);
   --color-gold-400: var(--c-gold-400);
-  --color-gold-500: #eab424;
-  --color-gold-600: #c8941a;
+  --color-gold-500: var(--c-gold-500);
+  --color-gold-600: var(--c-gold-600);
 
   /* Warm secondary: sunset / safety orange, used sparingly beside gold. */
   --color-ember-300: #ffc27a;
@@ -65,6 +66,8 @@
   --c-ink: #f5f6fa;
   --c-gold-300: #f8d179;
   --c-gold-400: #f6c453;
+  --c-gold-500: #eab424;
+  --c-gold-600: #c8941a;
 
   /* Construction scene (hero, sign-in backdrops): dusk over the city. */
   --sky-1: #03050c;
@@ -83,7 +86,6 @@
   --house-wall: #0f1633;
   --star-opacity: 1;
   --cloud: rgba(170, 180, 220, 0.035);
-  --cursor-color: #f6c453;
   --spot: rgba(246, 196, 83, 0.13);
   --grid-line: rgba(246, 196, 83, 0.55);
 }
@@ -115,9 +117,173 @@
   --house-wall: #f4ead8;
   --star-opacity: 0;
   --cloud: rgba(255, 255, 255, 0.85);
-  --cursor-color: #a8740c;
   --spot: rgba(200, 148, 26, 0.12);
   --grid-line: rgba(168, 116, 12, 0.45);
+}
+
+/* ------------------------------------------------------------------
+   Signed-in app palette. App.jsx sets data-surface="app" on <html> for
+   every portal route, so these override the marketing navy/gold:
+   dark  = "site at night": warm charcoal, brass accent
+   light = "limestone": warm paper surfaces, deep brass text
+   The Tailwind status colours are re-tuned to earthy, construction-site
+   tones (moss, brick, ochre, steel, plum) with text shades that stay
+   readable in both themes.
+   ------------------------------------------------------------------ */
+:root[data-surface="app"] {
+  --font-display: var(--font-sans);
+  --c-navy-950: #131211;
+  --c-navy-900: #1b1a18;
+  --c-navy-800: #242220;
+  --c-navy-700: #2f2c29;
+  --c-navy-600: #3d3a36;
+  --c-ink: #f0ebe2;
+  --c-gold-300: #f0c978;
+  --c-gold-400: #e6b252;
+  --c-gold-500: #d9a23e;
+  --c-gold-600: #b5822a;
+
+  --app-line: rgba(240, 235, 226, 0.09);
+  --app-line-strong: rgba(240, 235, 226, 0.16);
+  --app-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  --app-shadow-pop: 0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --app-hatch: rgba(240, 235, 226, 0.035);
+
+  --color-emerald-200: #cfe3c9;
+  --color-emerald-300: #a9cfa2;
+  --color-emerald-400: #8cbd8f;
+  --color-emerald-500: #5f9e69;
+  --color-red-200: #f3c9bd;
+  --color-red-300: #eea590;
+  --color-red-400: #e8866b;
+  --color-red-500: #cf5a3c;
+  --color-amber-100: #f7e7c4;
+  --color-amber-200: #f1d59a;
+  --color-amber-300: #ebc271;
+  --color-amber-400: #e2a948;
+  --color-amber-500: #c98a28;
+  --color-blue-300: #a9c1e0;
+  --color-blue-400: #8eaed6;
+  --color-blue-500: #5b84b8;
+  --color-sky-300: #a9c1e0;
+  --color-sky-400: #8eaed6;
+  --color-sky-500: #5b84b8;
+  --color-teal-300: #9dcdc4;
+  --color-teal-400: #7ab7ac;
+  --color-teal-500: #4c9488;
+  --color-violet-400: #b8a0d8;
+  --color-violet-500: #8e6fbd;
+  --color-orange-300: #f0b089;
+  --color-orange-400: #e8956a;
+  --color-orange-500: #cf6e3a;
+  --color-rose-400: #e48fa0;
+  --color-rose-500: #c45f75;
+}
+
+:root[data-surface="app"][data-theme="light"] {
+  --c-navy-950: #f3f0e9;
+  --c-navy-900: #fffefb;
+  --c-navy-800: #f6f2eb;
+  --c-navy-700: #e7e1d5;
+  --c-navy-600: #d5cdbe;
+  --c-ink: #1e1b16;
+  --c-gold-300: #8f5f0e;
+  --c-gold-400: #85570b;
+  --c-gold-500: #d49b33;
+  --c-gold-600: #a77420;
+
+  --app-line: rgba(30, 27, 22, 0.1);
+  --app-line-strong: rgba(30, 27, 22, 0.18);
+  --app-shadow: 0 1px 2px rgba(60, 45, 20, 0.06), 0 1px 1px rgba(60, 45, 20, 0.03);
+  --app-shadow-pop: 0 16px 40px -12px rgba(60, 45, 20, 0.22), 0 2px 8px rgba(60, 45, 20, 0.08);
+  --app-hatch: rgba(30, 27, 22, 0.045);
+
+  --color-emerald-200: #2f6b3b;
+  --color-emerald-300: #336f3f;
+  --color-emerald-400: #3a7746;
+  --color-emerald-500: #4f8f5b;
+  --color-red-200: #9a3a22;
+  --color-red-300: #a63f25;
+  --color-red-400: #b2472b;
+  --color-red-500: #c4553a;
+  --color-amber-100: #6f4a0b;
+  --color-amber-200: #7f560d;
+  --color-amber-300: #87590e;
+  --color-amber-400: #8e5f10;
+  --color-amber-500: #c98a28;
+  --color-blue-300: #345d8c;
+  --color-blue-400: #3a6697;
+  --color-blue-500: #4f7fb5;
+  --color-sky-300: #345d8c;
+  --color-sky-400: #3a6697;
+  --color-sky-500: #4f7fb5;
+  --color-teal-300: #2f6f66;
+  --color-teal-400: #357a70;
+  --color-teal-500: #4c9488;
+  --color-violet-400: #6a4b93;
+  --color-violet-500: #8e6fbd;
+  --color-orange-300: #9c4a1d;
+  --color-orange-400: #a85224;
+  --color-orange-500: #cf6e3a;
+  --color-rose-400: #a8435a;
+  --color-rose-500: #c45f75;
+}
+
+/* Cards and popovers in the app: hairline border plus a paper-like
+   shadow in light mode (none in dark, where elevation is by tone). */
+.app-card {
+  background: var(--color-navy-900);
+  border: 1px solid var(--app-line);
+  border-radius: 12px;
+  box-shadow: var(--app-shadow);
+}
+.app-pop {
+  background: var(--color-navy-900);
+  border: 1px solid var(--app-line-strong);
+  border-radius: 12px;
+  box-shadow: var(--app-shadow-pop);
+}
+/* Diagonal hatching, as on a drawing: used for "planned / not yet" areas. */
+.app-hatch {
+  background-image: repeating-linear-gradient(135deg, var(--app-hatch) 0 1px, transparent 1px 7px);
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+/* App-wide normalisation of older page markup, so every screen shares one
+   material: solid card surfaces (no see-through panels), 12px corners,
+   and rectangular buttons and fields instead of pills. Dots and avatars
+   keep their shape (a small radius on a small element is still round). */
+:root[data-surface="app"] main :is(.bg-navy-900\/30, .bg-navy-900\/40, .bg-navy-900\/50, .bg-navy-900\/60, .bg-navy-900\/70, .bg-navy-900\/80) {
+  background-color: var(--color-navy-900);
+}
+:root[data-surface="app"] main :is(.bg-navy-950\/40, .bg-navy-950\/50, .bg-navy-950\/60) {
+  background-color: var(--color-navy-950);
+}
+:root[data-surface="app"] main .rounded-2xl,
+:root[data-surface="app"] main .rounded-3xl {
+  border-radius: 12px;
+}
+:root[data-surface="app"] main :is(button, a, select, input):not([role="switch"]).rounded-full {
+  border-radius: 8px;
+}
+/* Small letter-spaced ALL-CAPS labels read as template UI. Inside the app
+   they show as written instead. Inputs keep `uppercase`, which some use to
+   capitalise what is typed (Sankalp IDs). */
+:root[data-surface="app"] main :not(input, textarea).uppercase {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Light mode: the many legacy `rounded-2xl border` panels get the same
+   soft paper shadow as .app-card so pages don't look flat on limestone. */
+:root[data-surface="app"][data-theme="light"] main .rounded-2xl.border,
+:root[data-surface="app"][data-theme="light"] main .rounded-xl.border.bg-navy-900 {
+  box-shadow: var(--app-shadow);
+}
+:root[data-surface="app"] ::selection {
+  background: color-mix(in oklab, var(--color-gold-500) 35%, transparent);
+  color: inherit;
 }
 
 * {
@@ -172,69 +338,14 @@ body {
   }
 }
 
-/* Theme switch: expanding-circle reveal from the click origin, via the
-   View Transitions API. --theme-x/--theme-y/--theme-r are set in JS
-   right before the transition starts. Browsers without support just
-   keep the plain color-fade above. */
-::view-transition-old(root) {
-  animation: none;
-}
-
+/* Theme switch: a short, even cross-fade of the whole page (View
+   Transitions API), like an operating system changing appearance.
+   Browsers without support swap instantly, softened by the body
+   colour transition above. */
+::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: theme-reveal 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
-}
-
-@keyframes theme-reveal {
-  to {
-    clip-path: circle(var(--theme-r, 150%) at var(--theme-x, 50%) var(--theme-y, 50%));
-  }
-}
-
-/* Gold shockwave ring that rides the leading edge of the reveal above,
-   plus a quick flash at the origin, so the switch reads as an obvious
-   "event" rather than a soft fade. A plain <div> (not a pseudo-element)
-   spawned/removed by PreferencesContext.setTheme, so it also works as a
-   standalone effect in browsers without View Transitions support. */
-.theme-ripple {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0;
-  transform: translate(calc(var(--rx) - 50%), calc(var(--ry) - 50%));
-}
-
-.theme-ripple.is-active {
-  animation: theme-ripple-pulse 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes theme-ripple-pulse {
-  0% {
-    width: 0px;
-    height: 0px;
-    border: 0px solid var(--ripple-color);
-    opacity: 1;
-    box-shadow: 0 0 70px 30px var(--ripple-color);
-  }
-  14% {
-    width: calc(var(--rr) * 0.24);
-    height: calc(var(--rr) * 0.24);
-    border-width: 12px;
-    opacity: 0.95;
-    box-shadow: 0 0 50px 16px var(--ripple-color);
-  }
-  100% {
-    width: calc(var(--rr) * 2);
-    height: calc(var(--rr) * 2);
-    border-width: 0px;
-    opacity: 0;
-    box-shadow: 0 0 0 0 transparent;
-  }
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* ------------------------------------------------------------------
@@ -580,116 +691,6 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* ------------------------------------------------------------------
-   Custom cursor (CursorFX). Only switched on for a mouse, and never
-   over inputs or maps, where the normal cursor is more useful.
-   ------------------------------------------------------------------ */
-html.cursor-fx
-  *:not(input):not(textarea):not(select):not([contenteditable="true"]):not(.leaflet-container):not(.leaflet-container *):not([data-cursor="native"]):not([data-cursor="native"] *) {
-  cursor: none !important;
-}
-.cfx-dot,
-.cfx-ring {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 10000;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  will-change: transform;
-}
-html.cursor-shown .cfx-dot,
-html.cursor-shown .cfx-ring {
-  opacity: 1;
-}
-html.cursor-shown[data-cursor="hidden"] .cfx-dot,
-html.cursor-shown[data-cursor="hidden"] .cfx-ring {
-  opacity: 0;
-}
-.cfx-dot > span {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background: var(--cursor-color);
-  box-shadow: 0 0 10px var(--cursor-color);
-  transition: transform 0.2s ease;
-}
-.cfx-ring > svg {
-  display: block;
-  width: 40px;
-  height: 40px;
-  color: var(--cursor-color);
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.cfx-ring .cfx-fill {
-  fill: var(--cursor-color);
-  fill-opacity: 0;
-  transition: fill-opacity 0.3s ease;
-}
-.cfx-label {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%) scale(0.6);
-  opacity: 0;
-  font: 600 10px/1 var(--font-sans);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-charcoal);
-  white-space: nowrap;
-  transition: opacity 0.2s ease, transform 0.3s ease;
-}
-html[data-cursor="link"] .cfx-ring > svg {
-  transform: scale(1.55) rotate(45deg);
-}
-html[data-cursor="link"] .cfx-ring .cfx-fill {
-  fill-opacity: 0.14;
-}
-html[data-cursor="link"] .cfx-dot > span {
-  transform: scale(0.55);
-}
-html[data-cursor="label"] .cfx-ring > svg {
-  transform: scale(1.9);
-}
-html[data-cursor="label"] .cfx-ring .cfx-fill {
-  fill-opacity: 0.92;
-}
-html[data-cursor="label"] .cfx-label {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
-}
-html[data-cursor="label"] .cfx-dot > span {
-  transform: scale(0);
-}
-html.cursor-down .cfx-ring > svg {
-  transform: scale(0.8) rotate(90deg);
-}
-.cfx-spark {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 10000;
-  width: 3px;
-  height: 9px;
-  border-radius: 2px;
-  pointer-events: none;
-  background: var(--spark, var(--cursor-color));
-  box-shadow: 0 0 6px var(--spark, var(--cursor-color));
-  animation: cfx-spark 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
-}
-@keyframes cfx-spark {
-  from {
-    transform: translate(var(--x), var(--y)) rotate(var(--a)) translateY(0) scaleY(1);
-    opacity: 1;
-  }
-  to {
-    transform: translate(var(--x), var(--y)) rotate(var(--a)) translateY(calc(var(--r) * -1)) scaleY(0.2);
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -708,8 +709,8 @@ html.cursor-down .cfx-ring > svg {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
-    clip-path: none !important;
   }
 }

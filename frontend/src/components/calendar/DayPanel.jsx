@@ -51,8 +51,8 @@ function DayPanel({ dateKey, events, onCreate, onDelete }) {
   }
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-ink/10 bg-navy-900/50 p-5">
-      <h3 className="font-display text-base font-semibold text-ink">{formatDateLabel(dateKey, language)}</h3>
+    <div className="app-card flex h-full flex-col p-5">
+      <h3 className="text-[15px] font-semibold text-ink">{formatDateLabel(dateKey, language)}</h3>
 
       <div className="mt-4 flex-1 space-y-2 overflow-y-auto">
         <AnimatePresence initial={false}>
@@ -67,16 +67,13 @@ function DayPanel({ dateKey, events, onCreate, onDelete }) {
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, height: 0 }}
-                whileHover={{ y: -2, scale: 1.015 }}
-                transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                className={`flex items-start justify-between gap-2 rounded-lg border ${cfg.border} bg-navy-950/50 px-3 py-2 shadow-none hover:shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)]`}
+                transition={{ duration: 0.18 }}
+                className="flex items-start justify-between gap-2 rounded-lg border border-[var(--app-line)] bg-navy-950/50 py-2 pl-2.5 pr-2"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${cfg.color}`} />
-                    <span className={`text-xs font-medium uppercase tracking-wide ${cfg.text}`}>{t(cfg.labelKey)}</span>
-                  </div>
-                  <p className="mt-1 truncate text-sm font-medium text-ink">{ev.title}</p>
+                <span className={`mt-0.5 w-[3px] self-stretch shrink-0 rounded-full ${cfg.color}`} />
+                <div className="min-w-0 flex-1">
+                  <span className="text-[11.5px] font-medium text-ink/50">{t(cfg.labelKey)}</span>
+                  <p className="mt-0.5 text-[13.5px] font-medium leading-snug text-ink">{ev.title}</p>
                   {ev.notes && <p className="mt-0.5 text-xs text-ink/50">{ev.notes}</p>}
                 </div>
                 <button
@@ -99,13 +96,13 @@ function DayPanel({ dateKey, events, onCreate, onDelete }) {
         </AnimatePresence>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-2 border-t border-ink/10 pt-4">
+      <form onSubmit={handleSubmit} className="mt-4 space-y-2.5 border-t border-[var(--app-line)] pt-4">
         {error && <p className="text-xs text-red-400">{error}</p>}
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={t('calendar.addEvent')}
-          className="w-full rounded-lg border border-ink/15 bg-navy-950/60 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink/30 focus:border-gold-500/60"
+          className="h-9 w-full rounded-lg border border-[var(--app-line-strong)] bg-navy-900 px-3 text-[13.5px] text-ink outline-none placeholder:text-ink/40 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
         />
         <div className="flex flex-wrap gap-1.5">
           {EVENT_TYPES.map((opt) => (
@@ -113,10 +110,11 @@ function DayPanel({ dateKey, events, onCreate, onDelete }) {
               key={opt.value}
               type="button"
               onClick={() => setType(opt.value)}
-              className={`rounded-full border px-2.5 py-1 text-xs transition-colors duration-150 ${
-                type === opt.value ? `${opt.border} ${opt.text} bg-ink/5` : 'border-ink/10 text-ink/40 hover:text-ink/70'
+              className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors duration-150 ${
+                type === opt.value ? 'border-[var(--app-line-strong)] bg-ink/[0.06] font-medium text-ink' : 'border-transparent text-ink/50 hover:text-ink/80'
               }`}
             >
+              <span className={`h-2 w-2 rounded-full ${opt.color}`} />
               {t(opt.labelKey)}
             </button>
           ))}
@@ -124,7 +122,7 @@ function DayPanel({ dateKey, events, onCreate, onDelete }) {
         <button
           type="submit"
           disabled={!title.trim() || status === 'submitting'}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-gold-500 py-2 text-sm font-semibold text-charcoal transition-colors duration-200 hover:bg-gold-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-gold-500 text-sm font-semibold text-charcoal transition-colors duration-200 hover:bg-gold-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {status === 'submitting' && <Spinner className="h-3.5 w-3.5" />}
           {t('calendar.addEventBtn')}

@@ -14,7 +14,7 @@ function UpcomingEvents({ events, onSelectDate }) {
 
   return (
     <div className="mt-4 rounded-2xl border border-ink/10 bg-navy-900/50 p-5">
-      <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-ink/50">
+      <h3 className="text-[13.5px] font-semibold text-ink">
         {t('calendar.upcoming')}
       </h3>
       <div className="mt-3 space-y-2">

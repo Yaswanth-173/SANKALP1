@@ -6,8 +6,9 @@ import { apiFetch } from '../../utils/api.js'
 import { validateChangePassword } from '../../utils/validators.js'
 import { useTranslation } from '../../i18n/index.js'
 import SettingsPanelShell from './SettingsPanelShell.jsx'
+import { buttonClass } from '../app/ui.jsx'
 
-function PasswordPanel({ onBack }) {
+function PasswordPanel() {
   const { t } = useTranslation()
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
   const [show, setShow] = useState({ current: false, next: false, confirm: false })
@@ -55,12 +56,28 @@ function PasswordPanel({ onBack }) {
   }
 
   return (
-    <SettingsPanelShell title={t('settings.password.title')} onBack={onBack}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {message && (
-          <p className={`text-sm ${status === 'success' ? 'text-gold-300' : 'text-red-400'}`}>{message}</p>
-        )}
+    <form onSubmit={handleSubmit} noValidate>
+      <SettingsPanelShell
+        title={t('settings.password.title')}
+        description="Use a password you don't use anywhere else. Changing it signs you out on your other devices."
+        footer={
+          <>
+            <p
+              aria-live="polite"
+              className={`text-[12.5px] ${status === 'success' ? 'text-emerald-400' : status === 'error' ? 'text-red-400' : 'text-ink/50'}`}
+            >
+              {message || 'Forgot it? Sign out and use "Forgot password" on the sign-in page.'}
+            </p>
+            <button type="submit" disabled={status === 'submitting'} className={buttonClass('primary')}>
+              {status === 'submitting' && <Spinner className="h-4 w-4" />}
+              {t('settings.passwordPanel.submit')}
+            </button>
+          </>
+        }
+      >
+        <div className="flex max-w-md flex-col gap-4">
         <FormField
+          variant="app"
           id="currentPassword"
           label={t('settings.passwordPanel.current')}
           type={show.current ? 'text' : 'password'}
@@ -74,6 +91,7 @@ function PasswordPanel({ onBack }) {
           }
         />
         <FormField
+          variant="app"
           id="newPassword"
           label={t('settings.passwordPanel.new')}
           type={show.next ? 'text' : 'password'}
@@ -88,6 +106,7 @@ function PasswordPanel({ onBack }) {
           }
         />
         <FormField
+          variant="app"
           id="confirmPassword"
           label={t('settings.passwordPanel.confirm')}
           type={show.confirm ? 'text' : 'password'}
@@ -100,16 +119,9 @@ function PasswordPanel({ onBack }) {
             <PasswordToggle visible={show.confirm} onToggle={() => setShow((s) => ({ ...s, confirm: !s.confirm }))} label="confirm password" />
           }
         />
-        <button
-          type="submit"
-          disabled={status === 'submitting'}
-          className="flex items-center justify-center gap-2 self-start rounded-lg bg-gold-500 px-5 py-2.5 text-sm font-semibold text-charcoal transition-colors duration-200 hover:bg-gold-400 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {status === 'submitting' && <Spinner className="h-4 w-4" />}
-          {t('settings.passwordPanel.submit')}
-        </button>
-      </form>
-    </SettingsPanelShell>
+        </div>
+      </SettingsPanelShell>
+    </form>
   )
 }
 

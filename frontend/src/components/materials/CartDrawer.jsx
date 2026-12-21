@@ -26,7 +26,7 @@ function CartDrawer({ open, onClose, groups, onIncrement, onDecrement, onPlaceOr
             className="fixed inset-y-0 right-0 z-50 flex w-[92vw] max-w-sm flex-col border-l border-ink/10 bg-navy-900 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
-              <h3 className="font-display text-lg font-semibold text-ink">Your Cart</h3>
+              <h3 className="font-display text-lg font-semibold text-ink">Your cart</h3>
               <button onClick={onClose} className="rounded-md p-1 text-ink/40 hover:bg-ink/5 hover:text-ink">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
                   <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
@@ -77,7 +77,7 @@ function CartDrawer({ open, onClose, groups, onIncrement, onDecrement, onPlaceOr
                           disabled={placingShopId === group.shopId}
                           className="flex items-center gap-1.5 rounded-lg bg-gold-500 px-3.5 py-1.5 text-xs font-semibold text-charcoal hover:bg-gold-400 disabled:opacity-60"
                         >
-                          {placingShopId === group.shopId && <Spinner className="h-3 w-3" />} Place Order
+                          {placingShopId === group.shopId && <Spinner className="h-3 w-3" />} Place order
                         </button>
                       </div>
                     </div>

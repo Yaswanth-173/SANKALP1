@@ -12,7 +12,6 @@ const ROLES = [
     points: ['Create projects and budgets', 'Add approved supervisors and contractors', 'Compare material prices and order'],
     cta: 'Create a free account',
     to: '/signup',
-    cursor: 'Start',
     tint: 'from-gold-500/20',
   },
   {
@@ -22,7 +21,6 @@ const ROLES = [
     points: ['Post daily progress updates', 'Track budgets and expenses', 'Sign in with your SV- ID'],
     cta: 'Apply as a supervisor',
     to: '/apply?type=supervisor',
-    cursor: 'Apply',
     tint: 'from-sky-500/20',
   },
   {
@@ -32,7 +30,6 @@ const ROLES = [
     points: ['Join project teams', 'See and update your tasks', 'Sign in with your CT- ID'],
     cta: 'Apply as a contractor',
     to: '/apply?type=contractor',
-    cursor: 'Apply',
     tint: 'from-ember-500/20',
   },
   {
@@ -42,7 +39,6 @@ const ROLES = [
     points: ['List materials, prices and stock', 'Receive order requests', 'Sign in with your MS- ID'],
     cta: 'Apply as a supplier',
     to: '/apply?type=supplier',
-    cursor: 'Apply',
     tint: 'from-emerald-500/20',
   },
 ]
@@ -96,7 +92,6 @@ function RolesSection() {
               <SpotlightCard
                 as={Link}
                 to={role.to}
-                data-cursor-label={role.cursor}
                 className="group flex h-full flex-col overflow-hidden rounded-3xl border border-ink/10 bg-navy-950/60 p-6 transition-transform duration-300 hover:-translate-y-1.5"
               >
                 <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b ${role.tint} to-transparent opacity-60`} />

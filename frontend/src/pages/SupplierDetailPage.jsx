@@ -9,7 +9,7 @@ import { apiFetch } from '../utils/api.js'
 import { timeAgo, whatsappLink, directionsLink } from '../utils/geoSearch.js'
 
 const STOCK_LABEL = {
-  IN_STOCK: '🟢 In Stock', LIMITED: '🟡 Limited Stock', OUT_OF_STOCK: '🔴 Out of Stock',
+  IN_STOCK: '🟢 In stock', LIMITED: '🟡 Limited stock', OUT_OF_STOCK: '🔴 Out of Stock',
   ON_REQUEST: '🟠 Available on Request', UNKNOWN: '⚪ Stock not reported',
 }
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']

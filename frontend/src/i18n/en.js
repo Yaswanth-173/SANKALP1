@@ -65,7 +65,7 @@ export default {
   },
 
   dashboard: {
-    title: 'DASHBOARD',
+    title: 'Dashboard',
     subtitleWithName: "Welcome back, {name}! Here's your construction project overview.",
     subtitle: "Welcome back! Here's your construction project overview.",
   },
@@ -80,7 +80,7 @@ export default {
   },
 
   calendar: {
-    title: 'CALENDAR',
+    title: 'Calendar',
     subtitle: 'Keep track of site visits, deliveries and milestones.',
     today: 'Today',
     addEvent: 'Add an event…',
@@ -96,7 +96,7 @@ export default {
   },
 
   notes: {
-    title: 'NOTES',
+    title: 'Notes',
     subtitle: 'Jot down anything related to your construction project.',
     addNote: 'Add a note',
     placeholder: 'Jot something down…',
@@ -105,7 +105,7 @@ export default {
   },
 
   messages: {
-    title: 'MESSAGES',
+    title: 'Messages',
     subtitle: 'Conversations with your contractors and the Sankalp team.',
     yourDeals: 'Your Deals',
     noDeals: "No deals yet. Add a contractor, supervisor, worker or material shop you're working with to start chatting.",
@@ -130,30 +130,30 @@ export default {
   },
 
   settings: {
-    title: 'SETTINGS',
-    subtitle: 'Manage your account preferences.',
+    title: 'Settings',
+    subtitle: 'Your account, sign-in and how Sankalp looks for you.',
     profile: { title: 'Profile', description: 'Manage your personal information' },
     notifications: { title: 'Notifications', description: 'Manage your notifications' },
     password: { title: 'Password', description: 'Change your password' },
     appearance: { title: 'Appearance', description: 'Dark / Light mode' },
     language: { title: 'Language', description: 'Choose your language' },
-    help: { title: 'Help & Support', description: 'Get help with Sankalp' },
+    help: { title: 'Help & support', description: 'Get help with Sankalp' },
     logout: 'Logout',
     back: '← Back to settings',
 
     profilePanel: {
-      fullName: 'Full Name',
-      email: 'Email Address',
-      phone: 'Phone Number',
-      save: 'Save Changes',
+      fullName: 'Full name',
+      email: 'Email address',
+      phone: 'Phone number',
+      save: 'Save changes',
       updated: 'Profile updated',
     },
     passwordPanel: {
-      current: 'Current Password',
-      new: 'New Password',
-      confirm: 'Confirm New Password',
+      current: 'Current password',
+      new: 'New password',
+      confirm: 'Confirm new password',
       hint: 'At least 8 characters, with a letter and a number',
-      submit: 'Update Password',
+      submit: 'Update password',
       updated: 'Password updated successfully',
     },
     notificationsPanel: {

@@ -44,7 +44,7 @@ const TASK_TYPE_ICONS = {
   site_visit: (p) => <svg {...iconBase} {...p}><path d="M12 21s7-6.5 7-11.5A7 7 0 0 0 5 9.5C5 14.5 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>,
 }
 
-const AUTHOR_ROLE_LABELS = { supervisor: 'Site Supervisor', contractor: 'Contractor', customer: 'Customer' }
+const AUTHOR_ROLE_LABELS = { supervisor: 'Site supervisor', contractor: 'Contractor', customer: 'Homeowner' }
 
 const PRIORITY_STYLES = {
   high: 'bg-red-500/10 text-red-300',
@@ -66,7 +66,7 @@ const MILESTONE_THRESHOLDS = [
 
 const STATUS_STYLES = {
   completed: { dot: 'bg-emerald-400', text: 'text-emerald-300', bg: 'bg-emerald-500/10', label: 'Completed' },
-  in_progress: { dot: 'bg-gold-400', text: 'text-gold-300', bg: 'bg-gold-500/10', label: 'In Progress' },
+  in_progress: { dot: 'bg-gold-400', text: 'text-gold-300', bg: 'bg-gold-500/10', label: 'In progress' },
   pending: { dot: 'bg-ink/25', text: 'text-ink/45', bg: 'bg-ink/5', label: 'Pending' },
 }
 
@@ -75,29 +75,28 @@ const TABS = [
   { key: 'photos', label: 'Photos', icon: PhotosTabIcon },
   { key: 'tasks', label: 'Tasks', icon: TasksTabIcon },
   { key: 'reports', label: 'Reports', icon: ReportsTabIcon },
-  { key: 'team', label: 'Team Updates', icon: TeamTabIcon },
+  { key: 'team', label: 'Team updates', icon: TeamTabIcon },
 ]
 
-// Chart line stays theme-reactive blue rather than the app's money-gold, so
-// "progress over time" reads as a distinct identity from price/spend charts
-// elsewhere. Same hex pair already validated (dataviz skill's validator)
-// against these exact card surfaces for the Budget page's bar chart.
-const CHART_COLOR = { dark: '#3987e5', light: '#2a78d6' }
+// One series, so it takes the app's brass rather than a separate hue. Both
+// steps clear 3:1 contrast against the card surface they sit on
+// (dark #1b1a18, light #fffefb).
+const CHART_COLOR = { dark: '#e6b252', light: '#a77420' }
 
 const QUICK_UPDATE_ACTIONS = [
-  { key: 'photos', label: 'Upload Photos', sub: 'Add site images', icon: CameraIcon, color: 'bg-emerald-500/15 text-emerald-400' },
-  { key: 'note', label: 'Add Note', sub: 'Write an update', icon: NoteIcon, color: 'bg-blue-500/15 text-blue-400' },
-  { key: 'task', label: 'Mark Task', sub: 'Update progress', icon: ChecklistIcon, color: 'bg-gold-500/15 text-gold-300' },
-  { key: 'notify', label: 'Notify Team', sub: 'Send to contractors', icon: PeopleIcon, color: 'bg-violet-500/15 text-violet-400' },
+  { key: 'photos', label: 'Upload photos', sub: 'Add site images', icon: CameraIcon, color: 'bg-ink/[0.06] text-ink/70' },
+  { key: 'note', label: 'Add a note', sub: 'Write an update', icon: NoteIcon, color: 'bg-ink/[0.06] text-ink/70' },
+  { key: 'task', label: 'Update a task', sub: 'Update progress', icon: ChecklistIcon, color: 'bg-ink/[0.06] text-ink/70' },
+  { key: 'notify', label: 'Notify the team', sub: 'Send to contractors', icon: PeopleIcon, color: 'bg-ink/[0.06] text-ink/70' },
 ]
 
 const WMO_WEATHER = {
-  0: 'Clear', 1: 'Mostly Clear', 2: 'Partly Cloudy', 3: 'Overcast',
+  0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast',
   45: 'Fog', 48: 'Fog',
-  51: 'Light Drizzle', 53: 'Drizzle', 55: 'Heavy Drizzle',
-  61: 'Light Rain', 63: 'Rain', 65: 'Heavy Rain',
-  71: 'Light Snow', 73: 'Snow', 75: 'Heavy Snow',
-  80: 'Rain Showers', 81: 'Rain Showers', 82: 'Violent Showers',
+  51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle',
+  61: 'Light rain', 63: 'Rain', 65: 'Heavy rain',
+  71: 'Light snow', 73: 'Snow', 75: 'Heavy snow',
+  80: 'Rain showers', 81: 'Rain showers', 82: 'Violent showers',
   95: 'Thunderstorm',
 }
 function weatherIconFor(code) {
@@ -160,17 +159,17 @@ function timeAgo(iso) {
 
 // A project's real status derived from its own progress % — no separate
 // lifecycle field exists (or is editable) yet, so this is computed rather
-// than fabricated: 0% is genuinely "Not Started", 100% is "Completed".
+// than fabricated: 0% is genuinely "Not started", 100% is "Completed".
 function projectStatusFor(percent) {
   if (percent >= 100) return { label: 'Completed', dot: 'bg-blue-400' }
-  if (percent > 0) return { label: 'In Progress', dot: 'bg-emerald-400' }
-  return { label: 'Not Started', dot: 'bg-ink/30' }
+  if (percent > 0) return { label: 'In progress', dot: 'bg-emerald-400' }
+  return { label: 'Not started', dot: 'bg-ink/30' }
 }
 
 const CHART_RANGES = [
   { key: '3m', label: 'Last 3 Months', months: 3 },
   { key: '6m', label: 'Last 6 Months', months: 6 },
-  { key: 'all', label: 'All Time', months: null },
+  { key: 'all', label: 'All time', months: null },
 ]
 
 // Real progress-over-time trend from the project's own update history — no
@@ -337,7 +336,7 @@ function ProgressUpdatesPage() {
   // The project switcher's status dot is derived from progressPercent, which
   // changes when an update sets a new %, so the switcher list itself needs
   // refreshing too — not just this project's detail data — or it goes stale
-  // (e.g. still shows "Not Started" right after posting a 50% update).
+  // (e.g. still shows "Not started" right after posting a 50% update).
   const refreshProjectsList = async () => {
     try {
       setProjects(await loadProjects())
@@ -691,7 +690,7 @@ function ProgressUpdatesPage() {
       <DashboardShell sidebarProps={roleSidebarProps}>
         {({ onMenuClick }) => (
           <>
-            <DashboardHeader onMenuClick={onMenuClick} title="Progress Updates" subtitle="Track your project progress and receive updates." />
+            <DashboardHeader onMenuClick={onMenuClick} title="Progress updates" subtitle="What happened on site and when, posted by you, your supervisor and your contractors." />
             <div className="mt-16 flex flex-col items-center gap-3 text-center text-ink/40">
               <ProjectsIcon className="h-10 w-10" />
               {canManageProject ? (
@@ -718,7 +717,7 @@ function ProgressUpdatesPage() {
       {({ onMenuClick }) => (
         <>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <DashboardHeader onMenuClick={onMenuClick} title="Progress Updates" subtitle="Track your project progress and receive updates." />
+            <DashboardHeader onMenuClick={onMenuClick} title="Progress updates" subtitle="What happened on site and when, posted by you, your supervisor and your contractors." />
           </div>
 
           {projectsLoading ? (
@@ -755,12 +754,12 @@ function ProgressUpdatesPage() {
                       to="/dashboard/projects"
                       className="flex items-center gap-1.5 rounded-xl border border-dashed border-ink/15 px-3.5 py-2.5 text-xs font-medium text-ink/50 hover:border-ink/30 hover:text-ink/80"
                     >
-                      <PlusIcon className="h-3.5 w-3.5" /> Add Project
+                      <PlusIcon className="h-3.5 w-3.5" /> Add project
                     </Link>
                   )}
                 </div>
                 <button onClick={openModal} className="flex shrink-0 items-center gap-1.5 rounded-full bg-gold-500 px-4 py-2.5 text-xs font-semibold text-charcoal hover:bg-gold-400">
-                  <PlusIcon className="h-3.5 w-3.5" /> Add Update
+                  <PlusIcon className="h-3.5 w-3.5" /> Add update
                 </button>
               </div>
 
@@ -775,16 +774,16 @@ function ProgressUpdatesPage() {
                     <div className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-navy-900/50 p-3.5">
                       <ProgressRing percent={project.progressPercent} size={56} stroke={6} />
                       <div>
-                        <p className="text-[10px] font-medium uppercase tracking-wider text-ink/40">Overall Progress</p>
+                        <p className="text-[10px] font-medium uppercase tracking-wider text-ink/40">Overall progress</p>
                         <p className="mt-0.5 text-sm font-semibold text-ink">{project.progressPercent}%</p>
                       </div>
                     </div>
                     {[
-                      { label: 'Start Date', value: formatDate(project.startDate) || 'Not set', icon: CalendarTileIcon },
-                      { label: 'Expected Completion', value: formatDate(project.expectedCompletion) || 'Not set', sub: daysLeft != null ? (daysLeft >= 0 ? `${daysLeft} days left` : `${-daysLeft} days overdue`) : null, icon: FlagTileIcon },
-                      { label: 'Completed Tasks', value: `${taskCounts.completed} / ${totalTasks || 0}`, icon: CheckTileIcon },
-                      { label: 'On Time', value: schedule ? (schedule.onTrack ? 'Yes' : 'No') : '—', accent: schedule ? (schedule.onTrack ? 'text-emerald-300' : 'text-red-400') : 'text-ink/50', icon: ClockTileIcon },
-                      { label: 'Total Updates', value: updates.length >= 50 ? '50+' : updates.length, icon: BellTileIcon },
+                      { label: 'Start date', value: formatDate(project.startDate) || 'Not set', icon: CalendarTileIcon },
+                      { label: 'Expected completion', value: formatDate(project.expectedCompletion) || 'Not set', sub: daysLeft != null ? (daysLeft >= 0 ? `${daysLeft} days left` : `${-daysLeft} days overdue`) : null, icon: FlagTileIcon },
+                      { label: 'Completed tasks', value: `${taskCounts.completed} / ${totalTasks || 0}`, icon: CheckTileIcon },
+                      { label: 'On time', value: schedule ? (schedule.onTrack ? 'Yes' : 'No') : '—', accent: schedule ? (schedule.onTrack ? 'text-emerald-300' : 'text-red-400') : 'text-ink/50', icon: ClockTileIcon },
+                      { label: 'Total updates', value: updates.length >= 50 ? '50+' : updates.length, icon: BellTileIcon },
                     ].map((tile) => (
                       <div key={tile.label} className="rounded-2xl border border-ink/10 bg-navy-900/50 p-3.5">
                         <div className="flex items-center gap-1.5 text-ink/35">
@@ -883,13 +882,13 @@ function ProgressUpdatesPage() {
                                   onClick={() => setShowAssignContractor((v) => !v)}
                                   className="rounded-full border border-ink/15 px-3 py-1 text-[11px] font-semibold text-ink/70 hover:bg-ink/5"
                                 >
-                                  {showAssignContractor ? 'Cancel' : '+ Assign Contractor'}
+                                  {showAssignContractor ? 'Cancel' : '+ Assign contractor'}
                                 </button>
                                 <button
                                   onClick={() => setShowTaskForm((v) => !v)}
                                   className="rounded-full border border-gold-500/40 px-3 py-1 text-[11px] font-semibold text-gold-300 hover:bg-gold-500/10"
                                 >
-                                  {showTaskForm ? 'Cancel' : '+ Add Task'}
+                                  {showTaskForm ? 'Cancel' : '+ Add task'}
                                 </button>
                               </div>
                             )}
@@ -939,7 +938,7 @@ function ProgressUpdatesPage() {
                                 <select value={taskForm.type} onChange={(e) => setTaskForm((p) => ({ ...p, type: e.target.value }))} className="rounded-lg border border-ink/15 bg-navy-900/60 px-2 py-1.5 text-xs text-ink outline-none">
                                   <option value="work">Work</option>
                                   <option value="materials">Materials</option>
-                                  <option value="site_visit">Site Visit</option>
+                                  <option value="site_visit">Site visit</option>
                                 </select>
                                 <select value={taskForm.priority} onChange={(e) => setTaskForm((p) => ({ ...p, priority: e.target.value }))} className="rounded-lg border border-ink/15 bg-navy-900/60 px-2 py-1.5 text-xs text-ink outline-none">
                                   <option value="high">High</option>
@@ -1046,11 +1045,11 @@ function ProgressUpdatesPage() {
                       {tab === 'reports' && (
                         <div className="space-y-3">
                           {[
-                            { label: 'Milestones Completed', value: `${milestones.filter((m) => m.status === 'completed').length}/${milestones.length}` },
-                            { label: 'Tasks Completed', value: `${taskCounts.completed}/${totalTasks || 0}` },
-                            { label: 'Updates Logged', value: updates.length >= 50 ? '50+' : updates.length },
-                            { label: 'Last Update', value: latestUpdate ? timeAgo(latestUpdate.createdAt) : 'None yet' },
-                            { label: 'Overall Status', value: schedule ? (schedule.onTrack ? 'On Track' : 'Behind Schedule') : 'Not enough data' },
+                            { label: 'Milestones completed', value: `${milestones.filter((m) => m.status === 'completed').length}/${milestones.length}` },
+                            { label: 'Tasks completed', value: `${taskCounts.completed}/${totalTasks || 0}` },
+                            { label: 'Updates logged', value: updates.length >= 50 ? '50+' : updates.length },
+                            { label: 'Last update', value: latestUpdate ? timeAgo(latestUpdate.createdAt) : 'None yet' },
+                            { label: 'Overall status', value: schedule ? (schedule.onTrack ? 'On track' : 'Behind schedule') : 'Not enough data' },
                           ].map((r) => (
                             <div key={r.label} className="rounded-xl border border-ink/10 bg-navy-950/40 p-3">
                               <p className="text-[10px] font-medium uppercase tracking-wider text-ink/40">{r.label}</p>
@@ -1085,7 +1084,7 @@ function ProgressUpdatesPage() {
                       )}
                     </div>
 
-                    {/* MIDDLE: Latest Update + Quick Update */}
+                    {/* MIDDLE: Latest update + Quick update */}
                     <div className="space-y-4 xl:order-2">
                       {latestUpdate && (
                         <div className="rounded-2xl border border-gold-500/20 bg-navy-900/50 p-5">
@@ -1095,13 +1094,13 @@ function ProgressUpdatesPage() {
                                 <NoteIcon className="h-4.5 w-4.5" />
                               </span>
                               <div>
-                                <p className="text-xs font-medium uppercase tracking-wider text-ink/40">Latest Update</p>
+                                <p className="text-xs font-medium uppercase tracking-wider text-ink/40">Latest update</p>
                                 <p className="text-[11px] text-ink/35">{formatDateTime(latestUpdate.createdAt)}</p>
                               </div>
                             </div>
                             {latestUpdate.progressPercent != null ? (
                               <span className="rounded-full bg-gold-500/10 px-2.5 py-1 text-[10px] font-semibold text-gold-300">
-                                {schedule?.onTrack === false ? 'Behind Schedule' : 'On Schedule'}
+                                {schedule?.onTrack === false ? 'Behind schedule' : 'On schedule'}
                               </span>
                             ) : (
                               <span className="rounded-full bg-ink/5 px-2.5 py-1 text-[10px] font-medium text-ink/45">Note</span>
@@ -1152,7 +1151,7 @@ function ProgressUpdatesPage() {
                           <div className="mt-3 flex flex-wrap items-center gap-3">
                             {latestUpdate.photoUrls?.length > 0 && (
                               <button onClick={() => setTab('photos')} className="flex items-center gap-1.5 text-xs font-medium text-gold-300 hover:text-gold-200">
-                                View All Photos <span aria-hidden>→</span>
+                                View all photos <span aria-hidden>→</span>
                               </button>
                             )}
                             {canManageProject && (
@@ -1172,7 +1171,7 @@ function ProgressUpdatesPage() {
                       )}
 
                       <div className="rounded-2xl border border-ink/10 bg-navy-900/50 p-5">
-                        <p className="text-sm font-semibold text-ink">Quick Update</p>
+                        <p className="text-sm font-semibold text-ink">Quick update</p>
                         <div className="mt-3 grid grid-cols-2 gap-2.5">
                           {QUICK_UPDATE_ACTIONS.map((a) => (
                             <button
@@ -1193,11 +1192,11 @@ function ProgressUpdatesPage() {
                       </div>
                     </div>
 
-                    {/* RIGHT: Progress Chart + Recent Updates */}
+                    {/* RIGHT: Progress over time + Recent updates */}
                     <div className="space-y-4 xl:order-3">
                       <div className="rounded-2xl border border-ink/10 bg-navy-900/50 p-5">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-semibold text-ink">Progress Chart</p>
+                          <p className="text-sm font-semibold text-ink">Progress over time</p>
                           <select
                             value={chartRange}
                             onChange={(e) => setChartRange(e.target.value)}
@@ -1215,10 +1214,10 @@ function ProgressUpdatesPage() {
 
                       <div className="rounded-2xl border border-ink/10 bg-navy-900/50 p-5">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-semibold text-ink">Recent Updates</p>
+                          <p className="text-sm font-semibold text-ink">Recent updates</p>
                           {updates.length > 0 && (
                             <button onClick={() => setFeedExpanded((v) => !v)} className="text-xs font-medium text-gold-300 hover:text-gold-200">
-                              {feedExpanded ? 'Show Less' : 'View All'}
+                              {feedExpanded ? 'Show less' : 'View all'}
                             </button>
                           )}
                         </div>
@@ -1226,7 +1225,7 @@ function ProgressUpdatesPage() {
                         {feedExpanded && updates.length > 0 && (
                           <div className="mt-3 flex flex-wrap items-center gap-1.5">
                             <select value={feedAuthor} onChange={(e) => setFeedAuthor(e.target.value)} className="rounded-full border border-ink/10 bg-navy-950/40 px-2.5 py-1 text-[10px] text-ink/70 outline-none">
-                              <option value="all">All Authors</option>
+                              <option value="all">All authors</option>
                               {feedAuthors.map((a) => <option key={a} value={a}>{a}</option>)}
                             </select>
                             <select value={feedSort} onChange={(e) => setFeedSort(e.target.value)} className="rounded-full border border-ink/10 bg-navy-950/40 px-2.5 py-1 text-[10px] text-ink/70 outline-none">
@@ -1298,7 +1297,7 @@ function ProgressUpdatesPage() {
                   className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-ink/10 bg-navy-900 p-5 shadow-2xl"
                 >
                   <div className="flex items-center justify-between">
-                    <p className="font-display text-sm font-semibold text-ink">{editingUpdateId ? 'Edit Update' : 'Post an Update'}</p>
+                    <p className="font-display text-sm font-semibold text-ink">{editingUpdateId ? 'Edit update' : 'Post an update'}</p>
                     <button type="button" onClick={() => setShowUpdateModal(false)} className="text-ink/40 hover:text-ink">✕</button>
                   </div>
                   {updateError && <p className="mt-3 text-sm text-red-400">{updateError}</p>}
@@ -1367,7 +1366,7 @@ function ProgressUpdatesPage() {
                   </div>
                   <button type="submit" disabled={submitting} className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-gold-500 py-2.5 text-sm font-semibold text-charcoal hover:bg-gold-400 disabled:opacity-60">
                     {submitting && <Spinner className="h-4 w-4" />}
-                    {editingUpdateId ? 'Save Changes' : 'Post Update'}
+                    {editingUpdateId ? 'Save changes' : 'Post update'}
                   </button>
                 </motion.form>
               </>

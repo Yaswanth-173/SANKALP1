@@ -1,84 +1,96 @@
-import { useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
-import { useNavigate } from 'react-router'
+import { useSearchParams } from 'react-router'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
-import SettingsMenuRow from '../components/settings/SettingsMenuRow.jsx'
 import ProfilePanel from '../components/settings/ProfilePanel.jsx'
 import NotificationsPanel from '../components/settings/NotificationsPanel.jsx'
 import PasswordPanel from '../components/settings/PasswordPanel.jsx'
 import AppearancePanel from '../components/settings/AppearancePanel.jsx'
 import LanguagePanel from '../components/settings/LanguagePanel.jsx'
 import HelpPanel from '../components/settings/HelpPanel.jsx'
-import { UserIcon, BellIcon, LockIcon, MoonIcon, GlobeIcon, HelpIcon, LogoutIcon } from '../components/dashboard/icons.jsx'
-import { useAuth } from '../context/AuthContext.jsx'
+import { UserIcon, BellIcon, LockIcon, MoonIcon, GlobeIcon, HelpIcon } from '../components/dashboard/icons.jsx'
+import { cx } from '../components/app/ui.jsx'
 import { useTranslation } from '../i18n/index.js'
 
+const PANELS = {
+  profile: ProfilePanel,
+  notifications: NotificationsPanel,
+  password: PasswordPanel,
+  appearance: AppearancePanel,
+  language: LanguagePanel,
+  help: HelpPanel,
+}
+
+/**
+ * Account settings: a list of sections on the left (a scrolling row of tabs
+ * on phones) and the chosen section on the right. The section lives in the
+ * URL (?section=password) so it can be linked to and survives a refresh.
+ */
 function SettingsPage() {
   const { t } = useTranslation()
-  const { logout } = useAuth()
-  const navigate = useNavigate()
-  const [view, setView] = useState('menu')
+  const [params, setParams] = useSearchParams()
+  const section = PANELS[params.get('section')] ? params.get('section') : 'profile'
+  const ActivePanel = PANELS[section]
 
-  const handleLogout = async () => {
-    await logout()
-    navigate('/login')
-  }
-
-  const rows = [
-    { key: 'profile', icon: UserIcon, title: t('settings.profile.title'), description: t('settings.profile.description') },
-    { key: 'notifications', icon: BellIcon, title: t('settings.notifications.title'), description: t('settings.notifications.description') },
-    { key: 'password', icon: LockIcon, title: t('settings.password.title'), description: t('settings.password.description') },
-    { key: 'appearance', icon: MoonIcon, title: t('settings.appearance.title'), description: t('settings.appearance.description') },
-    { key: 'language', icon: GlobeIcon, title: t('settings.language.title'), description: t('settings.language.description') },
-    { key: 'help', icon: HelpIcon, title: t('settings.help.title'), description: t('settings.help.description') },
+  const groups = [
+    {
+      heading: 'Account',
+      rows: [
+        { key: 'profile', icon: UserIcon, title: t('settings.profile.title') },
+        { key: 'password', icon: LockIcon, title: t('settings.password.title') },
+        { key: 'notifications', icon: BellIcon, title: t('settings.notifications.title') },
+      ],
+    },
+    {
+      heading: 'Preferences',
+      rows: [
+        { key: 'appearance', icon: MoonIcon, title: t('settings.appearance.title') },
+        { key: 'language', icon: GlobeIcon, title: t('settings.language.title') },
+      ],
+    },
+    { heading: 'Support', rows: [{ key: 'help', icon: HelpIcon, title: t('settings.help.title') }] },
   ]
 
-  const panels = {
-    profile: ProfilePanel,
-    notifications: NotificationsPanel,
-    password: PasswordPanel,
-    appearance: AppearancePanel,
-    language: LanguagePanel,
-    help: HelpPanel,
-  }
-
-  const ActivePanel = panels[view]
+  const select = (key) => setParams(key === 'profile' ? {} : { section: key }, { replace: true })
 
   return (
     <DashboardShell>
-      {({ onMenuClick }) => (
-        <>
-          <DashboardHeader onMenuClick={onMenuClick} title={t('settings.title')} subtitle={t('settings.subtitle')} />
-          <div className="mt-7 max-w-xl">
-            <AnimatePresence mode="wait">
-              {view === 'menu' ? (
-                <div key="menu" className="flex flex-col gap-2.5">
-                  {rows.map((row, i) => (
-                    <SettingsMenuRow
-                      key={row.key}
-                      icon={row.icon}
-                      title={row.title}
-                      description={row.description}
-                      index={i}
-                      onClick={() => setView(row.key)}
-                    />
-                  ))}
-                  <SettingsMenuRow
-                    icon={LogoutIcon}
-                    title={t('settings.logout')}
-                    onClick={handleLogout}
-                    danger
-                    index={rows.length}
-                  />
-                </div>
-              ) : (
-                ActivePanel && <ActivePanel key={view} onBack={() => setView('menu')} />
-              )}
-            </AnimatePresence>
+      <DashboardHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
+
+      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
+        <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:overflow-visible lg:px-0">
+          <div className="flex gap-1 lg:sticky lg:top-20 lg:flex-col lg:gap-5">
+            {groups.map((g) => (
+              <div key={g.heading} className="flex gap-1 lg:flex-col lg:gap-px">
+                <p className="mb-1 hidden px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-ink/40 lg:block">{g.heading}</p>
+                {g.rows.map(({ key, icon: Icon, title }) => {
+                  const active = key === section
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => select(key)}
+                      aria-current={active ? 'page' : undefined}
+                      className={cx(
+                        'flex h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 text-[13.5px] transition-colors lg:h-8 lg:px-2.5',
+                        active
+                          ? 'bg-ink/[0.07] font-medium text-ink'
+                          : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
+                      )}
+                    >
+                      <Icon className={cx('h-4 w-4', active ? 'text-gold-400' : 'text-ink/40')} />
+                      {title}
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
           </div>
-        </>
-      )}
+        </nav>
+
+        <div className="min-w-0 max-w-3xl">
+          <ActivePanel key={section} />
+        </div>
+      </div>
     </DashboardShell>
   )
 }

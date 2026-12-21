@@ -1,69 +1,79 @@
 import { useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import Spinner from '../components/Spinner.jsx'
 import AddTaskModal from '../components/tasks/AddTaskModal.jsx'
 import TaskDetailModal from '../components/tasks/TaskDetailModal.jsx'
-import ProgressRing from '../components/tasks/ProgressRing.jsx'
-import { useAuth } from '../context/AuthContext.jsx'
-import {
-  TYPE_CONFIG,
-  PRIORITY_CONFIG,
-  PendingIcon,
-  InProgressIcon,
-  CompletedIcon,
-  ArrowRightSmallIcon,
-  ChevronRightSmallIcon,
-  PlusIcon,
-  BuildingIcon,
-  InfoIcon,
-} from '../components/tasks/taskIcons.jsx'
+import { TYPE_CONFIG, PlusIcon } from '../components/tasks/taskIcons.jsx'
+import { Avatar, Badge, Button, EmptyState, cx, formatDay } from '../components/app/ui.jsx'
+import { TaskTrackerIcon } from '../components/dashboard/icons.jsx'
 import { apiFetch } from '../utils/api.js'
 
+// One column per status, left to right in the order work moves.
 const COLUMNS = [
-  {
-    status: 'pending',
-    label: 'Pending Requests',
-    description: 'Requests submitted and waiting to be started.',
-    icon: PendingIcon,
-    dateKey: 'createdAt',
-    dateLabel: 'Submitted On',
-    personLabel: 'Submitted By',
-    ring: 'border-orange-400/60 text-orange-300',
-    text: 'text-orange-300',
-  },
-  {
-    status: 'in_progress',
-    label: 'In Progress Requests',
-    description: 'Requests that are currently being worked on.',
-    icon: InProgressIcon,
-    dateKey: 'startedAt',
-    dateLabel: 'Started On',
-    personLabel: 'Assigned To',
-    ring: 'border-blue-400/60 text-blue-300',
-    text: 'text-blue-300',
-  },
-  {
-    status: 'completed',
-    label: 'Completed Requests',
-    description: 'Requests that have been completed.',
-    icon: CompletedIcon,
-    dateKey: 'completedAt',
-    dateLabel: 'Completed On',
-    personLabel: 'Completed By',
-    ring: 'border-emerald-400/60 text-emerald-300',
-    text: 'text-emerald-300',
-  },
+  { status: 'pending', label: 'To do', hint: 'Waiting to start', dateKey: 'createdAt', datePrefix: 'Added', tone: 'neutral', bar: 'bg-ink/25' },
+  { status: 'in_progress', label: 'In progress', hint: 'Being worked on', dateKey: 'startedAt', datePrefix: 'Started', tone: 'steel', bar: 'bg-blue-500' },
+  { status: 'completed', label: 'Done', hint: 'Finished', dateKey: 'completedAt', datePrefix: 'Done', tone: 'moss', bar: 'bg-emerald-500' },
 ]
+const PRIORITY = { high: ['High', 'brick'], medium: ['Medium', 'ochre'], low: ['Low', 'neutral'] }
+const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 }
 
-function formatDate(iso) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+const fieldClass =
+  'h-9 rounded-lg border border-[var(--app-line-strong)] bg-navy-900 px-3 text-[13px] text-ink outline-none transition-colors focus:border-gold-500 dark:[color-scheme:dark]'
+
+function TaskCard({ task, onOpen, column }) {
+  const type = TYPE_CONFIG[task.type] || TYPE_CONFIG.work
+  const TypeIcon = type.icon
+  const [pLabel, pTone] = PRIORITY[task.priority] || PRIORITY.medium
+  const when = task[column.dateKey] || task.createdAt
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(task)}
+      className="group w-full rounded-lg border border-[var(--app-line)] bg-navy-900 p-3 text-left shadow-[var(--app-shadow)] transition-[border-color,transform] duration-150 hover:-translate-y-px hover:border-[var(--app-line-strong)] focus-visible:outline-2 focus-visible:outline-gold-500"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-ink/55">
+          <TypeIcon className={cx('h-3.5 w-3.5', type.color)} />
+          {type.label}
+        </span>
+        <span className="font-mono text-[11px] text-ink/40">{task.displayId}</span>
+      </div>
+      <p className={cx('mt-2 text-[13.5px] font-medium leading-snug', task.status === 'completed' ? 'text-ink/60 line-through decoration-ink/25' : 'text-ink')}>
+        {task.title}
+      </p>
+      {task.description && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink/50">{task.description}</p>}
+      {task.status === 'in_progress' && task.progressPercent > 0 && (
+        <div className="mt-2.5 flex items-center gap-2">
+          <div className="h-1 flex-1 overflow-hidden rounded-full bg-ink/[0.08]">
+            <div className="h-full rounded-full bg-blue-500" style={{ width: `${task.progressPercent}%` }} />
+          </div>
+          <span className="tnum text-[11px] text-ink/50">{task.progressPercent}%</span>
+        </div>
+      )}
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--app-line)] pt-2.5">
+        <span className="flex min-w-0 items-center gap-1.5">
+          {task.personName ? (
+            <>
+              <Avatar name={task.personName} size={20} />
+              <span className="truncate text-xs text-ink/60">{task.personName}</span>
+            </>
+          ) : (
+            <span className="text-xs text-ink/40">Unassigned</span>
+          )}
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          {task.status !== 'completed' && <Badge tone={pTone} dot={false}>{pLabel}</Badge>}
+          <span className="tnum text-[11px] text-ink/45" title={`${column.datePrefix} ${new Date(when).toLocaleString('en-IN')}`}>
+            {formatDay(when)}
+          </span>
+        </span>
+      </div>
+    </button>
+  )
 }
 
 function TaskTrackerPage() {
-  const { user } = useAuth()
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -122,235 +132,119 @@ function TaskTrackerPage() {
     setActiveTask(null)
   }
 
-  const firstName = user?.fullName?.split(' ')[0] || 'there'
+  const counts = Object.fromEntries(COLUMNS.map((c) => [c.status, filteredTasks.filter((t) => t.status === c.status).length]))
+  const doneShare = filteredTasks.length ? Math.round((counts.completed / filteredTasks.length) * 100) : 0
+  const filtersOn = projectFilter !== 'all' || dateFrom || dateTo
 
   return (
     <DashboardShell>
-      {({ onMenuClick }) => (
-        <>
-          <DashboardHeader
-            onMenuClick={onMenuClick}
-            title="Work Status Overview"
-            subtitle="Track the progress of your requests and work updates in one place."
-          />
+      <DashboardHeader
+        title="Task tracker"
+        subtitle={currentProject ? `Work, material orders and site visits for ${currentProject}.` : 'Work, material orders and site visits, from request to done.'}
+        actions={
+          <Button variant="primary" onClick={() => setModalOpen(true)}>
+            <PlusIcon className="h-4 w-4" /> New task
+          </Button>
+        }
+      />
 
-          {tasks.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <select
-                value={projectFilter}
-                onChange={(e) => setProjectFilter(e.target.value)}
-                className="rounded-full border border-ink/15 bg-navy-900/60 px-3.5 py-2 text-xs font-medium text-ink outline-none focus:border-gold-500/50"
-              >
-                <option value="all">All Projects</option>
-                {projectNames.map((name) => (
-                  <option key={name} value={name}>{name}</option>
+      {tasks.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-2.5">
+          <select aria-label="Project" value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} className={fieldClass}>
+            <option value="all">All projects</option>
+            {projectNames.map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
+          <div className="flex items-center gap-1.5">
+            <input type="date" aria-label="Added from" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className={fieldClass} />
+            <span className="text-xs text-ink/40">to</span>
+            <input type="date" aria-label="Added until" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className={fieldClass} />
+          </div>
+          {filtersOn && (
+            <button
+              onClick={() => {
+                setProjectFilter('all')
+                setDateFrom('')
+                setDateTo('')
+              }}
+              className="h-9 rounded-lg px-2.5 text-[13px] font-medium text-ink/55 hover:bg-ink/[0.05] hover:text-ink"
+            >
+              Clear
+            </button>
+          )}
+          <div className="ml-auto flex items-center gap-3">
+            <div className="hidden h-1.5 w-40 overflow-hidden rounded-full bg-ink/[0.08] sm:flex" aria-hidden="true">
+              {COLUMNS.slice(1)
+                .reverse()
+                .map((c) => (
+                  <div key={c.status} className={c.bar} style={{ width: `${filteredTasks.length ? (counts[c.status] / filteredTasks.length) * 100 : 0}%` }} />
                 ))}
-              </select>
-              <div className="flex items-center gap-1.5 rounded-full border border-ink/15 bg-navy-900/60 px-3.5 py-1.5">
-                <input
-                  type="date"
-                  value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
-                  className="bg-transparent text-xs text-ink outline-none [color-scheme:dark]"
-                />
-                <span className="text-xs text-ink/30">–</span>
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
-                  className="bg-transparent text-xs text-ink outline-none [color-scheme:dark]"
-                />
-              </div>
-              {(projectFilter !== 'all' || dateFrom || dateTo) && (
-                <button
-                  onClick={() => {
-                    setProjectFilter('all')
-                    setDateFrom('')
-                    setDateTo('')
-                  }}
-                  className="text-xs text-ink/40 hover:text-ink/70"
-                >
-                  Clear filters
-                </button>
-              )}
             </div>
-          )}
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="mt-5 flex flex-col gap-4 rounded-2xl border border-ink/10 bg-navy-900/50 p-5 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div>
-              <p className="font-display text-lg font-semibold text-ink">Welcome back, {firstName}!</p>
-              <p className="mt-0.5 text-sm text-ink/50">Here's the status of your requests and ongoing work.</p>
-            </div>
-            {currentProject && (
-              <div className="flex items-center gap-3 rounded-xl border border-ink/10 bg-navy-950/40 px-4 py-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold-500/15 text-gold-300">
-                  <BuildingIcon className="h-4.5 w-4.5" />
-                </span>
-                <div>
-                  <p className="text-xs text-ink/40">Current Project</p>
-                  <p className="text-sm font-semibold text-ink">{currentProject}</p>
-                </div>
-              </div>
-            )}
-          </motion.div>
-
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => setModalOpen(true)}
-            className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-full bg-gold-500 px-4 py-2.5 text-sm font-semibold text-charcoal hover:bg-gold-400 sm:w-auto"
-          >
-            <PlusIcon className="h-4 w-4" /> New Report
-          </motion.button>
-
-          {error && <p className="mt-5 text-sm text-red-400">{error}</p>}
-
-          {loading ? (
-            <div className="mt-16 flex justify-center">
-              <Spinner className="h-6 w-6 text-ink/40" />
-            </div>
-          ) : (
-            <>
-              {filteredTasks.length > 0 && (
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4 }}
-                  className="mt-6 flex flex-col gap-5 rounded-2xl border border-ink/10 bg-navy-900/50 p-5 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <ProgressRing
-                    percent={(filteredTasks.filter((t) => t.status === 'completed').length / filteredTasks.length) * 100}
-                    label="Overall Progress"
-                    sublabel={`${filteredTasks.filter((t) => t.status === 'completed').length} of ${filteredTasks.length} requests resolved`}
-                  />
-                  <div className="flex gap-6 sm:gap-8">
-                    {COLUMNS.map((col) => (
-                      <div key={col.status} className="text-center">
-                        <p className={`font-display text-xl font-bold ${col.text}`}>
-                          {filteredTasks.filter((t) => t.status === col.status).length}
-                        </p>
-                        <p className="mt-0.5 text-xs text-ink/45">{col.label.replace(' Requests', '')}</p>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-
-              <div className="mt-6 space-y-6">
-                {COLUMNS.map((col, colIndex) => {
-                  const items = filteredTasks.filter((t) => t.status === col.status)
-                  const Icon = col.icon
-                  return (
-                    <motion.div
-                      key={col.status}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.45, delay: colIndex * 0.08, ease: [0.16, 1, 0.3, 1] }}
-                      className="rounded-2xl border border-ink/10 bg-navy-900/50 p-5"
-                    >
-                      <div className="flex flex-col gap-4 sm:flex-row">
-                        <div className="flex shrink-0 items-start gap-3 sm:w-52 sm:flex-col sm:items-center sm:text-center">
-                          <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 ${col.ring}`}>
-                            <Icon className="h-6 w-6" />
-                          </span>
-                          <div>
-                            <p className={`font-display text-sm font-semibold ${col.text}`}>{col.label.replace(' Requests', '')}</p>
-                            <p className="mt-0.5 text-xs text-ink/45">{col.description}</p>
-                          </div>
-                        </div>
-
-                        <ArrowRightSmallIcon className={`hidden h-5 w-5 shrink-0 self-center sm:block ${col.text} opacity-50`} />
-
-                        <div className="min-w-0 flex-1">
-                          <p className={`mb-2 text-sm font-semibold ${col.text}`}>
-                            {col.label} ({items.length})
-                          </p>
-                          {items.length === 0 ? (
-                            <p className="flex h-full items-center justify-center rounded-lg border border-dashed border-ink/10 py-6 text-sm text-ink/30">
-                              Nothing here yet.
-                            </p>
-                          ) : (
-                            <div className="overflow-x-auto">
-                              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-                                <thead>
-                                  <tr className="text-xs uppercase tracking-wide text-ink/35">
-                                    <th className="pb-2 pr-3 font-medium">ID</th>
-                                    <th className="pb-2 pr-3 font-medium">Request</th>
-                                    <th className="pb-2 pr-3 font-medium">Project</th>
-                                    <th className="pb-2 pr-3 font-medium">{col.dateLabel}</th>
-                                    <th className="pb-2 pr-3 font-medium">{col.personLabel}</th>
-                                    <th className="pb-2 pr-3 font-medium">Priority</th>
-                                    <th className="pb-2 font-medium" />
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {items.map((task) => {
-                                    const priorityCfg = PRIORITY_CONFIG[task.priority] || PRIORITY_CONFIG.medium
-                                    return (
-                                      <tr key={task.id} className="border-t border-ink/5">
-                                        <td className="py-2.5 pr-3 font-mono text-xs text-ink/40">#{task.displayId}</td>
-                                        <td className="py-2.5 pr-3">
-                                          <p className="font-medium text-ink/90">{task.title}</p>
-                                          {task.description && <p className="text-xs text-ink/40">{task.description}</p>}
-                                        </td>
-                                        <td className="py-2.5 pr-3 text-ink/60">
-                                          {task.projectName || '—'}
-                                          {task.projectLocation && (
-                                            <span className="block text-xs text-ink/35">{task.projectLocation}</span>
-                                          )}
-                                        </td>
-                                        <td className="py-2.5 pr-3 text-xs text-ink/50">{formatDate(task[col.dateKey])}</td>
-                                        <td className="py-2.5 pr-3 text-ink/60">{task.personName || '—'}</td>
-                                        <td className="py-2.5 pr-3">
-                                          <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${priorityCfg.border} ${priorityCfg.bg} ${priorityCfg.color}`}>
-                                            {priorityCfg.label}
-                                          </span>
-                                        </td>
-                                        <td className="py-2.5">
-                                          <button
-                                            onClick={() => setActiveTask(task)}
-                                            className="flex items-center gap-1 whitespace-nowrap rounded-lg border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink/70 transition-colors hover:border-gold-500/40 hover:text-ink"
-                                          >
-                                            View Details <ChevronRightSmallIcon className="h-3.5 w-3.5" />
-                                          </button>
-                                        </td>
-                                      </tr>
-                                    )
-                                  })}
-                                </tbody>
-                              </table>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </motion.div>
-                  )
-                })}
-              </div>
-
-              {tasks.length > 0 && (
-                <div className="mt-6 flex items-center gap-2.5 rounded-xl border border-blue-400/20 bg-blue-500/5 px-4 py-3 text-sm text-ink/60">
-                  <InfoIcon className="h-4 w-4 shrink-0 text-blue-300" />
-                  Click on "View Details" to see full request information, updates and attachments.
-                </div>
-              )}
-            </>
-          )}
-
-          <AddTaskModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={handleCreate} />
-          <TaskDetailModal
-            task={activeTask}
-            onClose={() => setActiveTask(null)}
-            onAdvance={handleAdvance}
-            onDelete={handleDelete}
-          />
-        </>
+            <p className="tnum text-[13px] text-ink/60">
+              <span className="font-semibold text-ink">{counts.completed}</span> of {filteredTasks.length} done · {doneShare}%
+            </p>
+          </div>
+        </div>
       )}
+
+      {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
+
+      {loading ? (
+        <div className="flex justify-center py-24">
+          <Spinner className="h-6 w-6 text-ink/40" />
+        </div>
+      ) : tasks.length === 0 ? (
+        <div className="app-card">
+          <EmptyState
+            icon={TaskTrackerIcon}
+            title="No tasks yet"
+            action={
+              <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+                <PlusIcon className="h-4 w-4" /> New task
+              </Button>
+            }
+          >
+            Add work to be done, materials to order or a site visit, and move it along as it happens.
+          </EmptyState>
+        </div>
+      ) : (
+        <div className="grid items-start gap-4 lg:grid-cols-3">
+          {COLUMNS.map((col) => {
+            const items = filteredTasks
+              .filter((t) => t.status === col.status)
+              .sort((a, b) =>
+                col.status === 'completed'
+                  ? new Date(b.completedAt || 0) - new Date(a.completedAt || 0)
+                  : PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || new Date(b.createdAt) - new Date(a.createdAt),
+              )
+            return (
+              <section key={col.status} aria-label={col.label} className="rounded-xl border border-[var(--app-line)] bg-ink/[0.025] p-2">
+                <header className="flex items-center justify-between px-2 pb-2.5 pt-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className={cx('h-2 w-2 rounded-full', col.bar)} />
+                    <h2 className="text-[13px] font-semibold text-ink">{col.label}</h2>
+                    <span className="tnum rounded-md bg-ink/[0.07] px-1.5 text-[11.5px] font-medium text-ink/60">{items.length}</span>
+                  </div>
+                  <span className="text-[11.5px] text-ink/40">{col.hint}</span>
+                </header>
+                <div className="flex flex-col gap-2">
+                  {items.length === 0 ? (
+                    <p className="app-hatch rounded-lg border border-dashed border-[var(--app-line-strong)] px-3 py-6 text-center text-xs text-ink/45">
+                      Nothing here
+                    </p>
+                  ) : (
+                    items.map((task) => <TaskCard key={task.id} task={task} column={col} onOpen={setActiveTask} />)
+                  )}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      )}
+
+      <AddTaskModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={handleCreate} />
+      <TaskDetailModal task={activeTask} onClose={() => setActiveTask(null)} onAdvance={handleAdvance} onDelete={handleDelete} />
     </DashboardShell>
   )
 }

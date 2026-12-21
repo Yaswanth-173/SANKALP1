@@ -7,6 +7,7 @@ import CartDrawer from '../components/materials/CartDrawer.jsx'
 import ProductImage from '../components/materials/ProductImage.jsx'
 import { CartIcon, SearchIcon, CheckCircleIcon, LocationIcon, StarIcon, TruckIcon } from '../components/materials/materialIcons.jsx'
 import { apiFetch } from '../utils/api.js'
+import { Badge, Button } from '../components/app/ui.jsx'
 
 function formatPrice(n) {
   return `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
@@ -89,7 +90,7 @@ function PriceHistoryChart({ listing }) {
     }
   }, [listing.id])
 
-  const title = <p className="text-xs font-medium uppercase tracking-wider text-ink/40">Price History</p>
+  const title = <p className="text-xs font-medium uppercase tracking-wider text-ink/40">Price history</p>
   if (history.status === 'loading') return <div>{title}<div className="mt-3 flex justify-center"><Spinner className="h-4 w-4 text-ink/40" /></div></div>
   if (history.status === 'error') return <div>{title}<p className="mt-2 text-xs text-ink/45">Couldn't load price history.</p></div>
   if (history.points.length < 2) {
@@ -175,20 +176,22 @@ function ToggleSwitch({ checked, onChange, label }) {
       {label}
       <button
         type="button"
+        role="switch"
+        aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200 ${checked ? 'bg-gold-500' : 'bg-ink/15'}`}
       >
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform duration-200 ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
+        <span className={`absolute left-0 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
       </button>
     </label>
   )
 }
 
 const SORT_OPTIONS = [
-  { value: 'lowestPrice', label: 'Lowest Price' },
-  { value: 'highestRated', label: 'Highest Rated' },
-  { value: 'fastestDelivery', label: 'Fastest Delivery' },
-  { value: 'bestValue', label: 'Best Value' },
+  { value: 'lowestPrice', label: 'Lowest price' },
+  { value: 'highestRated', label: 'Highest rated' },
+  { value: 'fastestDelivery', label: 'Fastest delivery' },
+  { value: 'bestValue', label: 'Best value' },
 ]
 
 const MAX_COMPARE = 4
@@ -208,7 +211,7 @@ function CostComparisonPage() {
   const [inStockOnly, setInStockOnly] = useState(false)
   const [deliveryOnly, setDeliveryOnly] = useState(false)
   const [sortBy, setSortBy] = useState('lowestPrice')
-  const [viewMode, setViewMode] = useState('grid') // 'grid' | 'table'
+  const [viewMode, setViewMode] = useState('table') // 'table' | 'grid'
   const [compareIds, setCompareIds] = useState(new Set())
   const [showCompareModal, setShowCompareModal] = useState(false)
   const [viewListing, setViewListing] = useState(null)
@@ -282,7 +285,22 @@ function CostComparisonPage() {
     return result
   }, [contextListings, brandFilters, supplierFilter, minRating, effectiveMaxPrice, inStockOnly, deliveryOnly, sortBy])
 
-  // "Similar Materials" — the cheapest listing from every OTHER category,
+  // Cheapest price for each material (same name and unit) among the listings
+  // currently shown, so the table can mark it. Marked only when at least one
+  // other supplier charges more for the same thing.
+  const lowestByName = useMemo(() => {
+    const out = {}
+    for (const l of filteredListings) {
+      const k = `${l.name}|${l.unit}`
+      if (!out[k]) out[k] = { price: l.price, max: l.price, count: 0 }
+      out[k].count += 1
+      if (l.price < out[k].price) out[k].price = l.price
+      if (l.price > out[k].max) out[k].max = l.price
+    }
+    return out
+  }, [filteredListings])
+
+  // "Similar materials" — the cheapest listing from every OTHER category,
   // so it's always real, existing data rather than a fabricated teaser row.
   const similarMaterials = useMemo(() => {
     const cheapestByCategory = new Map()
@@ -419,7 +437,7 @@ function CostComparisonPage() {
         <>
           <DashboardHeader
             onMenuClick={onMenuClick}
-            title="Material Cost Comparison"
+            title="Cost comparison"
             subtitle="Compare material prices and choose cost-effective options."
           />
 
@@ -448,7 +466,7 @@ function CostComparisonPage() {
               onChange={(e) => setCategoryFilter(e.target.value)}
               className="rounded-full border border-ink/15 bg-navy-900/60 px-3.5 py-2.5 text-xs font-medium text-ink outline-none focus:border-gold-500/50"
             >
-              <option value="all">All Categories</option>
+              <option value="all">All categories</option>
               {categories.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
@@ -458,7 +476,7 @@ function CostComparisonPage() {
               onChange={(e) => setLocationFilter(e.target.value)}
               className="rounded-full border border-ink/15 bg-navy-900/60 px-3.5 py-2.5 text-xs font-medium text-ink outline-none focus:border-gold-500/50"
             >
-              <option value="all">All Locations</option>
+              <option value="all">All locations</option>
               {locations.map((loc) => (
                 <option key={loc} value={loc}>{loc}</option>
               ))}
@@ -512,16 +530,16 @@ function CostComparisonPage() {
               <Spinner className="h-6 w-6 text-ink/40" />
             </div>
           ) : (
-            <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-[220px_minmax(0,1fr)_280px]">
+            <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-[240px_minmax(0,1fr)] min-[1760px]:grid-cols-[220px_minmax(0,1fr)_280px]">
               {/* Filters sidebar */}
-              <div className="rounded-2xl border border-ink/10 bg-navy-900/50 p-4 xl:order-1 xl:h-fit">
+              <div className="rounded-2xl border border-ink/10 bg-navy-900/50 p-4 xl:col-start-1 xl:row-start-1 xl:h-fit">
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-semibold text-ink">Filters</p>
-                  <button onClick={clearFilters} className="text-xs font-medium text-gold-300 hover:text-gold-200">Clear All</button>
+                  <button onClick={clearFilters} className="text-xs font-medium text-gold-300 hover:text-gold-200">Clear all</button>
                 </div>
 
                 <p className="mt-4 text-xs font-medium uppercase tracking-wider text-ink/40">Category</p>
-                <p className="mt-1 text-sm text-ink/80">{categoryFilter === 'all' ? 'All Categories' : categoryFilter} ({filteredListings.length})</p>
+                <p className="mt-1 text-sm text-ink/80">{categoryFilter === 'all' ? 'All categories' : categoryFilter} ({filteredListings.length})</p>
 
                 <p className="mt-4 text-xs font-medium uppercase tracking-wider text-ink/40">Brand</p>
                 <div className="mt-2 max-h-36 space-y-1.5 overflow-y-auto">
@@ -538,7 +556,7 @@ function CostComparisonPage() {
                   ))}
                 </div>
 
-                <p className="mt-4 text-xs font-medium uppercase tracking-wider text-ink/40">Price Range</p>
+                <p className="mt-4 text-xs font-medium uppercase tracking-wider text-ink/40">Price range</p>
                 <div className="mt-2">
                   <input
                     type="range"
@@ -578,80 +596,129 @@ function CostComparisonPage() {
                   onChange={(e) => setSupplierFilter(e.target.value)}
                   className="mt-2 w-full rounded-lg border border-ink/15 bg-navy-950/40 px-2.5 py-2 text-xs text-ink outline-none"
                 >
-                  <option value="all">All Suppliers</option>
+                  <option value="all">All suppliers</option>
                   {suppliers.map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
 
                 <div className="mt-4 space-y-2.5 border-t border-ink/10 pt-3">
-                  <ToggleSwitch checked={inStockOnly} onChange={setInStockOnly} label="In Stock Only" />
-                  <ToggleSwitch checked={deliveryOnly} onChange={setDeliveryOnly} label="Delivery Available" />
+                  <ToggleSwitch checked={inStockOnly} onChange={setInStockOnly} label="In stock only" />
+                  <ToggleSwitch checked={deliveryOnly} onChange={setDeliveryOnly} label="Delivers to site" />
                 </div>
 
                 <button
                   onClick={() => document.getElementById('comparison-results')?.scrollIntoView({ behavior: 'smooth' })}
                   className="mt-4 w-full rounded-lg bg-gold-500 py-2 text-sm font-semibold text-charcoal hover:bg-gold-400"
                 >
-                  Apply Filters
+                  Apply filters
                 </button>
               </div>
 
               {/* Product grid / table */}
-              <div id="comparison-results" className="xl:order-2">
+              <div id="comparison-results" className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1 min-[1760px]:row-span-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs text-ink/40">Showing {filteredListings.length} result{filteredListings.length === 1 ? '' : 's'}{query ? ` for "${query}"` : ''}</p>
-                  <div className="flex items-center gap-1 rounded-full border border-ink/10 p-1">
-                    <button
-                      onClick={() => setViewMode('grid')}
-                      className={`rounded-full px-3 py-1 text-xs font-medium ${viewMode === 'grid' ? 'bg-gold-500 text-charcoal' : 'text-ink/50 hover:text-ink'}`}
-                    >
-                      Grid
-                    </button>
-                    <button
-                      onClick={() => setViewMode('table')}
-                      className={`rounded-full px-3 py-1 text-xs font-medium ${viewMode === 'table' ? 'bg-gold-500 text-charcoal' : 'text-ink/50 hover:text-ink'}`}
-                    >
-                      Table
-                    </button>
+                  <p className="tnum text-[12.5px] text-ink/50">Showing {filteredListings.length} result{filteredListings.length === 1 ? '' : 's'}{query ? ` for "${query}"` : ''}</p>
+                  <div role="radiogroup" aria-label="View" className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--app-line-strong)] bg-navy-950/40 p-0.5">
+                    {[['table', 'Table'], ['grid', 'Cards']].map(([v, l]) => (
+                      <button
+                        key={v}
+                        role="radio"
+                        aria-checked={viewMode === v}
+                        onClick={() => setViewMode(v)}
+                        className={`h-7 rounded-md px-3 text-[12.5px] font-medium transition-colors ${viewMode === v ? 'bg-navy-900 text-ink shadow-[var(--app-shadow)]' : 'text-ink/55 hover:text-ink'}`}
+                      >
+                        {l}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
                 {filteredListings.length === 0 ? (
                   <p className="mt-10 text-center text-sm text-ink/40">No materials match your filters.</p>
                 ) : viewMode === 'table' ? (
-                  <div className="mt-3 overflow-x-auto rounded-2xl border border-ink/10">
-                    <table className="w-full text-left text-sm">
-                      <thead className="bg-navy-900/60 text-xs uppercase tracking-wider text-ink/40">
-                        <tr>
-                          <th className="px-4 py-3">Material</th>
-                          <th className="px-4 py-3">Brand</th>
-                          <th className="px-4 py-3">Supplier</th>
-                          <th className="px-4 py-3">Price</th>
-                          <th className="px-4 py-3">Rating</th>
-                          <th className="px-4 py-3">Stock</th>
-                          <th className="px-4 py-3">Delivery</th>
-                          <th className="px-4 py-3"></th>
+                  <div className="app-card mt-3 overflow-x-auto">
+                    <table className="w-full min-w-[740px] text-left text-[13px]">
+                      <thead className="text-[12px] text-ink/50">
+                        <tr className="border-b border-[var(--app-line)]">
+                          <th className="w-10 py-2.5 pl-4"><span className="sr-only">Compare</span></th>
+                          <th className="px-3 py-2.5 font-medium">Material</th>
+                          <th className="px-3 py-2.5 font-medium">Supplier</th>
+                          <th className="px-3 py-2.5 text-right font-medium">Price</th>
+                          <th className="px-3 py-2.5 font-medium">Availability</th>
+                          <th className="px-4 py-2.5"><span className="sr-only">Actions</span></th>
                         </tr>
                       </thead>
-                      <tbody>
-                        {filteredListings.slice(0, 60).map((listing) => (
-                          <tr key={listing.id} className="border-t border-ink/10">
-                            <td className="flex items-center gap-2.5 px-4 py-2.5">
-                              <ProductImage product={listing} className="h-9 w-9 rounded-md object-cover" />
-                              {listing.name}
-                            </td>
-                            <td className="px-4 py-2.5 text-ink/60">{listing.brand}</td>
-                            <td className="px-4 py-2.5 text-ink/60">{listing.shopName}</td>
-                            <td className="px-4 py-2.5 font-semibold text-gold-300">{formatPrice(listing.price)}<span className="text-ink/40"> /{listing.unit}</span></td>
-                            <td className="px-4 py-2.5 text-ink/60">{listing.shopRating != null ? listing.shopRating.toFixed(1) : '—'}</td>
-                            <td className="px-4 py-2.5 text-ink/60 capitalize">{listing.stockStatus.replace(/_/g, ' ')}</td>
-                            <td className="px-4 py-2.5 text-ink/60">{listing.shopDeliveryAvailable ? deliveryDaysFor(listing.shopDeliveryEtaHours) : 'Pickup only'}</td>
-                            <td className="px-4 py-2.5">
-                              <button onClick={() => handleBuyNow(listing)} disabled={listing.stockStatus === 'out_of_stock'} className="rounded-lg bg-gold-500 px-3 py-1.5 text-xs font-semibold text-charcoal hover:bg-gold-400 disabled:opacity-40">Buy Now</button>
-                            </td>
-                          </tr>
-                        ))}
+                      <tbody className="divide-y divide-[var(--app-line)]">
+                        {filteredListings.slice(0, 60).map((listing) => {
+                          const quantity = cart[listing.id] || 0
+                          const outOfStock = listing.stockStatus === 'out_of_stock'
+                          const isComparing = compareIds.has(listing.id)
+                          const cheapest = lowestByName[`${listing.name}|${listing.unit}`]
+                          const isLowest = cheapest && cheapest.count > 1 && cheapest.price < cheapest.max && listing.price === cheapest.price
+                          return (
+                            <tr key={listing.id} className={`align-middle transition-colors hover:bg-ink/[0.025] ${isComparing ? 'bg-gold-500/[0.06]' : ''}`}>
+                              <td className="py-2.5 pl-4">
+                                <input
+                                  type="checkbox"
+                                  checked={isComparing}
+                                  onChange={() => toggleCompare(listing.id)}
+                                  disabled={!isComparing && compareIds.size >= MAX_COMPARE}
+                                  aria-label={`Compare ${listing.name} from ${listing.shopName}`}
+                                  className="h-4 w-4 rounded accent-gold-500"
+                                />
+                              </td>
+                              <td className="px-3 py-2.5">
+                                <button onClick={() => setViewListing(listing)} className="flex items-center gap-3 text-left">
+                                  <ProductImage product={listing} className="h-10 w-10 shrink-0 rounded-md border border-[var(--app-line)] object-cover" />
+                                  <span className="min-w-0">
+                                    <span className="block font-medium text-ink hover:underline">{listing.name}</span>
+                                    <span className="block text-[12px] text-ink/50">{listing.brand}</span>
+                                  </span>
+                                </button>
+                              </td>
+                              <td className="px-3 py-2.5">
+                                <span className="flex items-center gap-1.5 text-ink/80">
+                                  {listing.isVerified && <CheckCircleIcon className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label="Verified supplier" />}
+                                  {listing.shopName}
+                                </span>
+                                <span className="text-[12px] text-ink/45">
+                                  {listing.shopDistanceKm != null
+                                    ? `${listing.shopDistanceKm} km away`
+                                    : listing.shopLocation && !listing.shopName?.includes(listing.shopLocation)
+                                      ? listing.shopLocation
+                                      : ''}
+                                </span>
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                                <span className="tnum font-semibold text-ink">{formatPrice(listing.price)}</span>
+                                <span className="text-ink/45"> / {listing.unit}</span>
+                                <span className="mt-0.5 flex justify-end gap-1.5">
+                                  {isLowest && <Badge tone="moss">Lowest</Badge>}
+                                  {listing.isSample && <span className="text-[11.5px] text-ink/45">Sample, not live</span>}
+                                </span>
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-2.5">
+                                <span className="block text-ink/75">{STOCK_BADGE[listing.stockStatus].text}</span>
+                                <span className="block text-[12px] text-ink/45">{listing.shopDeliveryAvailable ? (deliveryDaysFor(listing.shopDeliveryEtaHours) ? `Delivery in ${deliveryDaysFor(listing.shopDeliveryEtaHours)}` : 'Delivers to site') : 'Pickup only'}</span>
+                              </td>
+                              <td className="whitespace-nowrap px-4 py-2.5">
+                                <div className="flex items-center justify-end gap-2">
+                                  {quantity === 0 ? (
+                                    <Button size="sm" variant="secondary" onClick={() => increment(listing.id)} disabled={outOfStock}>Add to cart</Button>
+                                  ) : (
+                                    <div className="flex h-8 items-center rounded-lg border border-[var(--app-line-strong)]">
+                                      <button onClick={() => decrement(listing.id)} aria-label="One less" className="h-full w-7 text-ink/70 hover:text-ink">−</button>
+                                      <span className="tnum w-6 text-center text-[13px] font-medium text-ink">{quantity}</span>
+                                      <button onClick={() => increment(listing.id)} disabled={outOfStock} aria-label="One more" className="h-full w-7 text-ink/70 hover:text-ink disabled:opacity-40">+</button>
+                                    </div>
+                                  )}
+                                  <Button size="sm" variant="primary" onClick={() => handleBuyNow(listing)} disabled={outOfStock || placingShopId === listing.shopId}>Buy now</Button>
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -683,7 +750,7 @@ function CostComparisonPage() {
                             </label>
                             <div className="flex items-center gap-1.5">
                               {sortBy === 'lowestPrice' && i === 0 && (
-                                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">Lowest Price</span>
+                                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">Lowest price</span>
                               )}
                               <button onClick={() => toggleWishlist(listing.id)} aria-label="Save to wishlist" className={isWishlisted ? 'text-red-400' : 'text-ink/30 hover:text-ink/60'}>
                                 <svg viewBox="0 0 24 24" fill={isWishlisted ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" className="h-4 w-4">
@@ -693,12 +760,11 @@ function CostComparisonPage() {
                             </div>
                           </div>
 
-                          <ProductImage product={listing} className="h-28 w-full rounded-xl object-cover" />
-
-                          <div>
-                            <p className="text-xs font-medium uppercase tracking-wide text-gold-300/80">{listing.brand}</p>
-                            <p className="mt-0.5 text-sm text-ink/90">{listing.name}</p>
-                          </div>
+                          <button onClick={() => setViewListing(listing)} className="group -mx-0.5 text-left">
+                            <ProductImage product={listing} className="h-28 w-full rounded-lg border border-[var(--app-line)] object-cover" />
+                            <p className="mt-2.5 text-[12px] font-medium text-ink/50">{listing.brand}</p>
+                            <p className="text-[14px] font-medium text-ink group-hover:underline">{listing.name}</p>
+                          </button>
 
                           <div className="flex min-w-0 items-center gap-1.5 text-xs text-ink/60">
                             {listing.isVerified && <CheckCircleIcon className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label="Verified supplier" />}
@@ -718,10 +784,10 @@ function CostComparisonPage() {
                             )}
                           </div>
 
-                          <p className="font-display text-lg font-semibold text-gold-300">
-                            {formatPrice(listing.price)} <span className="text-xs font-normal text-ink/40">/ {listing.unit}</span>
+                          <p className="tnum text-[17px] font-semibold tracking-tight text-ink">
+                            {formatPrice(listing.price)} <span className="text-[12.5px] font-normal text-ink/45">/ {listing.unit}</span>
                           </p>
-                          {listing.isSample && <p className="-mt-2 text-[10px] text-amber-200/80">Sample price - not live</p>}
+                          {listing.isSample && <p className="-mt-2 text-[11.5px] text-ink/45">Sample price, not live</p>}
 
                           <span className={`inline-block w-fit rounded-full px-2 py-0.5 text-[10px] font-medium ${STOCK_BADGE[listing.stockStatus].cls}`}>
                             {STOCK_BADGE[listing.stockStatus].text}
@@ -735,36 +801,18 @@ function CostComparisonPage() {
                             {listing.shopDeliveryAvailable && <p className="pl-5">Delivery charge: confirm with supplier</p>}
                           </div>
 
-                          <div className="mt-1 flex items-center gap-2">
-                            <button
-                              onClick={() => setViewListing(listing)}
-                              className="rounded-lg border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink/70 hover:border-ink/30 hover:text-ink"
-                            >
-                              View
-                            </button>
+                          <div className="mt-auto flex items-center gap-2 border-t border-[var(--app-line)] pt-3">
                             {quantity === 0 ? (
-                              <button
-                                onClick={() => increment(listing.id)}
-                                disabled={outOfStock}
-                                className="flex-1 rounded-lg border border-gold-500/40 px-3 py-1.5 text-xs font-semibold text-gold-300 hover:bg-gold-500/10 disabled:cursor-not-allowed disabled:opacity-40"
-                              >
-                                Add to Cart
-                              </button>
+                              <Button size="sm" variant="secondary" className="flex-1" onClick={() => increment(listing.id)} disabled={outOfStock}>Add to cart</Button>
                             ) : (
-                              <div className="flex flex-1 items-center justify-center gap-2">
-                                <button onClick={() => decrement(listing.id)} className="flex h-7 w-7 items-center justify-center rounded-full bg-gold-500 text-charcoal hover:bg-gold-400">−</button>
-                                <span className="w-4 text-center text-sm text-ink">{quantity}</span>
-                                <button onClick={() => increment(listing.id)} disabled={outOfStock} className="flex h-7 w-7 items-center justify-center rounded-full bg-gold-500 text-charcoal hover:bg-gold-400 disabled:opacity-40">+</button>
+                              <div className="flex h-8 flex-1 items-center justify-between rounded-lg border border-[var(--app-line-strong)]">
+                                <button onClick={() => decrement(listing.id)} aria-label="One less" className="h-full w-8 text-ink/70 hover:text-ink">−</button>
+                                <span className="tnum text-[13px] font-medium text-ink">{quantity} in cart</span>
+                                <button onClick={() => increment(listing.id)} disabled={outOfStock} aria-label="One more" className="h-full w-8 text-ink/70 hover:text-ink disabled:opacity-40">+</button>
                               </div>
                             )}
+                            <Button size="sm" variant="primary" className="flex-1" onClick={() => handleBuyNow(listing)} disabled={outOfStock || placingShopId === listing.shopId}>Buy now</Button>
                           </div>
-                          <button
-                            onClick={() => handleBuyNow(listing)}
-                            disabled={outOfStock || placingShopId === listing.shopId}
-                            className="rounded-lg bg-gold-500 px-3 py-1.5 text-xs font-semibold text-charcoal hover:bg-gold-400 disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            Buy Now
-                          </button>
                         </motion.div>
                       )
                     })}
@@ -791,10 +839,10 @@ function CostComparisonPage() {
                   </div>
                 </div>
 
-                {/* Similar Materials */}
+                {/* Similar materials */}
                 {similarMaterials.length > 0 && (
                   <div className="mt-5">
-                    <p className="text-sm font-semibold text-ink">Similar Materials</p>
+                    <p className="text-sm font-semibold text-ink">Similar materials</p>
                     <div className="mt-2.5 flex gap-3 overflow-x-auto pb-1">
                       {similarMaterials.map((l) => (
                         <button
@@ -813,8 +861,8 @@ function CostComparisonPage() {
               </div>
 
               {/* Cost calculator */}
-              <div className="rounded-2xl border border-ink/10 bg-navy-900/50 p-4 xl:order-3 xl:h-fit xl:sticky xl:top-6">
-                <p className="text-sm font-semibold text-ink">Cost Calculator</p>
+              <div className="rounded-2xl border border-ink/10 bg-navy-900/50 p-4 xl:sticky xl:top-20 xl:col-start-1 xl:row-start-2 xl:h-fit min-[1760px]:col-start-3 min-[1760px]:row-start-1">
+                <p className="text-sm font-semibold text-ink">Cost calculator</p>
                 <div className="mt-3">
                   <label className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-ink/40">Material</label>
                   <select
@@ -839,11 +887,11 @@ function CostComparisonPage() {
                 </div>
                 {calcListing && (
                   <div className="mt-4 space-y-1.5 border-t border-ink/10 pt-3 text-xs text-ink/60">
-                    <div className="flex justify-between"><span>Unit Price</span><span>{formatPrice(calcListing.price)}</span></div>
+                    <div className="flex justify-between"><span>Unit price</span><span>{formatPrice(calcListing.price)}</span></div>
                     <div className="flex justify-between"><span>Subtotal</span><span>{formatPrice(calcSubtotal)}</span></div>
                     <div className="flex justify-between"><span>Delivery</span><span>{calcListing.shopDeliveryAvailable ? 'Confirm with supplier' : 'Pickup'}</span></div>
                     <div className="mt-2 flex justify-between border-t border-ink/10 pt-2 text-sm font-semibold text-ink">
-                      <span>Material Total</span>
+                      <span>Material total</span>
                       <span className="text-gold-300">{formatPrice(calcTotal)}</span>
                     </div>
                     {calcListing.isSample && <p className="text-[10px] text-amber-200/80">Based on a sample price - not a live quote.</p>}
@@ -854,7 +902,7 @@ function CostComparisonPage() {
                   disabled={!calcListing}
                   className="mt-4 w-full rounded-lg bg-gold-500 py-2.5 text-sm font-semibold text-charcoal hover:bg-gold-400 disabled:opacity-50"
                 >
-                  Add to Cart
+                  Add to cart
                 </button>
 
                 {calcListing && (
@@ -877,7 +925,7 @@ function CostComparisonPage() {
                   className="fixed inset-4 z-50 mx-auto flex max-w-4xl flex-col overflow-hidden rounded-2xl border border-ink/10 bg-navy-900 shadow-2xl sm:inset-x-8 sm:inset-y-10"
                 >
                   <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
-                    <p className="font-display text-sm font-semibold text-ink">Compare Materials</p>
+                    <p className="font-display text-sm font-semibold text-ink">Compare materials</p>
                     <button onClick={() => setShowCompareModal(false)} className="text-ink/40 hover:text-ink">✕</button>
                   </div>
                   <div className="flex-1 overflow-auto p-5">
@@ -936,8 +984,8 @@ function CostComparisonPage() {
                     {viewListing.isSample && <p className="rounded-lg border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-xs text-amber-200/90">Sample listing for demonstration - not a real shop, and the price is not live.</p>}
                   </div>
                   <div className="mt-4 flex gap-2">
-                    <button onClick={() => { increment(viewListing.id); setViewListing(null) }} className="flex-1 rounded-lg border border-gold-500/40 px-3 py-2 text-sm font-semibold text-gold-300 hover:bg-gold-500/10">Add to Cart</button>
-                    <button onClick={() => { handleBuyNow(viewListing); setViewListing(null) }} className="flex-1 rounded-lg bg-gold-500 px-3 py-2 text-sm font-semibold text-charcoal hover:bg-gold-400">Buy Now</button>
+                    <button onClick={() => { increment(viewListing.id); setViewListing(null) }} className="flex-1 rounded-lg border border-gold-500/40 px-3 py-2 text-sm font-semibold text-gold-300 hover:bg-gold-500/10">Add to cart</button>
+                    <button onClick={() => { handleBuyNow(viewListing); setViewListing(null) }} className="flex-1 rounded-lg bg-gold-500 px-3 py-2 text-sm font-semibold text-charcoal hover:bg-gold-400">Buy now</button>
                   </div>
                 </motion.div>
               </>

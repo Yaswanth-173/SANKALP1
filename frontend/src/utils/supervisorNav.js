@@ -1,10 +1,10 @@
-import { DashboardIcon, MaterialIcon, SettingsIcon } from '../components/dashboard/icons.jsx'
+import { BudgetIcon, DashboardIcon, MaterialIcon, ProgressIcon, ProjectsIcon, SettingsIcon } from '../components/dashboard/icons.jsx'
 import { CartIcon } from '../components/contractors/contractorIcons.jsx'
 
 export const supervisorNavItems = [
-  { to: '/supervisor', label: 'Projects', icon: DashboardIcon, end: true },
-  { to: '/dashboard/progress', label: 'Progress Updates', icon: DashboardIcon },
-  { to: '/dashboard/budget', label: 'Budget & Expenses', icon: DashboardIcon },
+  { to: '/supervisor', label: 'Projects', icon: ProjectsIcon, end: true },
+  { to: '/dashboard/progress', label: 'Progress updates', icon: ProgressIcon },
+  { to: '/dashboard/budget', label: 'Budget & expenses', icon: BudgetIcon },
   { to: '/dashboard/settings', label: 'Settings', icon: SettingsIcon },
 ]
 
@@ -12,8 +12,8 @@ export const supervisorNavItems = [
 // grants that role budget/expense routes (a contractor's job is the work,
 // not the customer's finances), so there's nothing behind it for them.
 export const contractorNavItems = [
-  { to: '/contractor', label: 'Projects', icon: DashboardIcon, end: true },
-  { to: '/dashboard/progress', label: 'Progress Updates', icon: DashboardIcon },
+  { to: '/contractor', label: 'Projects', icon: ProjectsIcon, end: true },
+  { to: '/dashboard/progress', label: 'Progress updates', icon: ProgressIcon },
   { to: '/dashboard/settings', label: 'Settings', icon: SettingsIcon },
 ]
 

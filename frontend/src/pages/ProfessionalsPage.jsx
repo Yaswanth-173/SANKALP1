@@ -6,15 +6,17 @@ import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import Spinner from '../components/Spinner.jsx'
 import { apiFetch } from '../utils/api.js'
 import { normalizePartnerId, PARTNER_ID_RE } from '../utils/partners.js'
+import { Avatar, buttonClass, cx } from '../components/app/ui.jsx'
+import { CheckCircleIcon } from '../components/contractors/contractorIcons.jsx'
 
 const TABS = [
   { key: 'supervisor', label: 'Supervisors' },
   { key: 'contractor', label: 'Contractors' },
   { key: 'supplier', label: 'Material suppliers' },
 ]
-const card = 'rounded-2xl border border-ink/10 bg-navy-900/50 p-5'
+const card = 'app-card p-5'
 const inputClass =
-  'w-full rounded-lg border border-ink/15 bg-navy-900/60 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink/30 focus:border-gold-500/60'
+  'h-9 w-full rounded-lg border border-[var(--app-line-strong)] bg-navy-900 px-3 text-[13.5px] text-ink outline-none placeholder:text-ink/40 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20'
 
 /** Pick one of the homeowner's projects and add the partner to it. */
 function AddToProject({ partner, projects, onClose }) {
@@ -38,7 +40,7 @@ function AddToProject({ partner, projects, onClose }) {
 
   return (
     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-      <div className="mt-3 rounded-xl border border-gold-500/25 bg-gold-500/5 p-3">
+      <div className="mt-4 rounded-lg border border-[var(--app-line-strong)] bg-navy-950/50 p-3">
         {projects.length === 0 ? (
           <p className="text-xs text-ink/60">
             You don't have a project yet. <Link to="/dashboard/projects" className="font-semibold text-gold-400">Create one first</Link>.
@@ -54,11 +56,11 @@ function AddToProject({ partner, projects, onClose }) {
             {msg.ok && <p className="mt-2 text-xs text-emerald-300">{msg.ok}</p>}
             {msg.err && <p className="mt-2 text-xs text-red-300">{msg.err}</p>}
             <div className="mt-2 flex gap-2">
-              <button type="button" onClick={add} disabled={busy || Boolean(msg.ok)} className="flex items-center gap-1.5 rounded-lg bg-gold-500 px-3 py-1.5 text-xs font-semibold text-charcoal hover:bg-gold-400 disabled:opacity-50">
+              <button type="button" onClick={add} disabled={busy || Boolean(msg.ok)} className={buttonClass('primary', 'sm')}>
                 {busy && <Spinner className="h-3 w-3" />}
                 {msg.ok ? 'Added' : 'Add to project'}
               </button>
-              <button type="button" onClick={onClose} className="rounded-lg px-3 py-1.5 text-xs text-ink/60 hover:text-ink">Close</button>
+              <button type="button" onClick={onClose} className={buttonClass('ghost', 'sm')}>Close</button>
             </div>
           </>
         )}
@@ -77,28 +79,53 @@ function PartnerCard({ partner, projects, open, onToggle }) {
         partner.qualification,
         partner.city,
       ]
+  const details = supplier
+    ? [['City', partner.city], ['Delivery', partner.deliveryAvailable ? 'Delivers to site' : 'Pick-up only']]
+    : [
+        ['Trade', partner.trade],
+        ['Experience', partner.experienceYears != null ? `${partner.experienceYears} yr${partner.experienceYears === 1 ? '' : 's'}` : null],
+        ['Qualification', partner.qualification],
+        ['City', partner.city],
+      ].filter(([, v]) => v)
+  const roleWord = { supervisor: 'Supervisor', contractor: 'Contractor', supplier: 'Supplier' }[partner.type] || 'Professional'
   return (
-    <div className={card}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-display text-base font-semibold text-ink">{supplier ? partner.businessName : partner.fullName}</p>
-          {(supplier || partner.companyName) && (
-            <p className="truncate text-xs text-ink/50">{supplier ? `Owner: ${partner.fullName}` : partner.companyName}</p>
-          )}
+    <div className={cx(card, 'flex flex-col')}>
+      <div className="flex items-start gap-3">
+        <Avatar name={supplier ? partner.businessName : partner.fullName} size={42} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold text-ink">{supplier ? partner.businessName : partner.fullName}</p>
+          <p className="truncate text-[12.5px] text-ink/55">
+            {supplier ? `Owner: ${partner.fullName}` : partner.companyName || roleWord}
+          </p>
         </div>
-        <span className="shrink-0 rounded-md bg-gold-500/10 px-2 py-1 font-mono text-[11px] font-semibold text-gold-400">{partner.partnerId}</span>
+        <span className="shrink-0 rounded-md border border-[var(--app-line-strong)] bg-navy-950/60 px-2 py-1 text-right leading-none">
+          <span className="block text-[9.5px] font-medium uppercase tracking-wider text-ink/45">{roleWord} ID</span>
+          <span className="mt-0.5 block font-mono text-[12.5px] font-semibold text-ink">{partner.partnerId}</span>
+        </span>
       </div>
-      <p className="mt-2 text-xs text-ink/55">{facts.filter(Boolean).join(' · ') || '—'}</p>
-      {partner.about && <p className="mt-2 line-clamp-3 text-sm text-ink/70">{partner.about}</p>}
-      <p className="mt-2 text-[11px] text-emerald-300/80">Approved by the Sankalp admin</p>
-      <div className="mt-3">
+      {details.length > 0 && (
+        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-[var(--app-line)] pt-3.5">
+          {details.map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt className="text-[11.5px] text-ink/45">{k}</dt>
+              <dd className="truncate text-[13px] font-medium text-ink/85">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {partner.about && <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-ink/65">{partner.about}</p>}
+      <div className="mt-4 flex flex-1 items-end justify-between gap-3">
+        <span className="flex items-center gap-1.5 text-[12px] font-medium text-emerald-400">
+          <CheckCircleIcon className="h-3.5 w-3.5" />
+          Approved by Sankalp admin
+        </span>
         {supplier ? (
-          <Link to={`/dashboard/materials/suppliers/${partner.supplierId}`} className="inline-flex rounded-lg border border-gold-500/40 px-3 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500/10">
-            View materials & prices
+          <Link to={`/dashboard/materials/suppliers/${partner.supplierId}`} className={buttonClass('secondary', 'sm')}>
+            Materials & prices
           </Link>
         ) : (
-          <button type="button" onClick={onToggle} className="rounded-lg border border-gold-500/40 px-3 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500/10">
-            {open ? 'Hide' : 'Add to a project'}
+          <button type="button" onClick={onToggle} aria-expanded={open} className={buttonClass(open ? 'ghost' : 'secondary', 'sm')}>
+            {open ? 'Cancel' : 'Add to a project'}
           </button>
         )}
       </div>
@@ -159,13 +186,12 @@ function ProfessionalsPage() {
       {({ onMenuClick }) => (
         <>
           <DashboardHeader
-            onMenuClick={onMenuClick}
             title="Professionals"
-            subtitle="Supervisors, contractors and material suppliers approved by the Sankalp admin."
+            subtitle="Supervisors, contractors and material suppliers who applied to Sankalp and were approved by the admin."
           />
 
-          <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_auto]">
-            <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-3 border-b border-[var(--app-line)] lg:flex-row lg:items-end lg:justify-between">
+            <div role="tablist" aria-label="Professional type" className="-mb-px flex gap-1 overflow-x-auto">
               {TABS.map((t) => (
                 <button
                   key={t.key}
@@ -174,7 +200,9 @@ function ProfessionalsPage() {
                     setParams({ type: t.key }, { replace: true })
                     setOpenId(null)
                   }}
-                  className={`rounded-full border px-4 py-2 text-sm font-medium ${type === t.key ? 'border-gold-500/50 bg-gold-500/15 text-gold-300' : 'border-ink/15 text-ink/60 hover:text-ink'}`}
+                  role="tab"
+                  aria-selected={type === t.key}
+                  className={`shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-[13.5px] font-medium transition-colors ${type === t.key ? 'border-gold-500 text-ink' : 'border-transparent text-ink/55 hover:text-ink'}`}
                 >
                   {t.label}
                 </button>
@@ -185,29 +213,32 @@ function ProfessionalsPage() {
                 e.preventDefault()
                 setQuery(q.trim())
               }}
-              className="flex gap-2"
+              className="flex gap-2 pb-3"
             >
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, city, work…" className={`${inputClass} lg:w-64`} aria-label="Search professionals" />
-              <button type="submit" className="rounded-lg border border-ink/20 px-3 text-sm text-ink/80 hover:bg-ink/5">Search</button>
+              <button type="submit" className={buttonClass('secondary')}>Search</button>
             </form>
           </div>
 
-          <form onSubmit={findById} className={`${card} mt-4 flex flex-col gap-2 p-4 sm:flex-row sm:items-end`}>
-            <label className="flex-1 text-xs text-ink/60">
-              Already have someone's Sankalp ID?
+          <form onSubmit={findById} className="app-hatch mt-4 rounded-xl border border-dashed border-[var(--app-line-strong)] p-4">
+            <label htmlFor="partner-id-lookup" className="block text-[13px] font-medium text-ink/80">
+              Have someone's Sankalp ID? Look them up directly
+            </label>
+            <div className="mt-2 flex max-w-md gap-2">
               <input
+                id="partner-id-lookup"
                 value={lookup.value}
                 onChange={(e) => setLookup((l) => ({ ...l, value: e.target.value, err: '' }))}
                 placeholder="SV-0001 or CT-0001"
                 autoCapitalize="characters"
                 spellCheck={false}
-                className={`${inputClass} mt-1 font-mono`}
+                className={`${inputClass} font-mono uppercase placeholder:font-sans placeholder:normal-case`}
               />
-            </label>
-            <button type="submit" disabled={lookup.busy} className="flex items-center justify-center gap-1.5 rounded-lg bg-gold-500 px-4 py-2 text-sm font-semibold text-charcoal hover:bg-gold-400 disabled:opacity-60">
-              {lookup.busy && <Spinner className="h-3.5 w-3.5" />}
-              Find
-            </button>
+              <button type="submit" disabled={lookup.busy} className={buttonClass('primary')}>
+                {lookup.busy && <Spinner className="h-3.5 w-3.5" />}
+                Find
+              </button>
+            </div>
           </form>
           {lookup.err && <p className="mt-2 text-sm text-red-300">{lookup.err}</p>}
           {lookup.partner && (
@@ -225,7 +256,7 @@ function ProfessionalsPage() {
           {data === null ? (
             <div className="mt-16 flex justify-center"><Spinner className="h-6 w-6 text-ink/40" /></div>
           ) : data.length === 0 ? (
-            <div className="mt-12 text-center text-sm text-ink/45">
+            <div className="app-card mt-5 px-6 py-12 text-center text-sm text-ink/55">
               <p>{query ? 'Nobody matches that search.' : `No approved ${TABS.find((t) => t.key === type).label.toLowerCase()} yet.`}</p>
               <p className="mt-1 text-xs">Professionals appear here once they apply and the admin approves them.</p>
             </div>
