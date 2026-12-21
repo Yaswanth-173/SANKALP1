@@ -736,7 +736,7 @@ function BudgetExpensesPage() {
                     ) : filteredExpenses.length === 0 ? (
                       <p className="px-5 py-12 text-center text-[13px] text-ink/50">No expenses match these filters.</p>
                     ) : (
-                      <div className="overflow-x-auto">
+                      <div className="relative overflow-x-auto">
                         <table className="w-full min-w-[760px] text-left text-[13px]">
                           <thead className="text-[12px] text-ink/50">
                             <tr className="border-b border-[var(--app-line)]">
@@ -961,7 +961,7 @@ function BudgetExpensesPage() {
             >
               <div className="flex items-center justify-between border-b border-[var(--app-line)] px-5 py-3.5">
                 <p id="expense-dialog-title" className="text-[15px] font-semibold text-ink">{editingExpenseId ? 'Edit expense' : 'Add expense'}</p>
-                <button type="button" onClick={() => setShowExpenseModal(false)} aria-label="Close" className={buttonClass('ghost', 'sm', 'w-8 px-0')}>
+                <button type="button" onClick={() => setShowExpenseModal(false)} aria-label="Close" className={buttonClass('ghost', 'sm', 'w-8 px-0!')}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" /></svg>
                 </button>
               </div>

@@ -222,6 +222,21 @@ const orderSchema = new mongoose.Schema(
       },
     ],
     totalAmount: { type: Number, required: true, min: 0 },
+    // Where and whom the supplier delivers to. Every new order has it;
+    // orders placed before it existed don't, so it isn't required here.
+    delivery: {
+      type: new mongoose.Schema(
+        {
+          project: { type: ObjectId, ref: 'Project', default: null },
+          projectName: { type: String, trim: true, maxlength: 160 },
+          address: { type: String, required: true, trim: true, maxlength: 300 },
+          phone: { type: String, required: true, trim: true, maxlength: 20 },
+          note: { type: String, trim: true, maxlength: 300 },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     status: { type: String, enum: ['placed', 'confirmed', 'delivered', 'cancelled'], default: 'placed' },
     // No payment provider is integrated; orders are requests, never charged.
     paymentStatus: { type: String, enum: ['pending', 'paid'], default: 'pending' },
@@ -242,6 +257,15 @@ orderSchema.methods.toPublic = function toPublic() {
     paymentStatus: this.paymentStatus,
     createdAt: this.createdAt,
     items: this.items.map((i) => ({ productName: i.productName, unit: i.unit, unitPrice: i.unitPrice, quantity: i.quantity })),
+    delivery: this.delivery?.address
+      ? {
+          projectId: this.delivery.project?.toString() ?? null,
+          projectName: this.delivery.projectName ?? null,
+          address: this.delivery.address,
+          phone: this.delivery.phone,
+          note: this.delivery.note ?? null,
+        }
+      : null,
   };
 };
 export const Order = mongoose.model('Order', orderSchema);

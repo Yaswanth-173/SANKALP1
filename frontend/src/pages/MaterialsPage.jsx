@@ -5,6 +5,8 @@ import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import Spinner from '../components/Spinner.jsx'
 import CartDrawer from '../components/materials/CartDrawer.jsx'
+import CheckoutDialog from '../components/materials/CheckoutDialog.jsx'
+import { OrderStatus, OrderDelivery } from '../components/materials/OrderBits.jsx'
 import MapView from '../components/materials/MapView.jsx'
 import { ShopIcon, CartIcon, SearchIcon, CheckCircleIcon, LocationIcon, StarIcon, TruckIcon } from '../components/materials/materialIcons.jsx'
 import { apiFetch } from '../utils/api.js'
@@ -75,7 +77,8 @@ function MaterialsPage() {
   // --- Cart / compare / orders ---
   const [cart, setCart] = useState({})
   const [cartOpen, setCartOpen] = useState(false)
-  const [placingSupplierId, setPlacingSupplierId] = useState(null)
+  // The order being confirmed (shop, items, delivery address), or null.
+  const [checkout, setCheckout] = useState(null)
   const [toast, setToast] = useState(null)
   const [compareIds, setCompareIds] = useState(new Set())
   const [compareOpen, setCompareOpen] = useState(false)
@@ -216,47 +219,36 @@ function MaterialsPage() {
     })
   }
 
-  const handleBuyNow = async (item) => {
-    setPlacingSupplierId(item.supplier.id)
-    try {
-      const data = await apiFetch('/api/materials/orders', {
-        method: 'POST',
-        body: JSON.stringify({ supplierId: item.supplier.id, items: [{ supplierMaterialId: item.supplierMaterialId, quantity: 1 }] }),
-      })
-      setOrders((prev) => [data.order, ...prev])
-      setToast(`Order placed for ${item.productName || item.material.name} — check Calendar for delivery`)
-      setTimeout(() => setToast(null), 3200)
-    } catch (err) {
-      setToast(err.message)
-      setTimeout(() => setToast(null), 3200)
-    } finally {
-      setPlacingSupplierId(null)
-    }
+  // Both buttons open the confirm step, which asks where to deliver.
+  const handleBuyNow = (item) => {
+    setCheckout({
+      shopId: item.supplier.id,
+      shopName: item.supplier.businessName,
+      items: [{ id: item.supplierMaterialId, name: item.productName || item.material.name, unit: item.price.unit, price: item.price.price, quantity: 1 }],
+      editableQuantity: true,
+    })
   }
 
-  const handlePlaceOrder = async (supplierId) => {
+  const handlePlaceOrder = (supplierId) => {
     const group = cartGroups.find((g) => g.shopId === supplierId)
     if (!group) return
-    setPlacingSupplierId(supplierId)
-    try {
-      const data = await apiFetch('/api/materials/orders', {
-        method: 'POST',
-        body: JSON.stringify({ supplierId, items: group.items.map((i) => ({ supplierMaterialId: i.id, quantity: i.quantity })) }),
-      })
-      setOrders((prev) => [data.order, ...prev])
+    setCartOpen(false)
+    setCheckout({ shopId: group.shopId, shopName: group.shopName, items: group.items, editableQuantity: false })
+  }
+
+  const handleOrderPlaced = (data, items) => {
+    const placed = checkout
+    setCheckout(null)
+    setOrders((prev) => [data.order, ...prev])
+    if (!placed.editableQuantity) {
       setCart((prev) => {
         const next = { ...prev }
-        for (const item of group.items) delete next[item.id]
+        for (const item of items) delete next[item.id]
         return next
       })
-      setToast(`Order placed with ${group.shopName} — check Calendar for delivery`)
-      setTimeout(() => setToast(null), 3200)
-    } catch (err) {
-      setToast(err.message)
-      setTimeout(() => setToast(null), 3200)
-    } finally {
-      setPlacingSupplierId(null)
     }
+    setToast(`Order placed with ${placed.shopName} — check Calendar for delivery`)
+    setTimeout(() => setToast(null), 3200)
   }
 
   const compareItems = results.filter((r) => compareIds.has(r.supplierMaterialId))
@@ -495,11 +487,13 @@ function MaterialsPage() {
                         <p className="text-xs text-ink/40">{new Date(order.createdAt).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                       </div>
                     </div>
+                    <div className="mt-2"><OrderStatus status={order.status} audience="buyer" /></div>
                     <div className="mt-2.5 space-y-1 border-t border-ink/5 pt-2.5">
                       {order.items.map((item, i) => (
                         <p key={i} className="text-xs text-ink/55">{item.quantity} × {item.productName} ({item.unit})</p>
                       ))}
                     </div>
+                    {order.delivery && <OrderDelivery delivery={order.delivery} className="mt-2.5" />}
                   </motion.div>
                 ))
               )}
@@ -618,7 +612,7 @@ function MaterialsPage() {
                           <button onClick={() => increment(item.supplierMaterialId)} disabled={disabled} className="flex h-7 w-7 items-center justify-center rounded-full bg-gold-500 text-charcoal hover:bg-gold-400 disabled:opacity-40">+</button>
                         </div>
                       )}
-                      <button onClick={() => handleBuyNow(item)} disabled={disabled || placingSupplierId === item.supplier.id} className="flex-1 rounded-lg bg-gold-500 px-3 py-1.5 text-xs font-semibold text-charcoal hover:bg-gold-400 disabled:cursor-not-allowed disabled:opacity-40">
+                      <button onClick={() => handleBuyNow(item)} disabled={disabled} className="flex-1 rounded-lg bg-gold-500 px-3 py-1.5 text-xs font-semibold text-charcoal hover:bg-gold-400 disabled:cursor-not-allowed disabled:opacity-40">
                         Buy now
                       </button>
                     </div>
@@ -660,7 +654,8 @@ function MaterialsPage() {
             )}
           </AnimatePresence>
 
-          <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} groups={cartGroups} onIncrement={increment} onDecrement={decrement} onPlaceOrder={handlePlaceOrder} placingShopId={placingSupplierId} />
+          <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} groups={cartGroups} onIncrement={increment} onDecrement={decrement} onPlaceOrder={handlePlaceOrder} placingShopId={null} />
+          <CheckoutDialog order={checkout} onClose={() => setCheckout(null)} onPlaced={handleOrderPlaced} />
 
           <AnimatePresence>
             {compareOpen && (

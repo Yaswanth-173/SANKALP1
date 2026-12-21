@@ -193,7 +193,9 @@ export function attachLiveTranslation(root, translator) {
   }
 
   function translateAttrs(el) {
-    if (skipped(el)) return
+    // A text box's contents are what someone typed and are never touched, but
+    // its placeholder and labels are the app's own words, so those still change.
+    if (el.tagName === 'TEXTAREA' ? el.hasAttribute('data-no-translate') || skipped(el.parentElement) : skipped(el)) return
     for (const name of ATTRS) {
       if (!el.hasAttribute(name)) continue
       const cur = el.getAttribute(name)
@@ -209,7 +211,9 @@ export function attachLiveTranslation(root, translator) {
 
   function walk(node) {
     if (node.nodeType === 3) return translateChildren(node.parentElement)
-    if (node.nodeType !== 1 || skipped(node)) return
+    if (node.nodeType !== 1) return
+    if (node.tagName === 'TEXTAREA') return translateAttrs(node)
+    if (skipped(node)) return
     translateAttrs(node)
     translateChildren(node)
     const tree = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT, {
@@ -222,6 +226,8 @@ export function attachLiveTranslation(root, translator) {
       translateAttrs(el)
       translateChildren(el)
     }
+    // The walk above leaves text boxes out entirely; give their hints a pass.
+    for (const box of node.getElementsByTagName('textarea')) translateAttrs(box)
   }
 
   const observer = new MutationObserver((records) => {

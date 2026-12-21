@@ -4,6 +4,7 @@ import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import Spinner from '../components/Spinner.jsx'
 import CartDrawer from '../components/materials/CartDrawer.jsx'
+import CheckoutDialog from '../components/materials/CheckoutDialog.jsx'
 import ProductImage from '../components/materials/ProductImage.jsx'
 import { CartIcon, SearchIcon, CheckCircleIcon, LocationIcon, StarIcon, TruckIcon } from '../components/materials/materialIcons.jsx'
 import { apiFetch } from '../utils/api.js'
@@ -222,7 +223,8 @@ function CostComparisonPage() {
 
   const [cart, setCart] = useState({})
   const [cartOpen, setCartOpen] = useState(false)
-  const [placingShopId, setPlacingShopId] = useState(null)
+  // The order being confirmed (shop, items, delivery address), or null.
+  const [checkout, setCheckout] = useState(null)
   const [toast, setToast] = useState(null)
 
   useEffect(() => {
@@ -388,41 +390,34 @@ function CostComparisonPage() {
     setTimeout(() => setToast(null), 3200)
   }
 
-  const handlePlaceOrder = async (shopId) => {
+  // Both buttons open the confirm step, which asks where to deliver.
+  const handlePlaceOrder = (shopId) => {
     const group = cartGroups.find((g) => g.shopId === shopId)
     if (!group) return
-    setPlacingShopId(shopId)
-    try {
-      await apiFetch('/api/materials/orders', {
-        method: 'POST',
-        body: JSON.stringify({ supplierId: shopId, items: group.items.map((i) => ({ supplierMaterialId: i.id, quantity: i.quantity })) }),
-      })
-      setCart((prev) => {
-        const next = { ...prev }
-        for (const item of group.items) delete next[item.id]
-        return next
-      })
-      showToast(`Order placed with ${group.shopName} — check Calendar for delivery`)
-    } catch (err) {
-      showToast(err.message)
-    } finally {
-      setPlacingShopId(null)
-    }
+    setCartOpen(false)
+    setCheckout({ shopId, shopName: group.shopName, items: group.items, editableQuantity: false })
   }
 
-  const handleBuyNow = async (listing) => {
-    setPlacingShopId(listing.shopId)
-    try {
-      await apiFetch('/api/materials/orders', {
-        method: 'POST',
-        body: JSON.stringify({ supplierId: listing.shopId, items: [{ supplierMaterialId: listing.id, quantity: 1 }] }),
+  const handleBuyNow = (listing) => {
+    setCheckout({
+      shopId: listing.shopId,
+      shopName: listing.shopName,
+      items: [{ id: listing.id, name: listing.name, unit: listing.unit, price: listing.price, quantity: 1 }],
+      editableQuantity: true,
+    })
+  }
+
+  const handleOrderPlaced = (data, items) => {
+    const placed = checkout
+    setCheckout(null)
+    if (!placed.editableQuantity) {
+      setCart((prev) => {
+        const next = { ...prev }
+        for (const item of items) delete next[item.id]
+        return next
       })
-      showToast(`Order placed for ${listing.name} — check Calendar for delivery`)
-    } catch (err) {
-      showToast(err.message)
-    } finally {
-      setPlacingShopId(null)
     }
+    showToast(`Order placed with ${placed.shopName} — check Calendar for delivery`)
   }
 
   const calcListing = calcListingId ? listingById.get(calcListingId) : null
@@ -638,7 +633,7 @@ function CostComparisonPage() {
                 {filteredListings.length === 0 ? (
                   <p className="mt-10 text-center text-sm text-ink/40">No materials match your filters.</p>
                 ) : viewMode === 'table' ? (
-                  <div className="app-card mt-3 overflow-x-auto">
+                  <div className="app-card relative mt-3 overflow-x-auto">
                     <table className="w-full min-w-[740px] text-left text-[13px]">
                       <thead className="text-[12px] text-ink/50">
                         <tr className="border-b border-[var(--app-line)]">
@@ -714,7 +709,7 @@ function CostComparisonPage() {
                                       <button onClick={() => increment(listing.id)} disabled={outOfStock} aria-label="One more" className="h-full w-7 text-ink/70 hover:text-ink disabled:opacity-40">+</button>
                                     </div>
                                   )}
-                                  <Button size="sm" variant="primary" onClick={() => handleBuyNow(listing)} disabled={outOfStock || placingShopId === listing.shopId}>Buy now</Button>
+                                  <Button size="sm" variant="primary" onClick={() => handleBuyNow(listing)} disabled={outOfStock}>Buy now</Button>
                                 </div>
                               </td>
                             </tr>
@@ -812,7 +807,7 @@ function CostComparisonPage() {
                                 <button onClick={() => increment(listing.id)} disabled={outOfStock} aria-label="One more" className="h-full w-8 text-ink/70 hover:text-ink disabled:opacity-40">+</button>
                               </div>
                             )}
-                            <Button size="sm" variant="primary" className="flex-1" onClick={() => handleBuyNow(listing)} disabled={outOfStock || placingShopId === listing.shopId}>Buy now</Button>
+                            <Button size="sm" variant="primary" className="flex-1" onClick={() => handleBuyNow(listing)} disabled={outOfStock}>Buy now</Button>
                           </div>
                         </motion.div>
                       )
@@ -1000,8 +995,9 @@ function CostComparisonPage() {
             onIncrement={increment}
             onDecrement={decrement}
             onPlaceOrder={handlePlaceOrder}
-            placingShopId={placingShopId}
+            placingShopId={null}
           />
+          <CheckoutDialog order={checkout} onClose={() => setCheckout(null)} onPlaced={handleOrderPlaced} />
 
           <AnimatePresence>
             {toast && (

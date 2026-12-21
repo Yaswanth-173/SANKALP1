@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { apiFetch } from '../utils/api.js'
 import { supplierNavItems } from '../utils/supervisorNav.js'
 import { appLocale } from '../i18n/locale.js'
+import { OrderDelivery, OrderStatus } from '../components/materials/OrderBits.jsx'
 
 const STOCK_LABEL = {
   IN_STOCK: 'In stock',
@@ -15,12 +16,6 @@ const STOCK_LABEL = {
   OUT_OF_STOCK: 'Out of stock',
   ON_REQUEST: 'On request',
   UNKNOWN: 'Not set',
-}
-const ORDER_TONE = {
-  placed: 'bg-amber-400/10 text-amber-300',
-  confirmed: 'bg-sky-400/10 text-sky-300',
-  delivered: 'bg-emerald-400/10 text-emerald-300',
-  cancelled: 'bg-red-400/10 text-red-300',
 }
 const ACTION_LABEL = { confirmed: 'Confirm', delivered: 'Mark delivered', cancelled: 'Cancel' }
 const rupees = (n) => (n == null ? '—' : `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`)
@@ -405,7 +400,7 @@ function Orders() {
                   <p className="font-mono text-sm font-semibold text-ink">{o.displayId}</p>
                   <p className="text-xs text-ink/45">{when(o.createdAt)}</p>
                 </div>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${ORDER_TONE[o.status]}`}>{o.status}</span>
+                <OrderStatus status={o.status} audience="shop" />
               </div>
               {o.customer && (
                 <div className="mt-3 rounded-lg bg-navy-950/50 p-3 text-sm">
@@ -415,6 +410,11 @@ function Orders() {
                     <a href={`mailto:${o.customer.email}`} className="break-all text-gold-400 hover:text-gold-300">{o.customer.email}</a>
                   </p>
                 </div>
+              )}
+              {o.delivery ? (
+                <OrderDelivery delivery={o.delivery} forShop className="mt-2" />
+              ) : (
+                <p className="mt-2 text-xs text-ink/45">No delivery address on this order. Call or email the customer to ask.</p>
               )}
               <ul className="mt-3 divide-y divide-ink/5 text-sm">
                 {o.items.map((it, i) => (

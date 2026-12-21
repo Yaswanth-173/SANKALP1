@@ -41,6 +41,16 @@ export const orderSchema = z.object({
     )
     .min(1, 'Add at least one item')
     .max(50, 'Too many items in one order'),
+  // Where the supplier should bring it. projectId (optional) must be one of the buyer's projects.
+  delivery: z.object(
+    {
+      projectId: optionalObjectId,
+      address: requiredText('Enter the delivery address', 300),
+      phone: phoneRequired,
+      note: optionalText(300),
+    },
+    { error: 'Add a delivery address and phone number' },
+  ),
 });
 
 export const reviewSchema = z.object({

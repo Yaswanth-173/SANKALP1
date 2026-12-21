@@ -10,7 +10,7 @@ import {
   SupplierVerification,
 } from '../models/marketplace.js';
 import { CalendarEvent } from '../models/personal.js';
-import { nextSeq } from '../models/project.js';
+import { Project, nextSeq } from '../models/project.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { todayKey } from './personal.controller.js';
@@ -288,7 +288,22 @@ export async function listingPriceHistory(req, res) {
  * concurrent orders can never oversell. No payment is taken.
  */
 export async function createOrder(req, res) {
-  const { supplierId, items } = req.body;
+  const { supplierId, items, delivery: deliveryInput } = req.body;
+  // A delivery tied to a project must be one of the buyer's own projects.
+  let project = null;
+  if (deliveryInput.projectId) {
+    project = await Project.findOne({ _id: deliveryInput.projectId, customer: req.user._id }, { name: 1 });
+    if (!project) {
+      throw ApiError.badRequest('Choose one of your projects', [{ field: 'delivery.projectId', message: 'Choose one of your projects' }]);
+    }
+  }
+  const delivery = {
+    project: project?._id ?? null,
+    projectName: project?.name,
+    address: deliveryInput.address,
+    phone: deliveryInput.phone,
+    note: deliveryInput.note,
+  };
   const merged = new Map();
   for (const it of items) merged.set(it.supplierMaterialId, (merged.get(it.supplierMaterialId) ?? 0) + it.quantity);
 
@@ -346,6 +361,7 @@ export async function createOrder(req, res) {
           isSample: supplier.source === 'sample',
           items: lines.map(({ tracked, ...l }) => l),
           totalAmount: Math.round(total * 100) / 100,
+          delivery,
         },
       ],
       { session },
@@ -355,7 +371,7 @@ export async function createOrder(req, res) {
         {
           user: req.user._id,
           title: `Material delivery: ${supplier.businessName}`.slice(0, 160),
-          notes: `${lines.length} item(s), ₹${total.toFixed(2)}${supplier.source === 'sample' ? ' (sample supplier - no real order sent)' : ''}`,
+          notes: `${lines.length} item(s), ₹${total.toFixed(2)}${supplier.source === 'sample' ? ' (sample supplier - no real order sent)' : ''}\nDeliver to: ${delivery.projectName ? `${delivery.projectName} - ` : ''}${delivery.address}`,
           date: todayKey(),
           type: 'delivery',
         },

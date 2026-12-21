@@ -276,7 +276,7 @@ export function sendNewOrderToSupplier(to, { businessName, customerName, display
     html: layout({
       preheader: `${customerName} placed an order (${total})`,
       heading: `New order ${escapeHtml(displayId)}`,
-      body: `<strong>${escapeHtml(customerName)}</strong> placed an order with <strong>${escapeHtml(businessName)}</strong>: ${itemCount} item(s), ${total}. Their contact details are in your portal. Confirm or cancel it at ${link(ordersUrl)}.`,
+      body: `<strong>${escapeHtml(customerName)}</strong> placed an order with <strong>${escapeHtml(businessName)}</strong>: ${itemCount} item(s), ${total}. The delivery address and their phone number are in your portal. Confirm or cancel it at ${link(ordersUrl)}.`,
       footnote: 'No payment is taken through Sankalp: arrange payment and delivery directly with the customer.',
     }),
     devLog: `New order ${displayId} for ${businessName} from ${customerName} (${total})`,
