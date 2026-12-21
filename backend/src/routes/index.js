@@ -6,6 +6,7 @@ import { budgetCategoriesRouter, contractorsRouter, projectsRouter, tasksRouter 
 import { materialsRouter, supplierMaterialsRouter, suppliersRouter } from './marketplace.routes.js';
 import adminRoutes from './admin.routes.js';
 import partnersRoutes from './partners.routes.js';
+import notificationsRoutes from './notifications.routes.js';
 import { apiLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
@@ -27,6 +28,7 @@ router.use('/materials', materialsRouter);
 router.use('/suppliers', suppliersRouter);
 router.use('/supplier-materials', supplierMaterialsRouter);
 router.use('/partners', partnersRoutes);
+router.use('/notifications', notificationsRoutes);
 router.use('/admin', adminRoutes);
 
 export default router;

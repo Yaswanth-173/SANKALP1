@@ -13,6 +13,7 @@ import {
 import { User } from '../models/User.js';
 import { sendAddedToProject } from '../services/email.service.js';
 import { loginUrlFor } from '../services/partner.service.js';
+import { homeLink, notify, projectAudience, projectLink, wantsEmail } from '../services/notify.js';
 import { getAccessibleProject } from '../services/projectAccess.js';
 import { storeFile } from '../services/storage.service.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -107,14 +108,24 @@ async function findApprovedPartner(partnerId) {
   return user;
 }
 
-/** Add, then tell the partner by email (best effort: the add stands even if the email fails). */
+/**
+ * Add, then tell the partner in the app and by email (unless they turned
+ * email updates off). Best effort: the add stands even if telling them fails.
+ * Returns { added, emailed }.
+ */
 async function addPartnerToProject(project, owner, partner) {
   const { upsertedCount } = await ProjectMember.updateOne(
     { project: project._id, user: partner._id },
     { $setOnInsert: { roleOnProject: partner.role, addedBy: owner._id } },
     { upsert: true },
   );
-  if (!upsertedCount) return false;
+  if (!upsertedCount) return { added: false, emailed: false };
+  await notify([partner], {
+    type: 'project_added',
+    data: { actorName: owner.fullName, projectName: project.name, role: partner.role },
+    link: projectLink(partner.role, project._id),
+  });
+  if (!wantsEmail(partner)) return { added: true, emailed: false };
   try {
     await sendAddedToProject(partner.email, {
       fullName: partner.fullName,
@@ -124,10 +135,11 @@ async function addPartnerToProject(project, owner, partner) {
       projectName: project.name,
       loginUrl: loginUrlFor(partner.role),
     });
+    return { added: true, emailed: true };
   } catch (err) {
     console.error(`[projects] could not email ${partner.partnerId} about "${project.name}": ${err.message}`);
+    return { added: true, emailed: false };
   }
-  return true;
 }
 
 /**
@@ -137,20 +149,28 @@ async function addPartnerToProject(project, owner, partner) {
 export async function addMember(req, res) {
   const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
   const partner = await findApprovedPartner(req.body.partnerId);
-  const added = await addPartnerToProject(project, req.user, partner);
+  const { added, emailed } = await addPartnerToProject(project, req.user, partner);
+  const who = `${partner.fullName} (${partner.partnerId}) was added as the ${partner.role}`;
   sendSuccess(res, {
     status: added ? 201 : 200,
-    message: added
-      ? `${partner.fullName} (${partner.partnerId}) was added as the ${partner.role} and has been emailed.`
-      : `${partner.fullName} is already on this project.`,
+    message: !added
+      ? `${partner.fullName} is already on this project.`
+      : emailed
+        ? `${who} and has been emailed.`
+        : `${who}. They'll see it in Sankalp.`,
     data: { member: { id: partner._id.toString(), fullName: partner.fullName, partnerId: partner.partnerId, roleOnProject: partner.role } },
   });
 }
 
 export async function removeMember(req, res) {
   const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
-  const { deletedCount } = await ProjectMember.deleteOne({ project: project._id, user: req.params.userId });
-  if (!deletedCount) throw ApiError.notFound('Member not found');
+  const membership = await ProjectMember.findOneAndDelete({ project: project._id, user: req.params.userId });
+  if (!membership) throw ApiError.notFound('Member not found');
+  await notify([{ _id: membership.user, role: membership.roleOnProject }], {
+    type: 'project_removed',
+    data: { actorName: req.user.fullName, projectName: project.name },
+    link: homeLink(membership.roleOnProject),
+  });
   sendSuccess(res, { message: 'Removed from the project' });
 }
 
@@ -188,7 +208,7 @@ export async function assignContractorToProject(req, res) {
       'Only Sankalp-approved contractors (with a CT- ID) can be added to a project. This directory entry has no approved account.',
     );
   }
-  const added = await addPartnerToProject(project, req.user, linked);
+  const { added } = await addPartnerToProject(project, req.user, linked);
   sendSuccess(res, { status: added ? 201 : 200, message: added ? 'Contractor assigned to the project' : 'This contractor is already on the project' });
 }
 
@@ -276,6 +296,11 @@ export async function addProgressUpdate(req, res) {
     return created;
   });
   await update.populate(UPDATE_POPULATE);
+  await notify(await projectAudience(project), {
+    type: 'progress_posted',
+    data: { actorName: req.user.fullName, projectName: project.name, title, ...(progressPercent != null && { percent: progressPercent }) },
+    link: (role) => projectLink(role, project._id),
+  }, { except: req.user });
   sendSuccess(res, { status: 201, message: 'Update posted', data: { update: update.toPublic() } });
 }
 
@@ -316,19 +341,29 @@ export async function assignTask(req, res) {
   const project = await getAccessibleProject(req.user, req.params.id);
   const { contractorMemberId, startDate, dueDate } = req.body;
 
+  let person = null;
   if (contractorMemberId) {
-    const person = await ContractorMember.findById(contractorMemberId, { user: 1 });
+    person = await ContractorMember.findById(contractorMemberId, { user: 1 });
     const onProject =
       person?.user && (await ProjectMember.exists({ project: project._id, user: person.user, roleOnProject: 'contractor' }));
     if (!onProject) throw ApiError.badRequest('Assign this contractor to the project before assigning them a task');
   }
 
-  const task = await Task.findOneAndUpdate(
+  // The value before the change, so only a new assignee is told (not every date edit).
+  const before = await Task.findOneAndUpdate(
     { _id: req.params.taskId, project: project._id },
     { $set: { assignedContractor: contractorMemberId ?? null, startDate: startDate ?? null, dueDate: dueDate ?? null } },
-    { returnDocument: 'after', runValidators: true },
-  ).populate(TASK_POPULATE);
-  if (!task) throw ApiError.notFound('Task not found');
+    { returnDocument: 'before', runValidators: true },
+  );
+  if (!before) throw ApiError.notFound('Task not found');
+  const task = await Task.findById(before._id).populate(TASK_POPULATE);
+  if (person?.user && String(before.assignedContractor) !== String(person._id)) {
+    await notify([{ _id: person.user, role: 'contractor' }], {
+      type: 'task_assigned',
+      data: { actorName: req.user.fullName, projectName: project.name, title: task.title },
+      link: projectLink('contractor', project._id),
+    }, { except: req.user });
+  }
   sendSuccess(res, { message: 'Task assignment saved', data: { task: task.toPublic() } });
 }
 
@@ -337,13 +372,11 @@ const statusTimestamps = (status) =>
 
 export async function updateProjectTaskProgress(req, res) {
   const filter = { _id: req.params.taskId, project: req.params.id };
+  const project = await getAccessibleProject(req.user, req.params.id);
   if (req.user.role === 'contractor') {
     // Contractors may only update tasks assigned to them, on projects they belong to.
-    await getAccessibleProject(req.user, req.params.id);
     const me = await ContractorMember.find({ user: req.user._id }, { _id: 1 });
     filter.assignedContractor = { $in: me.map((m) => m._id) };
-  } else {
-    await getAccessibleProject(req.user, req.params.id);
   }
 
   const { status, progressPercent } = req.body;
@@ -351,8 +384,16 @@ export async function updateProjectTaskProgress(req, res) {
   if (status) set.status = status;
   if (progressPercent != null) set.progressPercent = progressPercent;
 
-  const task = await Task.findOneAndUpdate(filter, { $set: set }, { returnDocument: 'after', runValidators: true }).populate(TASK_POPULATE);
-  if (!task) throw ApiError.notFound('Task not found');
+  const before = await Task.findOneAndUpdate(filter, { $set: set }, { returnDocument: 'before', runValidators: true });
+  if (!before) throw ApiError.notFound('Task not found');
+  const task = await Task.findById(before._id).populate(TASK_POPULATE);
+  if (task.status === 'completed' && before.status !== 'completed') {
+    await notify(await projectAudience(project, { roles: ['customer', 'supervisor'] }), {
+      type: 'task_completed',
+      data: { actorName: req.user.fullName, projectName: project.name, title: task.title },
+      link: (role) => projectLink(role, project._id),
+    }, { except: req.user });
+  }
   sendSuccess(res, { message: 'Task updated', data: { task: task.toPublic() } });
 }
 
@@ -454,6 +495,12 @@ export async function createExpense(req, res) {
   const project = await getAccessibleProject(req.user, req.params.id);
   await assertCategory(req.body.category);
   const expense = await Expense.create({ ...req.body, project: project._id, createdBy: req.user._id });
+  // Owner and supervisors both see the budget, so each hears about the other's entries.
+  await notify(await projectAudience(project, { roles: ['customer', 'supervisor'] }), {
+    type: 'expense_added',
+    data: { actorName: req.user.fullName, projectName: project.name, title: expense.description, amount: expense.amount },
+    link: (role) => projectLink(role, project._id),
+  }, { except: req.user });
   sendSuccess(res, { status: 201, message: 'Expense recorded', data: { expense: expense.toPublic() } });
 }
 

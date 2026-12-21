@@ -10,6 +10,7 @@ import {
   sendApplicationApproved,
   sendApplicationRejected,
 } from './email.service.js';
+import { notify, wantsEmail } from './notify.js';
 
 /** Absolute link into the frontend (the first CLIENT_URL origin). */
 export const appUrl = (path) => `${env.clientOrigins[0] ?? ''}${path}`;
@@ -44,10 +45,15 @@ async function bestEffort(label, send) {
   }
 }
 
-/** Tell every active admin that an application is waiting (after the applicant verified their email). */
+/**
+ * Tell every active admin that an application is waiting (after the applicant
+ * verified their email): in the app, and by email unless they turned it off.
+ */
 export async function notifyAdminsOfApplication(user) {
-  const admins = await User.find({ role: 'admin', isActive: true, emailVerifiedAt: { $ne: null } }, { email: 1 }).lean();
+  const admins = await User.find({ role: 'admin', isActive: true }, { email: 1, role: 1, preferences: 1, emailVerifiedAt: 1 }).lean();
+  await notify(admins, { type: 'application_received', data: { actorName: user.fullName, role: user.role }, link: '/admin/applications' });
   for (const admin of admins) {
+    if (!admin.emailVerifiedAt || !wantsEmail(admin)) continue;
     await bestEffort('admin alert', () =>
       sendApplicationAlert(admin.email, { applicantName: user.fullName, role: user.role, reviewUrl: appUrl('/admin/applications') }),
     );

@@ -16,6 +16,7 @@ import { sendSuccess } from '../utils/apiResponse.js';
 import { todayKey } from './personal.controller.js';
 import { sendNewOrderToSupplier } from '../services/email.service.js';
 import { appUrl } from '../services/partner.service.js';
+import { notify, wantsEmail } from '../services/notify.js';
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const ci = (s) => new RegExp(`^${escapeRegex(s.trim())}$`, 'i');
@@ -539,10 +540,21 @@ export async function addPrice(req, res) {
 
 /* ================= Supplier portal (approved material suppliers) ================= */
 
-/** Best effort: the order stands even if the email can't be sent. */
+/**
+ * Tells the supplier in the app and by email (unless their account turned
+ * email updates off). Best effort: the order stands even if this fails.
+ */
 async function notifySupplierOfOrder(order, customer) {
   try {
-    const supplier = await Supplier.findById(order.supplier, { user: 1, email: 1, businessName: 1 }).populate('user', 'email');
+    const supplier = await Supplier.findById(order.supplier, { user: 1, email: 1, businessName: 1 }).populate('user', 'email role preferences');
+    if (supplier?.user) {
+      await notify([supplier.user], {
+        type: 'order_placed',
+        data: { actorName: customer.fullName, displayId: order.toPublic().displayId, count: order.items.length, amount: order.totalAmount },
+        link: '/supplier/orders',
+      });
+      if (!wantsEmail(supplier.user)) return;
+    }
     const to = supplier?.user?.email ?? supplier?.email;
     if (!to) return;
     await sendNewOrderToSupplier(to, {
@@ -635,6 +647,13 @@ export async function updateMySupplierOrder(req, res) {
     return doc;
   });
   await order.populate('user', 'fullName phone email');
+  if (order.user) {
+    await notify([{ _id: order.user._id, role: 'customer' }], {
+      type: 'order_status',
+      data: { supplierName: supplier.businessName, displayId: order.toPublic().displayId, status },
+      link: '/dashboard/materials?view=orders',
+    });
+  }
   const label = { confirmed: 'confirmed', delivered: 'marked delivered', cancelled: 'cancelled' }[status];
   sendSuccess(res, { message: `Order ${order.toPublic().displayId} ${label}`, data: { order: supplierOrderView(order) } });
 }
@@ -683,6 +702,9 @@ export async function verifySupplier(req, res) {
     );
     return doc;
   });
+  if (supplier.user) {
+    await notify([{ _id: supplier.user, role: 'supplier' }], { type: 'supplier_status', data: { status, supplierName: supplier.businessName }, link: '/supplier' });
+  }
   sendSuccess(res, { message: status === 'verified' ? 'Supplier verified' : 'Supplier rejected', data: { supplier: supplier.toPublic() } });
 }
 
@@ -693,5 +715,12 @@ export async function disableSupplier(req, res) {
     await SupplierVerification.create([{ supplier: doc._id, reviewedBy: req.user._id, status: 'disabled', notes: req.body?.notes }], { session });
     return doc;
   });
+  if (supplier.user) {
+    await notify([{ _id: supplier.user, role: 'supplier' }], {
+      type: 'supplier_status',
+      data: { status: 'disabled', supplierName: supplier.businessName },
+      link: '/supplier',
+    });
+  }
   sendSuccess(res, { message: 'Supplier disabled', data: { supplier: supplier.toPublic() } });
 }

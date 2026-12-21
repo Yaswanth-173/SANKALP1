@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import Spinner from '../components/Spinner.jsx'
@@ -79,8 +79,18 @@ function MaterialsPage() {
   const [toast, setToast] = useState(null)
   const [compareIds, setCompareIds] = useState(new Set())
   const [compareOpen, setCompareOpen] = useState(false)
-  const [showOrders, setShowOrders] = useState(false)
+  // ?view=orders (used by order notifications) opens "My orders" with fresh statuses.
+  const [searchParams] = useSearchParams()
+  const { key: locationKey } = useLocation()
+  const ordersRequested = searchParams.get('view') === 'orders'
+  const [showOrders, setShowOrders] = useState(ordersRequested)
   const [orders, setOrders] = useState([])
+
+  useEffect(() => {
+    if (!ordersRequested) return
+    setShowOrders(true)
+    apiFetch('/api/materials/orders').then((d) => setOrders(d.orders)).catch(() => {})
+  }, [ordersRequested, locationKey])
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQuery(query), 400)
