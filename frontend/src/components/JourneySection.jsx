@@ -1,5 +1,6 @@
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { useRef } from 'react'
+import { SpotlightCard } from './fx/interactive.jsx'
 
 const stages = [
   {
@@ -49,23 +50,30 @@ function JourneySection() {
   const ref = useRef(null)
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ['start 0.75', 'end 0.4'],
+    offset: ['start 0.75', 'end 0.45'],
   })
   const lineHeight = useTransform(scrollYProgress, [0, 1], ['0%', '100%'])
 
   return (
-    <section
-      id="journey"
-      ref={ref}
-      className="relative bg-navy-950 px-5 py-28 sm:px-8 sm:py-36"
-    >
-      <div className="mx-auto max-w-3xl text-center">
+    <section id="journey" ref={ref} className="relative scroll-mt-20 overflow-hidden bg-navy-950 px-5 py-28 sm:px-8 sm:py-36">
+      {/* faint blueprint texture */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.05] [mask-image:radial-gradient(ellipse_at_center,#000_20%,transparent_75%)]"
+        style={{
+          backgroundImage:
+            'linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px)',
+          backgroundSize: '56px 56px',
+        }}
+      />
+
+      <div className="relative mx-auto max-w-3xl text-center">
         <motion.span
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.6 }}
           transition={{ duration: 0.6 }}
-          className="text-xs font-medium uppercase tracking-[0.4em] text-gold-400/90"
+          className="text-xs font-semibold uppercase tracking-[0.4em] text-gold-600 dark:text-gold-400"
         >
           The Sankalp Journey
         </motion.span>
@@ -74,58 +82,79 @@ function JourneySection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.6 }}
           transition={{ duration: 0.7, delay: 0.1 }}
-          className="mt-4 font-display text-3xl font-semibold text-ink sm:text-4xl"
+          className="mt-4 font-display text-3xl font-semibold text-ink sm:text-5xl"
         >
-          One connected path, from idea to home
+          One connected path, <span className="text-shimmer">from idea to home</span>
         </motion.h2>
+        <motion.p
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.6 }}
+          transition={{ duration: 0.7, delay: 0.2 }}
+          className="mx-auto mt-4 max-w-xl text-ink/60"
+        >
+          Seven stages every home goes through. Sankalp keeps all of them on one timeline.
+        </motion.p>
       </div>
 
-      <div className="relative mx-auto mt-20 max-w-3xl">
+      <div className="relative mx-auto mt-20 max-w-4xl">
         {/* Track */}
         <div className="absolute left-6 top-0 h-full w-px bg-ink/10 sm:left-1/2 sm:-translate-x-1/2" />
         {/* Progress fill */}
         <motion.div
           style={{ height: lineHeight }}
-          className="absolute left-6 top-0 w-px bg-gradient-to-b from-gold-400 to-gold-600 shadow-[0_0_12px_rgba(234,180,36,0.6)] sm:left-1/2 sm:-translate-x-1/2"
+          className="absolute left-6 top-0 w-[2px] -translate-x-[0.5px] bg-gradient-to-b from-gold-300 via-gold-500 to-ember-400 shadow-[0_0_14px_rgba(234,180,36,0.7)] sm:left-1/2 sm:-translate-x-1/2"
         />
+        {/* Glowing marker riding the head of the line */}
+        <motion.div
+          aria-hidden="true"
+          style={{ top: lineHeight }}
+          className="absolute left-6 z-10 -translate-x-1/2 -translate-y-1/2 sm:left-1/2"
+        >
+          <span className="block h-4 w-4 rounded-full border-2 border-gold-300 bg-gold-500 shadow-[0_0_0_6px_rgba(234,180,36,0.18),0_0_24px_rgba(234,180,36,0.9)]" />
+        </motion.div>
 
-        <ol className="flex flex-col gap-14">
+        <ol className="flex flex-col gap-10 sm:gap-6">
           {stages.map((stage, i) => {
             const alignRight = i % 2 === 1
+            const n = String(i + 1).padStart(2, '0')
             return (
               <motion.li
                 key={stage.label}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, y: 40, x: alignRight ? 30 : -30 }}
+                whileInView={{ opacity: 1, y: 0, x: 0 }}
                 viewport={{ once: true, amount: 0.5 }}
-                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                className={`relative flex items-start gap-5 pl-16 sm:w-1/2 sm:pl-0 ${
-                  alignRight
-                    ? 'sm:ml-auto sm:flex-row sm:pl-10 sm:text-left'
-                    : 'sm:mr-auto sm:flex-row-reverse sm:pr-10 sm:text-right'
+                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                className={`relative flex items-center gap-5 pl-16 sm:w-1/2 sm:pl-0 ${
+                  alignRight ? 'sm:ml-auto sm:flex-row sm:pl-8' : 'sm:mr-auto sm:flex-row-reverse sm:pr-8'
                 }`}
               >
-                <span className="absolute left-0 top-0 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold-500/50 bg-navy-900 text-gold-400 sm:static">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-5 w-5"
-                  >
+                <motion.span
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  whileInView={{ scale: 1, opacity: 1 }}
+                  viewport={{ once: true, amount: 0.8 }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
+                  className="absolute left-0 top-1/2 flex h-12 w-12 shrink-0 -translate-y-1/2 items-center justify-center rounded-2xl border border-gold-500/40 bg-gradient-to-br from-navy-800 to-navy-900 text-gold-600 shadow-[0_8px_30px_-10px_rgba(234,180,36,0.55)] dark:text-gold-400 sm:static sm:translate-y-0"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
                     {stage.icon}
                   </svg>
-                </span>
-                <div>
-                  <h3 className="font-display text-lg font-semibold text-ink sm:text-xl">
-                    {String(i + 1).padStart(2, '0')} — {stage.label}
-                  </h3>
-                  <p className="mt-1.5 max-w-xs text-sm text-ink/60 sm:text-base">
-                    {stage.copy}
-                  </p>
-                </div>
+                </motion.span>
+                <SpotlightCard
+                  className={`flex-1 overflow-hidden rounded-2xl border border-ink/10 bg-navy-900/60 p-5 backdrop-blur-sm transition-transform duration-300 hover:-translate-y-1 ${
+                    alignRight ? 'sm:text-left' : 'sm:text-right'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -top-3 font-display text-7xl font-bold text-ink/[0.05] ${alignRight ? 'right-3' : 'right-3 sm:left-3 sm:right-auto'}`}
+                  >
+                    {n}
+                  </span>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-600 dark:text-gold-400">Stage {n}</p>
+                  <h3 className="mt-1 font-display text-lg font-semibold text-ink sm:text-xl">{stage.label}</h3>
+                  <p className="mt-1.5 text-sm text-ink/60 sm:text-[15px]">{stage.copy}</p>
+                </SpotlightCard>
               </motion.li>
             )
           })}

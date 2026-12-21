@@ -19,12 +19,18 @@
      both themes, independent of the reactive navy-950 surface token. */
   --color-charcoal: #05070f;
 
-  /* Brand gold stays constant across themes. */
+  /* Brand gold. The two pale shades darken in the light theme (see
+     --c-gold-*) so gold text stays readable on cream; the rest are constant. */
   --color-gold-200: #fbe2a8;
-  --color-gold-300: #f8d179;
-  --color-gold-400: #f6c453;
+  --color-gold-300: var(--c-gold-300);
+  --color-gold-400: var(--c-gold-400);
   --color-gold-500: #eab424;
   --color-gold-600: #c8941a;
+
+  /* Warm secondary: sunset / safety orange, used sparingly beside gold. */
+  --color-ember-300: #ffc27a;
+  --color-ember-400: #ff9f43;
+  --color-ember-500: #f97316;
 
   --animate-fade-up: fade-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-fade-in: fade-in 1s ease forwards;
@@ -57,6 +63,29 @@
   --c-navy-700: #161d35;
   --c-navy-600: #202a4a;
   --c-ink: #f5f6fa;
+  --c-gold-300: #f8d179;
+  --c-gold-400: #f6c453;
+
+  /* Construction scene (hero, sign-in backdrops): dusk over the city. */
+  --sky-1: #03050c;
+  --sky-2: #0a1230;
+  --sky-3: #241d3f;
+  --sky-4: #8a4a22;
+  --sun: #ffb347;
+  --skyline-far: #121a35;
+  --skyline-near: #0b1124;
+  --ground: #060912;
+  --win-lit: #ffcf6b;
+  --win-dim: rgba(255, 207, 107, 0.16);
+  --steel: #f0b429;
+  --steel-soft: rgba(240, 180, 41, 0.55);
+  --wall: rgba(240, 180, 41, 0.08);
+  --house-wall: #0f1633;
+  --star-opacity: 1;
+  --cloud: rgba(170, 180, 220, 0.035);
+  --cursor-color: #f6c453;
+  --spot: rgba(246, 196, 83, 0.13);
+  --grid-line: rgba(246, 196, 83, 0.55);
 }
 
 :root[data-theme="light"] {
@@ -66,6 +95,29 @@
   --c-navy-700: #e4ddcf;
   --c-navy-600: #d8cfba;
   --c-ink: #14182a;
+  --c-gold-300: #a87510;
+  --c-gold-400: #966605;
+
+  /* Same scene at sunrise. */
+  --sky-1: #f4f0e8;
+  --sky-2: #f8efe0;
+  --sky-3: #fde3bd;
+  --sky-4: #f9b97a;
+  --sun: #ffad4d;
+  --skyline-far: #e3d6c1;
+  --skyline-near: #d3c2a3;
+  --ground: #c4b08c;
+  --win-lit: #fff6dc;
+  --win-dim: rgba(255, 255, 255, 0.35);
+  --steel: #b37d0e;
+  --steel-soft: rgba(179, 125, 14, 0.5);
+  --wall: rgba(179, 125, 14, 0.1);
+  --house-wall: #f4ead8;
+  --star-opacity: 0;
+  --cloud: rgba(255, 255, 255, 0.85);
+  --cursor-color: #a8740c;
+  --spot: rgba(200, 148, 26, 0.12);
+  --grid-line: rgba(168, 116, 12, 0.45);
 }
 
 * {
@@ -185,9 +237,468 @@ body {
   }
 }
 
+/* ------------------------------------------------------------------
+   Construction scene animations (Hero, story cards, backdrops).
+   SVG elements animate with CSS transforms in their own user units.
+   ------------------------------------------------------------------ */
+.fx-box {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Lines that draw themselves: give the element pathLength="1". */
+.fx-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: fx-draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) forwards;
+}
+@keyframes fx-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.fx-appear {
+  opacity: 0;
+  animation: fx-appear 1.2s ease var(--d, 0s) forwards;
+}
+@keyframes fx-appear {
+  to {
+    opacity: var(--o, 1);
+  }
+}
+
+.fx-twinkle {
+  animation: fx-twinkle var(--t, 3.6s) ease-in-out var(--d, 0s) infinite;
+}
+@keyframes fx-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.fx-blink {
+  animation: fx-blink 1.6s steps(1, end) var(--d, 0s) infinite;
+}
+@keyframes fx-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
+/* Tower crane: trolley runs along the jib while the hook raises and lowers a beam. */
+.fx-trolley {
+  animation: fx-trolley 18s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes fx-trolley {
+  0%,
+  14% {
+    transform: translateX(0);
+  }
+  46%,
+  72% {
+    transform: translateX(var(--travel, -200px));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+.fx-hoist {
+  animation: fx-hoist 18s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes fx-hoist {
+  0%,
+  4% {
+    transform: translateY(0);
+  }
+  14%,
+  48% {
+    transform: translateY(var(--lift, -120px));
+  }
+  62%,
+  70% {
+    transform: translateY(0);
+  }
+  84% {
+    transform: translateY(var(--lift, -120px));
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+.fx-cable {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: fx-cable 18s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes fx-cable {
+  0%,
+  4% {
+    transform: scaleY(1);
+  }
+  14%,
+  48% {
+    transform: scaleY(var(--cable-min, 0.4));
+  }
+  62%,
+  70% {
+    transform: scaleY(1);
+  }
+  84% {
+    transform: scaleY(var(--cable-min, 0.4));
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+.fx-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: fx-sway 3.4s ease-in-out infinite;
+}
+@keyframes fx-sway {
+  0%,
+  100% {
+    transform: rotate(-2.2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+
+.fx-rise {
+  animation: fx-rise var(--t, 9s) linear var(--d, 0s) infinite;
+}
+@keyframes fx-rise {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--o, 0.8);
+  }
+  100% {
+    transform: translate(var(--dx, 20px), -160px);
+    opacity: 0;
+  }
+}
+
+.fx-drift {
+  animation: fx-drift var(--t, 60s) ease-in-out var(--d, 0s) infinite alternate;
+}
+@keyframes fx-drift {
+  from {
+    transform: translateX(calc(var(--dx, 120px) * -1));
+  }
+  to {
+    transform: translateX(var(--dx, 120px));
+  }
+}
+
+.fx-pulse-glow {
+  animation: fx-pulse-glow 3.2s ease-in-out infinite;
+}
+@keyframes fx-pulse-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.fx-spin-slow {
+  animation: fx-spin 40s linear infinite;
+}
+@keyframes fx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Dashes travelling along a line (dashboard background waves). */
+.fx-flow {
+  stroke-dasharray: 2 14;
+  animation: fx-flow 7s linear infinite;
+}
+@keyframes fx-flow {
+  to {
+    stroke-dashoffset: -160;
+  }
+}
+
+/* Gold text with a light sweep passing over it. */
+.text-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-gold-600) 0%,
+    var(--color-gold-300) 28%,
+    #fff3d1 40%,
+    var(--color-gold-400) 52%,
+    var(--color-ember-400) 78%,
+    var(--color-gold-500) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shimmer 7s ease-in-out infinite;
+}
+:root[data-theme="light"] .text-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    #8a5c06 0%,
+    var(--color-gold-600) 30%,
+    #e2a21a 45%,
+    #9a6a08 60%,
+    #c2570c 82%,
+    #8a5c06 100%
+  );
+}
+@keyframes text-shimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Endless strip; the list is rendered twice so -50% loops seamlessly. */
+.fx-marquee {
+  animation: fx-marquee var(--t, 40s) linear infinite;
+}
+.fx-marquee-wrap:hover .fx-marquee {
+  animation-play-state: paused;
+}
+@keyframes fx-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Blueprint grid lit only around the pointer (--sx/--sy set by useSpotlight). */
+.spotlight-grid {
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(260px circle at var(--sx, -999px) var(--sy, -999px), #000 0%, transparent 70%);
+  mask-image: radial-gradient(260px circle at var(--sx, -999px) var(--sy, -999px), #000 0%, transparent 70%);
+  opacity: 0.35;
+}
+.spotlight-glow {
+  background: radial-gradient(520px circle at var(--sx, -999px) var(--sy, -999px), var(--spot), transparent 65%);
+}
+
+/* Cards whose border and surface light up where the pointer is. */
+.spot-card {
+  position: relative;
+  isolation: isolate;
+}
+.spot-card::before,
+.spot-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.spot-card::before {
+  padding: 1px;
+  background: radial-gradient(240px circle at var(--gx, 50%) var(--gy, 50%), rgba(246, 196, 83, 0.85), transparent 65%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.spot-card::after {
+  z-index: -1;
+  background: radial-gradient(380px circle at var(--gx, 50%) var(--gy, 50%), var(--spot), transparent 65%);
+}
+.spot-card:hover::before,
+.spot-card:hover::after {
+  opacity: 1;
+}
+
+/* Slowly turning gold edge around the sign-in card. */
+.fx-edge {
+  position: relative;
+  isolation: isolate;
+}
+.fx-edge::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--edge-angle, 0deg),
+    transparent 0deg,
+    rgba(246, 196, 83, 0.7) 60deg,
+    transparent 130deg,
+    transparent 200deg,
+    rgba(255, 159, 67, 0.45) 260deg,
+    transparent 320deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: fx-edge-turn 9s linear infinite;
+}
+@property --edge-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes fx-edge-turn {
+  to {
+    --edge-angle: 360deg;
+  }
+}
+
+/* Fine film grain for a less flat, more photographic surface. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------------
+   Custom cursor (CursorFX). Only switched on for a mouse, and never
+   over inputs or maps, where the normal cursor is more useful.
+   ------------------------------------------------------------------ */
+html.cursor-fx
+  *:not(input):not(textarea):not(select):not([contenteditable="true"]):not(.leaflet-container):not(.leaflet-container *):not([data-cursor="native"]):not([data-cursor="native"] *) {
+  cursor: none !important;
+}
+.cfx-dot,
+.cfx-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  will-change: transform;
+}
+html.cursor-shown .cfx-dot,
+html.cursor-shown .cfx-ring {
+  opacity: 1;
+}
+html.cursor-shown[data-cursor="hidden"] .cfx-dot,
+html.cursor-shown[data-cursor="hidden"] .cfx-ring {
+  opacity: 0;
+}
+.cfx-dot > span {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--cursor-color);
+  box-shadow: 0 0 10px var(--cursor-color);
+  transition: transform 0.2s ease;
+}
+.cfx-ring > svg {
+  display: block;
+  width: 40px;
+  height: 40px;
+  color: var(--cursor-color);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cfx-ring .cfx-fill {
+  fill: var(--cursor-color);
+  fill-opacity: 0;
+  transition: fill-opacity 0.3s ease;
+}
+.cfx-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  font: 600 10px/1 var(--font-sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-charcoal);
+  white-space: nowrap;
+  transition: opacity 0.2s ease, transform 0.3s ease;
+}
+html[data-cursor="link"] .cfx-ring > svg {
+  transform: scale(1.55) rotate(45deg);
+}
+html[data-cursor="link"] .cfx-ring .cfx-fill {
+  fill-opacity: 0.14;
+}
+html[data-cursor="link"] .cfx-dot > span {
+  transform: scale(0.55);
+}
+html[data-cursor="label"] .cfx-ring > svg {
+  transform: scale(1.9);
+}
+html[data-cursor="label"] .cfx-ring .cfx-fill {
+  fill-opacity: 0.92;
+}
+html[data-cursor="label"] .cfx-label {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+html[data-cursor="label"] .cfx-dot > span {
+  transform: scale(0);
+}
+html.cursor-down .cfx-ring > svg {
+  transform: scale(0.8) rotate(90deg);
+}
+.cfx-spark {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  width: 3px;
+  height: 9px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: var(--spark, var(--cursor-color));
+  box-shadow: 0 0 6px var(--spark, var(--cursor-color));
+  animation: cfx-spark 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes cfx-spark {
+  from {
+    transform: translate(var(--x), var(--y)) rotate(var(--a)) translateY(0) scaleY(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--x), var(--y)) rotate(var(--a)) translateY(calc(var(--r) * -1)) scaleY(0.2);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .fx-draw {
+    stroke-dashoffset: 0;
+  }
+  .fx-appear {
+    opacity: var(--o, 1);
   }
   *,
   *::before,

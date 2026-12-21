@@ -1,12 +1,16 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { MoonIcon, SunIcon } from '../dashboard/icons.jsx'
 import { usePreferences } from '../../context/PreferencesContext.jsx'
 import { useTranslation } from '../../i18n/index.js'
 import SettingsPanelShell from './SettingsPanelShell.jsx'
+import { cursorFxSupported, getCursorFx, setCursorFx } from '../fx/cursorSetting.js'
 
 function AppearancePanel({ onBack }) {
   const { t } = useTranslation()
   const { theme, setTheme } = usePreferences()
+  const [cursorOn, setCursorOn] = useState(getCursorFx)
+  const cursorSupported = cursorFxSupported()
 
   const options = [
     { value: 'dark', icon: MoonIcon, label: t('settings.appearancePanel.dark'), desc: t('settings.appearancePanel.darkDesc') },
@@ -38,6 +42,39 @@ function AppearancePanel({ onBack }) {
             </motion.button>
           )
         })}
+      </div>
+
+      {/* Cursor effects: saved on this device only */}
+      <div className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-ink/10 bg-navy-900/40 p-4">
+        <div>
+          <p className="text-sm font-medium text-ink">Cursor effects</p>
+          <p className="mt-0.5 text-xs text-ink/45">
+            {cursorSupported
+              ? 'Gold crosshair cursor, sparks when you click and glowing cards. Saved on this device.'
+              : 'Only available with a mouse, and switched off when your device asks for reduced motion.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={cursorOn && cursorSupported}
+          aria-label="Cursor effects"
+          disabled={!cursorSupported}
+          onClick={() => {
+            const next = !cursorOn
+            setCursorOn(next)
+            setCursorFx(next)
+          }}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 disabled:opacity-40 ${
+            cursorOn && cursorSupported ? 'bg-gold-500' : 'bg-ink/15'
+          }`}
+        >
+          <span
+            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-300 ${
+              cursorOn && cursorSupported ? 'translate-x-5' : ''
+            }`}
+          />
+        </button>
       </div>
     </SettingsPanelShell>
   )

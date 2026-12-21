@@ -1,26 +1,25 @@
+import { useRef } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router'
 import Logo from './Logo.jsx'
+import { BackdropScene } from './fx/ConstructionScene.jsx'
+import { SpotlightLayers, useSpotlight } from './fx/interactive.jsx'
+
+const SKY = 'linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 45%, var(--sky-3) 80%, var(--sky-4) 100%)'
 
 // `wide`: a roomier card for longer forms (the partner application).
 function AuthLayout({ eyebrow, title, subtitle, children, footer, wide = false }) {
+  const ref = useRef(null)
+  useSpotlight(ref)
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-navy-950 px-5 py-16">
-      {/* Cinematic atmosphere, matching the landing page hero */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(234,180,36,0.10),_transparent_55%),radial-gradient(ellipse_at_bottom,_rgba(234,180,36,0.06),_transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top,_rgba(32,42,74,0.9),_transparent_60%),radial-gradient(ellipse_at_bottom,_rgba(234,180,36,0.08),_transparent_55%)]"
-      />
-      <div aria-hidden="true" className="absolute inset-0 opacity-[0.06]">
-        <div
-          className="h-full w-full"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(246,196,83,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(246,196,83,0.6) 1px, transparent 1px)',
-            backgroundSize: '64px 64px',
-          }}
-        />
-      </div>
+    <div
+      ref={ref}
+      className="grain relative flex min-h-screen w-full items-center justify-center overflow-hidden px-5 py-16"
+      style={{ background: SKY }}
+    >
+      {/* The same city and crane as the home page, quieter */}
+      <BackdropScene fixed className="opacity-70" />
+      <SpotlightLayers />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-1/4 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold-500/10 blur-[120px]"
@@ -30,7 +29,7 @@ function AuthLayout({ eyebrow, title, subtitle, children, footer, wide = false }
         initial={{ opacity: 0, y: 28 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className={`relative z-10 w-full ${wide ? 'max-w-2xl' : 'max-w-md'} rounded-3xl border border-ink/10 bg-ink/[0.04] p-8 shadow-2xl backdrop-blur-xl sm:p-10`}
+        className={`fx-edge relative z-10 w-full ${wide ? 'max-w-2xl' : 'max-w-md'} rounded-3xl border border-ink/10 bg-navy-950/70 p-8 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:p-10`}
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.85 }}

@@ -19,6 +19,9 @@ function FeatureCard({ icon, title, description, to, index = 0 }) {
     const py = (e.clientY - rect.top) / rect.height - 0.5
     rotateY.set(px * TILT_RANGE * 2)
     rotateX.set(-py * TILT_RANGE * 2)
+    // light the border and surface where the pointer is (.spot-card)
+    cardRef.current.style.setProperty('--gx', `${e.clientX - rect.left}px`)
+    cardRef.current.style.setProperty('--gy', `${e.clientY - rect.top}px`)
   }
 
   const handleMouseLeave = () => {
@@ -42,7 +45,7 @@ function FeatureCard({ icon, title, description, to, index = 0 }) {
         whileHover={{ scale: 1.03, y: -6 }}
         whileTap={{ scale: 0.98 }}
         transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-        className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-ink/10 bg-navy-900/50 p-5 shadow-lg transition-colors duration-300 hover:border-gold-500/40 hover:shadow-[0_20px_45px_-12px_rgba(234,180,36,0.4)] sm:p-6"
+        className="spot-card group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-ink/10 bg-navy-900/50 p-5 shadow-lg transition-colors duration-300 hover:border-gold-500/40 hover:shadow-[0_20px_45px_-12px_rgba(234,180,36,0.4)] sm:p-6"
       >
         <div style={{ transform: 'translateZ(40px)' }}>
           <img

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import LandingPage from './pages/LandingPage.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
+import CursorFX from './components/fx/CursorFX.jsx'
 import { contractorNavItems } from './utils/supervisorNav.js'
 
 // Every page except the landing page is code-split and loaded on demand.
@@ -51,74 +52,77 @@ function PageLoader() {
 
 function App() {
   return (
-    <Suspense fallback={<PageLoader />}>
-      <Routes>
-        {/* Public */}
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignUpPage />} />
-        {/* Supervisors, contractors and material suppliers apply; an admin approves them. */}
-        <Route path="/apply" element={<ApplyPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/status" element={<SystemStatus />} />
-        <Route path="/privacy" element={<PrivacyPage />} />
+    <>
+      <CursorFX />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          {/* Public */}
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
+          {/* Supervisors, contractors and material suppliers apply; an admin approves them. */}
+          <Route path="/apply" element={<ApplyPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/status" element={<SystemStatus />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
 
-        {/* Customer (homeowner) portal */}
-        <Route path="/dashboard" element={guard(<CustomerDashboard />, CUSTOMER)} />
-        <Route path="/dashboard/projects" element={guard(<ProjectsPage />, CUSTOMER)} />
-        <Route path="/dashboard/projects/:id" element={guard(<ProjectDetailPage />, CUSTOMER)} />
-        <Route path="/dashboard/calendar" element={guard(<CalendarPage />, CUSTOMER)} />
-        <Route path="/dashboard/notes" element={guard(<NotesPage />, CUSTOMER)} />
-        <Route path="/dashboard/messages" element={guard(<MessagesPage />, CUSTOMER)} />
-        <Route path="/dashboard/contractors" element={guard(<ContractorsPage />, CUSTOMER)} />
-        <Route path="/dashboard/contractors/:slug" element={guard(<ContractorDetailPage />, CUSTOMER)} />
-        <Route path="/dashboard/cart" element={guard(<CartPage />, CUSTOMER)} />
-        <Route path="/dashboard/tasks" element={guard(<TaskTrackerPage />, CUSTOMER)} />
-        <Route path="/dashboard/materials" element={guard(<MaterialsPage />, CUSTOMER)} />
-        <Route path="/dashboard/materials/suppliers/:id" element={guard(<SupplierDetailPage />, CUSTOMER)} />
-        <Route path="/dashboard/cost-comparison" element={guard(<CostComparisonPage />, CUSTOMER)} />
+          {/* Customer (homeowner) portal */}
+          <Route path="/dashboard" element={guard(<CustomerDashboard />, CUSTOMER)} />
+          <Route path="/dashboard/projects" element={guard(<ProjectsPage />, CUSTOMER)} />
+          <Route path="/dashboard/projects/:id" element={guard(<ProjectDetailPage />, CUSTOMER)} />
+          <Route path="/dashboard/calendar" element={guard(<CalendarPage />, CUSTOMER)} />
+          <Route path="/dashboard/notes" element={guard(<NotesPage />, CUSTOMER)} />
+          <Route path="/dashboard/messages" element={guard(<MessagesPage />, CUSTOMER)} />
+          <Route path="/dashboard/contractors" element={guard(<ContractorsPage />, CUSTOMER)} />
+          <Route path="/dashboard/contractors/:slug" element={guard(<ContractorDetailPage />, CUSTOMER)} />
+          <Route path="/dashboard/cart" element={guard(<CartPage />, CUSTOMER)} />
+          <Route path="/dashboard/tasks" element={guard(<TaskTrackerPage />, CUSTOMER)} />
+          <Route path="/dashboard/materials" element={guard(<MaterialsPage />, CUSTOMER)} />
+          <Route path="/dashboard/materials/suppliers/:id" element={guard(<SupplierDetailPage />, CUSTOMER)} />
+          <Route path="/dashboard/cost-comparison" element={guard(<CostComparisonPage />, CUSTOMER)} />
 
-        {/* Shared across roles */}
-        <Route path="/dashboard/settings" element={guard(<SettingsPage />)} />
-        <Route path="/dashboard/professionals" element={guard(<ProfessionalsPage />, CUSTOMER)} />
-        {/* Suppliers now apply through /apply and get an MS- ID once approved. */}
-        <Route path="/dashboard/materials/become-a-supplier" element={<Navigate to="/apply?type=supplier" replace />} />
-        <Route path="/dashboard/progress" element={guard(<ProgressUpdatesPage />, ['customer', 'supervisor', 'contractor'])} />
-        <Route path="/dashboard/budget" element={guard(<BudgetExpensesPage />, ['customer', 'supervisor'])} />
+          {/* Shared across roles */}
+          <Route path="/dashboard/settings" element={guard(<SettingsPage />)} />
+          <Route path="/dashboard/professionals" element={guard(<ProfessionalsPage />, CUSTOMER)} />
+          {/* Suppliers now apply through /apply and get an MS- ID once approved. */}
+          <Route path="/dashboard/materials/become-a-supplier" element={<Navigate to="/apply?type=supplier" replace />} />
+          <Route path="/dashboard/progress" element={guard(<ProgressUpdatesPage />, ['customer', 'supervisor', 'contractor'])} />
+          <Route path="/dashboard/budget" element={guard(<BudgetExpensesPage />, ['customer', 'supervisor'])} />
 
-        {/* Supervisor portal */}
-        <Route path="/supervisor" element={guard(<SupervisorDashboardPage />, ['supervisor'])} />
-        <Route path="/supervisor/projects/:id" element={guard(<SupervisorProjectDetailPage />, ['supervisor'])} />
+          {/* Supervisor portal */}
+          <Route path="/supervisor" element={guard(<SupervisorDashboardPage />, ['supervisor'])} />
+          <Route path="/supervisor/projects/:id" element={guard(<SupervisorProjectDetailPage />, ['supervisor'])} />
 
-        {/* Contractor portal (same screens, contractor navigation) */}
-        <Route
-          path="/contractor"
-          element={guard(
-            <SupervisorDashboardPage basePath="/contractor" navItems={contractorNavItems} subtitle="Projects you've been assigned to." />,
-            ['contractor'],
-          )}
-        />
-        <Route
-          path="/contractor/projects/:id"
-          element={guard(<SupervisorProjectDetailPage basePath="/contractor" navItems={contractorNavItems} />, ['contractor'])}
-        />
+          {/* Contractor portal (same screens, contractor navigation) */}
+          <Route
+            path="/contractor"
+            element={guard(
+              <SupervisorDashboardPage basePath="/contractor" navItems={contractorNavItems} subtitle="Projects you've been assigned to." />,
+              ['contractor'],
+            )}
+          />
+          <Route
+            path="/contractor/projects/:id"
+            element={guard(<SupervisorProjectDetailPage basePath="/contractor" navItems={contractorNavItems} />, ['contractor'])}
+          />
 
-        {/* Material supplier portal (approved suppliers, MS- IDs) */}
-        <Route path="/supplier" element={guard(<SupplierPortalPage section="overview" />, ['supplier'])} />
-        <Route path="/supplier/materials" element={guard(<SupplierPortalPage section="materials" />, ['supplier'])} />
-        <Route path="/supplier/orders" element={guard(<SupplierPortalPage section="orders" />, ['supplier'])} />
+          {/* Material supplier portal (approved suppliers, MS- IDs) */}
+          <Route path="/supplier" element={guard(<SupplierPortalPage section="overview" />, ['supplier'])} />
+          <Route path="/supplier/materials" element={guard(<SupplierPortalPage section="materials" />, ['supplier'])} />
+          <Route path="/supplier/orders" element={guard(<SupplierPortalPage section="orders" />, ['supplier'])} />
 
-        {/* Admin console */}
-        <Route path="/admin" element={guard(<AdminPage section="dashboard" />, ADMIN)} />
-        <Route path="/admin/users" element={guard(<AdminPage section="users" />, ADMIN)} />
-        <Route path="/admin/applications" element={guard(<AdminPage section="applications" />, ADMIN)} />
-        <Route path="/admin/platform" element={guard(<AdminPage section="platform" />, ADMIN)} />
-        <Route path="/admin/suppliers" element={guard(<AdminPage section="suppliers" />, ADMIN)} />
-        <Route path="/admin/categories" element={guard(<AdminPage section="categories" />, ADMIN)} />
+          {/* Admin console */}
+          <Route path="/admin" element={guard(<AdminPage section="dashboard" />, ADMIN)} />
+          <Route path="/admin/users" element={guard(<AdminPage section="users" />, ADMIN)} />
+          <Route path="/admin/applications" element={guard(<AdminPage section="applications" />, ADMIN)} />
+          <Route path="/admin/platform" element={guard(<AdminPage section="platform" />, ADMIN)} />
+          <Route path="/admin/suppliers" element={guard(<AdminPage section="suppliers" />, ADMIN)} />
+          <Route path="/admin/categories" element={guard(<AdminPage section="categories" />, ADMIN)} />
 
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Suspense>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </>
   )
 }
 
