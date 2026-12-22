@@ -6,7 +6,7 @@ import { Button } from '../components/app/ui.jsx'
 import CategoryTabs from '../components/contractors/CategoryTabs.jsx'
 import ContractorCard from '../components/contractors/ContractorCard.jsx'
 import { CartIcon, SearchIcon } from '../components/contractors/contractorIcons.jsx'
-import { ALL_CATEGORIES, CONTRACTOR_GROUPS, FULL_HOUSE, isCartDealNote } from '../data/contractorCategories.js'
+import { ALL_CATEGORIES, CONTRACTOR_GROUPS, FULL_HOUSE, isCartDealNote, professionalsFor } from '../data/contractorCategories.js'
 import { CONTRACTOR_PHOTOS } from '../data/contractorPhotos.js'
 import { apiFetch } from '../utils/api.js'
 
@@ -15,6 +15,15 @@ function ContractorsPage() {
   const [query, setQuery] = useState('')
   const [toast, setToast] = useState(null)
   const [cartByName, setCartByName] = useState({}) // { [categoryName]: contactId }
+  // Approved contractors from GET /api/contractors; null while loading.
+  const [registered, setRegistered] = useState(null)
+
+  useEffect(() => {
+    apiFetch('/api/contractors')
+      .then((d) => setRegistered(d.contractors ?? []))
+      .catch(() => setRegistered([]))
+  }, [])
+  const countFor = (slug) => (registered ? professionalsFor(registered, slug).length : 0)
 
   useEffect(() => {
     ;(async () => {
@@ -86,6 +95,15 @@ function ContractorsPage() {
             }
           />
 
+          {registered && registered.length === 0 && (
+            <div className="app-hatch mb-4 rounded-xl border border-dashed border-[var(--app-line-strong)] px-4 py-3.5">
+              <p className="text-[13.5px] font-medium text-ink/85">No contractors have registered on Sankalp yet.</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-ink/55">
+                Each trade below shows its contractors as soon as they apply and the Sankalp team approves them. You can still add the trades you need to your cart.
+              </p>
+            </div>
+          )}
+
           <div className="flex flex-col gap-3">
             <div className="relative max-w-sm">
               <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" />
@@ -117,6 +135,7 @@ function ContractorsPage() {
                       category={FULL_HOUSE}
                       featured
                       inCart={Boolean(cartByName[FULL_HOUSE.name])}
+                      registered={countFor(FULL_HOUSE.slug)}
                       onAddToCart={handleAddToCart}
                       onRemoveFromCart={handleRemoveFromCart}
                     />
@@ -128,6 +147,7 @@ function ContractorsPage() {
                     category={cat}
                     index={i}
                     inCart={Boolean(cartByName[cat.name])}
+                    registered={countFor(cat.slug)}
                     onAddToCart={handleAddToCart}
                     onRemoveFromCart={handleRemoveFromCart}
                   />

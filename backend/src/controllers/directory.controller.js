@@ -5,34 +5,50 @@ import { sendSuccess } from '../utils/apiResponse.js';
 
 /* ================= Contractor directory ================= */
 
-/** GET /api/contractors - companies with their team roster and derived stats. */
+/**
+ * GET /api/contractors - the contractors homeowners can choose from.
+ *
+ * Only people who applied as contractors, were approved by the Sankalp team
+ * (so they have a CT- ID) and whose account is still active. Sample rows
+ * from old seed data are never shown.
+ */
 export async function listContractors(req, res) {
-  const [companies, members] = await Promise.all([
-    ContractorCompany.find().sort({ code: 1 }),
-    ContractorMember.find().sort({ code: 1 }),
-  ]);
+  const members = await ContractorMember.find({ isSample: { $ne: true }, user: { $ne: null } })
+    .populate('user', 'role isActive approval.status partnerId')
+    .populate('company')
+    .sort({ name: 1 });
+
+  const live = members.filter(
+    (m) =>
+      m.user?.role === 'contractor' &&
+      m.user.isActive !== false &&
+      m.user.approval?.status === 'approved' &&
+      m.company &&
+      !m.company.isSample,
+  );
+
   const byCompany = new Map();
-  for (const m of members) {
-    const key = m.company.toString();
-    if (!byCompany.has(key)) byCompany.set(key, []);
-    byCompany.get(key).push(m);
+  for (const m of live) {
+    const key = m.company._id.toString();
+    if (!byCompany.has(key)) byCompany.set(key, { company: m.company, team: [] });
+    byCompany.get(key).team.push(m);
   }
 
-  const contractors = companies.map((c) => {
-    const team = byCompany.get(c._id.toString()) ?? [];
+  const contractors = [...byCompany.values()].map(({ company: c, team }) => {
     const ratings = team.map((m) => m.rating).filter((r) => r != null);
     const years = team.map((m) => m.experienceYears);
     return {
       id: c._id.toString(),
       name: c.name,
+      // The kind of work chosen on the application (CONTRACTOR_TRADES).
       category: c.category,
-      teamSize: c.teamSize || team.length,
-      isSample: c.isSample,
+      teamSize: team.length,
+      isSample: false,
       avgRating: ratings.length ? Number((ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1)) : null,
       minExperience: years.length ? Math.min(...years) : null,
       maxExperience: years.length ? Math.max(...years) : null,
       availableCount: team.filter((m) => m.availability === 'Available').length,
-      team: team.map((m) => m.toPublic()),
+      team: team.map((m) => ({ ...m.toPublic(), partnerId: m.user.partnerId ?? m.code, companyName: c.name, trade: c.category })),
     };
   });
   sendSuccess(res, { data: { contractors } });

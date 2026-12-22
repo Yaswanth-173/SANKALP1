@@ -525,6 +525,13 @@ function CostComparisonPage() {
             <div className="mt-16 flex justify-center">
               <Spinner className="h-6 w-6 text-ink/40" />
             </div>
+          ) : listings.length === 0 && !error ? (
+            <div className="app-hatch mt-6 rounded-2xl border border-dashed border-[var(--app-line-strong)] px-6 py-12 text-center">
+              <p className="text-sm font-semibold text-ink">No material suppliers have registered yet</p>
+              <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-ink/55">
+                Shops appear here, with their own prices and stock, as soon as they apply and the Sankalp team approves them.
+              </p>
+            </div>
           ) : (
             <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-[240px_minmax(0,1fr)] min-[1760px]:grid-cols-[220px_minmax(0,1fr)_280px]">
               {/* Filters sidebar */}

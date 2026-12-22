@@ -70,6 +70,8 @@ function MaterialsPage() {
 
   // --- Results ---
   const [results, setResults] = useState([])
+  // 0 when no approved shop exists anywhere on Sankalp yet (set by the search API).
+  const [shopsOnSankalp, setShopsOnSankalp] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [selectedSupplierId, setSelectedSupplierId] = useState(null)
@@ -183,7 +185,10 @@ function MaterialsPage() {
     params.set('pageSize', '40')
 
     apiFetch(`/api/materials/search?${params.toString()}`)
-      .then((d) => setResults(d.results))
+      .then((d) => {
+        setResults(d.results)
+        setShopsOnSankalp(d.shopsOnSankalp ?? null)
+      })
       .catch((err) => setLoadError(err.message))
       .finally(() => setLoading(false))
   }, [debouncedQuery, categoryId, coords, manualApplied, manualCity, manualState, manualPincode, radiusKm, sort, inStockOnly, deliveryOnly, minRating, locationStatus])
@@ -264,6 +269,11 @@ function MaterialsPage() {
   let emptyState = null
   if (loadError) {
     emptyState = { title: 'Something went wrong', body: loadError, showRetry: true }
+  } else if (!loading && results.length === 0 && shopsOnSankalp === 0) {
+    emptyState = {
+      title: 'No material suppliers have registered yet',
+      body: 'Shops appear here, with their own prices and stock, as soon as they apply and the Sankalp team approves them.',
+    }
   } else if (locationStatus === 'denied' && !manualApplied) {
     emptyState = { title: "Location access denied", body: 'Select your location manually to see nearby suppliers.', showLocation: true }
   } else if (locationStatus === 'unavailable' && !manualApplied) {

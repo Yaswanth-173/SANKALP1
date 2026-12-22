@@ -3,8 +3,9 @@ import mongoose from 'mongoose';
 const { ObjectId } = mongoose.Schema.Types;
 
 /**
- * Contractor directory. Rows loaded by `npm run seed` carry isSample: true and
- * no ratings - they are demonstration data, never presented as real or rated.
+ * Contractor directory. A company and member are created when the Sankalp
+ * team approves a contractor's application (partner.service.js). isSample
+ * marks rows from an old demonstration import; they are never shown.
  */
 const companySchema = new mongoose.Schema(
   {

@@ -1,4 +1,4 @@
-// Job titles of the sample contractor teams (backend/src/data/contractors_seed.csv).
+// Common construction job titles.
 // Generated from a word list; one per line: English|Telugu|Hindi
 const RAW = `
 3D Designer|3D డిజైనర్|3D डिज़ाइनर

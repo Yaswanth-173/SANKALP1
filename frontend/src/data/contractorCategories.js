@@ -444,6 +444,32 @@ export function findCategoryByName(name) {
   return ALL_CATEGORIES.find((c) => c.name === name) || null
 }
 
+/**
+ * Which directory pages a registered contractor appears on, from the "Kind of
+ * work" they chose when applying (CONTRACTOR_TRADES in utils/partners.js).
+ * "Other" has no trade page of its own; those contractors are still listed
+ * on the Professionals page with every other approved partner.
+ */
+export const TRADE_TO_SLUGS = {
+  'Full house construction': [FULL_HOUSE.slug],
+  'Civil & masonry': ['civil', 'masonry'],
+  Electrical: ['electrical'],
+  Plumbing: ['plumbing'],
+  'Carpentry & woodwork': ['carpentry', 'windows-doors', 'furniture'],
+  Painting: ['painting'],
+  'Tiling & flooring': ['flooring'],
+  'Interior design': ['interior-design'],
+  'Fabrication & welding': ['steel-fabrication', 'structural-steel'],
+  Waterproofing: ['waterproofing'],
+}
+
+/** Registered contractors (from GET /api/contractors) who do this kind of work. */
+export function professionalsFor(contractors, slug) {
+  return contractors
+    .filter((c) => (TRADE_TO_SLUGS[c.category] || []).includes(slug))
+    .flatMap((c) => c.team)
+}
+
 export const CART_DEAL_NOTES = ['Added from Contractor Categories', 'Complete home construction package requested']
 
 // dealNote may have a specific team member appended (e.g. "<base> — Requested: Akash Rao (Plumbing Engineer)"),

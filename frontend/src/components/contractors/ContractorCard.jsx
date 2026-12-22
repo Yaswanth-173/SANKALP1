@@ -9,7 +9,8 @@ import Spinner from '../Spinner.jsx'
 
 const EASE = [0.16, 1, 0.3, 1]
 
-function ContractorCard({ category, index = 0, featured = false, inCart = false, onAddToCart, onRemoveFromCart }) {
+/** registered: how many approved contractors do this kind of work (0 hides the badge). */
+function ContractorCard({ category, index = 0, featured = false, inCart = false, registered = 0, onAddToCart, onRemoveFromCart }) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const hasPhoto = Boolean(photoFor(category.slug))
@@ -71,6 +72,12 @@ function ContractorCard({ category, index = 0, featured = false, inCart = false,
       <div className="flex flex-1 flex-col p-4 sm:p-5">
         <h3 className={`font-semibold tracking-tight text-ink ${featured ? 'text-[17px]' : 'text-[15px]'}`}>{category.name}</h3>
         <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-ink/55">{category.description}</p>
+        {registered > 0 && (
+          <p className="mt-2 flex items-center gap-1.5 whitespace-nowrap text-[12px] font-medium text-emerald-400">
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+            {`${registered} registered`}
+          </p>
+        )}
 
         {highlights.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-1.5">

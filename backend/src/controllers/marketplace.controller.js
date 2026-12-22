@@ -35,9 +35,14 @@ async function withTransaction(fn) {
   }
 }
 
-/** Listings customers may see: admin-verified suppliers, plus clearly labelled sample listings. */
+/**
+ * Shops customers may see and order from: only suppliers who registered,
+ * were approved by the Sankalp team and are not disabled. Sample rows from
+ * old seed data are never shown.
+ */
 const VISIBLE_SUPPLIER = {
-  $or: [{ verificationStatus: 'verified' }, { source: 'sample', verificationStatus: { $ne: 'disabled' } }],
+  source: 'registration',
+  verificationStatus: 'verified',
 };
 
 /* ================= Shared search ================= */
@@ -258,7 +263,10 @@ export async function listMaterials(req, res) {
 
 export async function searchMaterials(req, res) {
   const results = await searchSupplierMaterials(searchOptsFromQuery(req.query));
-  sendSuccess(res, { data: { results } });
+  // When nothing matches, say whether any approved shop exists at all, so the
+  // page can say "no shops have registered yet" instead of "search wider".
+  const shopsOnSankalp = results.length ? null : await Supplier.countDocuments(VISIBLE_SUPPLIER);
+  sendSuccess(res, { data: { results, shopsOnSankalp } });
 }
 
 /* ================= Orders ================= */
@@ -472,8 +480,7 @@ async function findViewableSupplier(user, id) {
   const supplier = await Supplier.findById(id);
   const visible =
     supplier &&
-    (supplier.verificationStatus === 'verified' ||
-      (supplier.source === 'sample' && supplier.verificationStatus !== 'disabled') ||
+    ((supplier.source === 'registration' && supplier.verificationStatus === 'verified') ||
       supplier.user?.equals(user._id) ||
       user.role === 'admin');
   if (!visible) throw ApiError.notFound('Supplier not found');
