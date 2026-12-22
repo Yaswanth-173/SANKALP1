@@ -1,10 +1,11 @@
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
-import { SESSION_COOKIE, readSession } from '../utils/session.js';
+import { RevokedSession } from '../models/RevokedSession.js';
+import { SESSION_COOKIE, readSession, sessionFingerprint } from '../utils/session.js';
 
 /**
  * Resolve the session cookie to a live user. Rejects expired tokens,
- * deactivated accounts and tokens issued before a password change.
+ * signed-out tokens, deactivated accounts and tokens issued before a password change.
  */
 export async function requireAuth(req, res, next) {
   const token = req.cookies?.[SESSION_COOKIE];
@@ -17,8 +18,11 @@ export async function requireAuth(req, res, next) {
     return next(ApiError.unauthorized('Your session has expired. Please sign in again.'));
   }
 
-  const user = await User.findById(payload.sub).select('+tokenVersion');
-  if (!user || !user.isActive || (user.tokenVersion ?? 0) !== (payload.v ?? 0)) {
+  const [user, signedOut] = await Promise.all([
+    User.findById(payload.sub).select('+tokenVersion'),
+    RevokedSession.exists({ tokenHash: sessionFingerprint(token) }),
+  ]);
+  if (signedOut || !user || !user.isActive || (user.tokenVersion ?? 0) !== (payload.v ?? 0)) {
     return next(ApiError.unauthorized('Your session has expired. Please sign in again.'));
   }
 

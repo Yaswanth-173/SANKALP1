@@ -540,6 +540,18 @@ export async function addReview(req, res) {
 
 /* ================= Supplier self-service ================= */
 
+/**
+ * The stock label for a counted quantity, using the same rule as placing and
+ * cancelling orders: 0 = out of stock, 1-3 = limited. A shop that does not
+ * count stock (null) keeps the label it chose.
+ */
+function stockStatusFor(quantity, chosen) {
+  if (quantity == null) return chosen;
+  if (quantity <= 0) return 'OUT_OF_STOCK';
+  if (quantity <= 3) return 'LIMITED';
+  return chosen === 'OUT_OF_STOCK' || chosen === 'LIMITED' ? 'IN_STOCK' : chosen;
+}
+
 async function mySupplier(userId) {
   const supplier = await Supplier.findOne({ user: userId });
   if (!supplier) throw ApiError.notFound('No supplier account registered for this user');
@@ -593,7 +605,7 @@ export async function addSupplierMaterial(req, res) {
           supplier: supplier._id,
           material: materialId,
           minimumOrderQuantity,
-          inventory: { quantity: quantity ?? null, stockStatus, lastUpdatedAt: now, source: 'supplier', verified: true },
+          inventory: { quantity: quantity ?? null, stockStatus: stockStatusFor(quantity ?? null, stockStatus), lastUpdatedAt: now, source: 'supplier', verified: true },
           price: { price, unit: fields.unit, minimumQuantity: minimumOrderQuantity, updatedAt: now, source: 'supplier', verified: true },
         },
       ],
@@ -764,7 +776,7 @@ export async function updateStock(req, res) {
   const { available, stockStatus, quantity } = req.body;
   if (available !== undefined) listing.available = available;
   if (quantity !== undefined) listing.inventory.quantity = quantity;
-  if (stockStatus !== undefined) listing.inventory.stockStatus = stockStatus;
+  listing.inventory.stockStatus = stockStatusFor(listing.inventory.quantity, stockStatus ?? listing.inventory.stockStatus);
   listing.inventory.lastUpdatedAt = new Date();
   listing.inventory.source = 'supplier';
   listing.inventory.verified = true;

@@ -8,7 +8,8 @@ import { notifyAdminsOfApplication } from '../services/partner.service.js';
 import { clearLoginLock } from '../middleware/rateLimiter.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
-import { endSession, startSession } from '../utils/session.js';
+import { RevokedSession } from '../models/RevokedSession.js';
+import { SESSION_COOKIE, endSession, readSession, sessionFingerprint, startSession } from '../utils/session.js';
 
 const BCRYPT_ROUNDS = 12;
 // Compared against when an account doesn't exist, so response time doesn't reveal it.
@@ -251,6 +252,22 @@ export async function login(req, res) {
 
 /** POST /api/auth/logout */
 export async function logout(req, res) {
+  // Clearing the cookie is not enough: a copy of the token would keep working
+  // until it expires. Remember its fingerprint so requireAuth refuses it.
+  const token = req.cookies?.[SESSION_COOKIE];
+  let payload = null;
+  try {
+    payload = token ? readSession(token) : null;
+  } catch {
+    // Already expired or not ours: nothing to revoke.
+  }
+  if (payload?.exp) {
+    await RevokedSession.updateOne(
+      { tokenHash: sessionFingerprint(token) },
+      { $setOnInsert: { expiresAt: new Date(payload.exp * 1000) } },
+      { upsert: true },
+    ).catch((err) => console.error(`[auth] could not revoke session: ${err.message}`));
+  }
   endSession(res);
   sendSuccess(res, { message: 'Signed out' });
 }

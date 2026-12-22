@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 
@@ -23,7 +24,8 @@ export function startSession(res, user, { remember = false } = {}) {
   const token = jwt.sign(
     { sub: user._id.toString(), role: user.role, v: user.tokenVersion ?? 0 },
     env.JWT_SECRET,
-    { expiresIn: `${days}d`, issuer: 'sankalp-api' },
+    // jwtid makes every session token unique, so signing out one device never matches another.
+    { expiresIn: `${days}d`, issuer: 'sankalp-api', jwtid: crypto.randomUUID() },
   );
   // "Remember me" persists for 30 days; otherwise a browser-session cookie.
   res.cookie(SESSION_COOKIE, token, cookieOptions(remember ? days * DAY_MS : undefined));
@@ -35,4 +37,9 @@ export function endSession(res) {
 
 export function readSession(token) {
   return jwt.verify(token, env.JWT_SECRET, { issuer: 'sankalp-api' });
+}
+
+/** One-way fingerprint of a session token, so a signed-out token can be refused without storing it. */
+export function sessionFingerprint(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
 }

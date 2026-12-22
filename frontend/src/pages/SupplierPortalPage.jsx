@@ -165,12 +165,15 @@ function MaterialRow({ item, onChanged }) {
   const savePrice = () =>
     run('price', () => apiFetch(`/api/supplier-materials/${item.id}/price`, { method: 'POST', body: JSON.stringify({ price: Number(price), unit: item.unit }) }))
   const saveStock = () =>
-    run('stock', () =>
-      apiFetch(`/api/supplier-materials/${item.id}/stock`, {
+    run('stock', async () => {
+      const data = await apiFetch(`/api/supplier-materials/${item.id}/stock`, {
         method: 'PATCH',
         body: JSON.stringify({ stockStatus: stock.stockStatus, quantity: stock.quantity === '' ? null : Number(stock.quantity), available: stock.available }),
-      }),
-    )
+      })
+      // The server sets the label from the count (0 = out of stock, 1-3 = limited).
+      if (data.listing?.stockStatus) setStock((s) => ({ ...s, stockStatus: data.listing.stockStatus }))
+      return data
+    })
 
   return (
     <div className={`${card} p-4`}>
@@ -322,9 +325,12 @@ function Materials() {
       ) : items.length === 0 ? (
         <p className="py-6 text-center text-sm text-ink/45">You haven't listed any materials yet. Add your first one above.</p>
       ) : (
-        <div className="grid gap-3 xl:grid-cols-2">
-          {items.map((item) => <MaterialRow key={item.id} item={item} onChanged={reload} />)}
-        </div>
+        <>
+          <p className="mb-3 text-xs text-ink/50">When you enter a quantity, the stock label follows it: 0 shows as Out of stock, 1 to 3 as Limited.</p>
+          <div className="grid gap-3 xl:grid-cols-2">
+            {items.map((item) => <MaterialRow key={item.id} item={item} onChanged={reload} />)}
+          </div>
+        </>
       )}
     </div>
   )
