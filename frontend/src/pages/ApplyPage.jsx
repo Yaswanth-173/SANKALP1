@@ -239,6 +239,7 @@ function ApplyPage() {
   return (
     <AuthLayout
       wide
+      stageRole={type ?? undefined}
       eyebrow="Partner application"
       title={title}
       subtitle={subtitle}

@@ -800,3 +800,437 @@ body {
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------
+   Sign-in pages: every kind of account has its own colour, taken from
+   the landing page's evening sky - gold (homeowner), sunset orange
+   (supervisor), dusk violet (contractor) and night blue (supplier).
+   The colours are registered so they glide into each other when the
+   account type changes.
+   ------------------------------------------------------------------ */
+@property --role-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f6c453;
+}
+@property --role-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff9f43;
+}
+@property --role-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f8d179;
+}
+@property --role-on {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #05070f;
+}
+
+.role-theme {
+  --role-a: #f6c453;
+  --role-b: #ff9f43;
+  --role-ink: #f8d179;
+  --role-on: #05070f;
+  transition: --role-a 0.9s ease, --role-b 0.9s ease, --role-ink 0.9s ease, --role-on 0.9s ease;
+}
+.role-theme[data-role="supervisor"] {
+  --role-a: #ff9f43;
+  --role-b: #ff5f6d;
+  --role-ink: #ffb877;
+}
+.role-theme[data-role="contractor"] {
+  --role-a: #b49cff;
+  --role-b: #f472b6;
+  --role-ink: #cbb9ff;
+}
+.role-theme[data-role="supplier"] {
+  --role-a: #6ea8ff;
+  --role-b: #2dd4bf;
+  --role-ink: #9cc3ff;
+}
+:root[data-theme="light"] .role-theme {
+  --role-a: #eab424;
+  --role-b: #f08a24;
+  --role-ink: #8a5d04;
+  --role-on: #1a1405;
+}
+:root[data-theme="light"] .role-theme[data-role="supervisor"] {
+  --role-a: #f28a1e;
+  --role-b: #e8475a;
+  --role-ink: #a34a06;
+  --role-on: #1a0d02;
+}
+:root[data-theme="light"] .role-theme[data-role="contractor"] {
+  --role-a: #7c3aed;
+  --role-b: #be185d;
+  --role-ink: #6d28d9;
+  --role-on: #ffffff;
+}
+:root[data-theme="light"] .role-theme[data-role="supplier"] {
+  --role-a: #2563eb;
+  --role-b: #0f766e;
+  --role-ink: #1d4ed8;
+  --role-on: #ffffff;
+}
+
+/* Text filled with the account colour, the light slowly moving across it. */
+.role-gradient-text {
+  background-image: linear-gradient(100deg, var(--role-ink) 0%, var(--role-a) 30%, var(--role-b) 62%, var(--role-ink) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: role-pan 7s linear infinite;
+}
+:root[data-theme="light"] .role-gradient-text {
+  background-image: linear-gradient(
+    100deg,
+    var(--role-ink) 0%,
+    color-mix(in oklab, var(--role-b) 72%, #000) 38%,
+    color-mix(in oklab, var(--role-a) 70%, #000) 68%,
+    var(--role-ink) 100%
+  );
+}
+@keyframes role-pan {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+/* The sign-in card: a band of the account colour runs round its edge. */
+.role-edge {
+  position: relative;
+  isolation: isolate;
+}
+.role-edge::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--edge-angle, 0deg),
+    transparent 0deg,
+    var(--role-a) 50deg,
+    transparent 120deg,
+    transparent 190deg,
+    var(--role-b) 250deg,
+    transparent 320deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: fx-edge-turn 6s linear infinite;
+  opacity: 0.85;
+}
+/* ...and a soft light follows the pointer across it. */
+.role-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--gx, 50%) var(--gy, -40%),
+    color-mix(in oklab, var(--role-a) 14%, transparent),
+    transparent 65%
+  );
+}
+
+/* Form fields and the tick box take the account colour. */
+.role-theme .role-form input:not([type="checkbox"]):focus {
+  border-color: color-mix(in oklab, var(--role-a) 80%, transparent) !important;
+  --tw-ring-color: color-mix(in oklab, var(--role-a) 24%, transparent) !important;
+}
+.role-theme .role-form input[type="checkbox"] {
+  accent-color: var(--role-a);
+}
+
+/* Drifting lights behind the form, in the account colours. */
+.role-glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  will-change: transform;
+  opacity: 0.55;
+}
+.role-glow-a {
+  width: 30rem;
+  height: 30rem;
+  top: -9rem;
+  right: -10rem;
+  background: radial-gradient(circle, color-mix(in oklab, var(--role-a) 45%, transparent), transparent 68%);
+  animation: auth-drift-a 14s ease-in-out infinite alternate;
+}
+.role-glow-b {
+  width: 26rem;
+  height: 26rem;
+  bottom: -10rem;
+  left: -8rem;
+  background: radial-gradient(circle, color-mix(in oklab, var(--role-b) 38%, transparent), transparent 68%);
+  animation: auth-drift-b 17s ease-in-out infinite alternate;
+}
+:root[data-theme="light"] .role-glow {
+  opacity: 0.35;
+}
+
+/* The main button breathes a glow in the account colour. */
+.role-button {
+  background-image: linear-gradient(100deg, var(--role-a), var(--role-b), var(--role-a));
+  background-size: 200% 100%;
+  color: var(--role-on);
+  animation: role-pan-btn 5s ease-in-out infinite alternate, role-breathe 2.8s ease-in-out infinite;
+}
+@keyframes role-pan-btn {
+  to {
+    background-position: 100% 0;
+  }
+}
+@keyframes role-breathe {
+  0%,
+  100% {
+    box-shadow: 0 12px 28px -14px color-mix(in oklab, var(--role-a) 85%, transparent);
+  }
+  50% {
+    box-shadow: 0 16px 40px -10px color-mix(in oklab, var(--role-b) 95%, transparent);
+  }
+}
+
+/* ---- Moving parts of the account scenes ---- */
+.rs-float {
+  animation: rs-float var(--t, 5s) ease-in-out var(--d, 0s) infinite;
+}
+@keyframes rs-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(var(--dy, -10px));
+  }
+}
+.rs-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: rs-sway var(--t, 4s) ease-in-out var(--d, 0s) infinite;
+}
+@keyframes rs-sway {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+.rs-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rs-ping var(--t, 2.4s) cubic-bezier(0, 0, 0.2, 1) var(--d, 0s) infinite;
+}
+@keyframes rs-ping {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.rs-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rs-spin var(--t, 0.9s) linear infinite;
+}
+@keyframes rs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.rs-road {
+  animation: rs-road 0.9s linear infinite;
+}
+@keyframes rs-road {
+  to {
+    transform: translateX(-60px);
+  }
+}
+.rs-speed {
+  animation: rs-speed var(--t, 1.1s) linear var(--d, 0s) infinite;
+}
+@keyframes rs-speed {
+  0% {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateX(-160px);
+    opacity: 0;
+  }
+}
+.rs-bob {
+  animation: rs-bob 0.45s ease-in-out infinite alternate;
+}
+@keyframes rs-bob {
+  to {
+    transform: translateY(-1.6px);
+  }
+}
+.rs-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rs-puff 1.8s ease-out var(--d, 0s) infinite;
+}
+@keyframes rs-puff {
+  0% {
+    transform: translate(0, 0) scale(0.4);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(-70px, -26px) scale(2.2);
+    opacity: 0;
+  }
+}
+.rs-beam {
+  animation: rs-beam 2.2s ease-in-out infinite;
+}
+@keyframes rs-beam {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+/* Hammer: a quick strike, then a slow lift. The sparks flash on impact. */
+.rs-hammer {
+  transform-box: view-box;
+  transform-origin: 550px 352px;
+  animation: rs-hammer 1.6s cubic-bezier(0.5, 0, 0.75, 0) infinite;
+}
+@keyframes rs-hammer {
+  0% {
+    transform: rotate(-38deg);
+  }
+  38% {
+    transform: rotate(1.5deg);
+  }
+  44% {
+    transform: rotate(-3deg);
+  }
+  100% {
+    transform: rotate(-38deg);
+  }
+}
+.rs-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: rs-spark 1.6s ease-out infinite;
+}
+@keyframes rs-spark {
+  0%,
+  36% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  70% {
+    opacity: 0;
+    transform: translate(var(--sx, 0), var(--sy, -20px)) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* A shooting star now and then. */
+.rs-shoot {
+  opacity: 0;
+  animation: rs-shoot var(--t, 7s) ease-in var(--d, 0s) infinite;
+}
+@keyframes rs-shoot {
+  0%,
+  86% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-260px, 130px);
+  }
+}
+/* Small looping bars and dots on the floating cards. */
+.rs-bar {
+  transform-origin: left center;
+  animation: rs-bar var(--t, 3.6s) cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) infinite;
+}
+@keyframes rs-bar {
+  0% {
+    transform: scaleX(0.08);
+  }
+  55%,
+  85% {
+    transform: scaleX(var(--to, 1));
+  }
+  100% {
+    transform: scaleX(0.08);
+  }
+}
+.rs-dot {
+  animation: rs-dot 2.4s ease-in-out var(--d, 0s) infinite;
+}
+@keyframes rs-dot {
+  0%,
+  15% {
+    background: color-mix(in oklab, var(--color-ink) 14%, transparent);
+    transform: scale(0.85);
+  }
+  25%,
+  80% {
+    background: var(--role-a);
+    transform: scale(1);
+  }
+  100% {
+    background: color-mix(in oklab, var(--color-ink) 14%, transparent);
+    transform: scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-gradient-text,
+  .role-button,
+  .role-edge::before,
+  .role-glow {
+    animation: none;
+  }
+}
+@keyframes rs-grid {
+  to {
+    background-position: 0 56px;
+  }
+}
+
+/* Inside the sign-in pages the pointer light, grid and card glow use the account colour. */
+.role-theme {
+  --spot: color-mix(in oklab, var(--role-a) 15%, transparent);
+  --grid-line: color-mix(in oklab, var(--role-a) 60%, transparent);
+}
+.role-theme .spot-card::before {
+  background: radial-gradient(220px circle at var(--gx, 50%) var(--gy, 50%), var(--role-a), transparent 65%);
+}

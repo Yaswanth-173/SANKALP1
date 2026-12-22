@@ -126,6 +126,7 @@ function ForgotPasswordPage() {
 
   return (
     <AuthLayout
+      stageRole={byId ? portal.key : undefined}
       title={
         step === 'email'
           ? t('auth.forgot.step1Title')

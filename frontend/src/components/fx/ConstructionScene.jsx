@@ -16,7 +16,7 @@ function rng(seed) {
   }
 }
 
-function makeStars({ seed, count, x0, x1, y0, y1 }) {
+export function makeStars({ seed, count, x0, x1, y0, y1 }) {
   const r = rng(seed)
   return Array.from({ length: count }, () => ({
     x: x0 + r() * (x1 - x0),
@@ -28,7 +28,7 @@ function makeStars({ seed, count, x0, x1, y0, y1 }) {
   }))
 }
 
-function makeSkyline({ seed, x0, x1, baseY, minH, maxH, minW = 34, maxW = 96, windowChance = 0.32, antennas = true }) {
+export function makeSkyline({ seed, x0, x1, baseY, minH, maxH, minW = 34, maxW = 96, windowChance = 0.32, antennas = true }) {
   const r = rng(seed)
   const buildings = []
   const windows = []
@@ -53,7 +53,7 @@ function makeSkyline({ seed, x0, x1, baseY, minH, maxH, minW = 34, maxW = 96, wi
   return { buildings, windows }
 }
 
-function Stars({ stars }) {
+export function Stars({ stars }) {
   return (
     <g style={{ opacity: 'var(--star-opacity)' }}>
       {stars.map((s, i) => (
@@ -71,7 +71,7 @@ function Stars({ stars }) {
   )
 }
 
-function Skyline({ data, fill, baseY }) {
+export function Skyline({ data, fill, baseY }) {
   return (
     <g>
       {data.buildings.map((b, i) => (
@@ -103,7 +103,7 @@ function Skyline({ data, fill, baseY }) {
   )
 }
 
-function Cloud({ x, y, s = 1, d = 0, t = 70, dx = 140 }) {
+export function Cloud({ x, y, s = 1, d = 0, t = 70, dx = 140 }) {
   return (
     <g className="fx-drift" style={{ '--d': `${d}s`, '--t': `${t}s`, '--dx': `${dx}px` }}>
       <g transform={`translate(${x} ${y}) scale(${s})`} fill="var(--cloud)">

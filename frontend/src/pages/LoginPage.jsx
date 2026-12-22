@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CircleCheck, Hammer, HardHat, House, Store } from 'lucide-react'
+import { ArrowRight, CircleCheck, Hammer, HardHat, House, Store } from 'lucide-react'
 import AuthLayout from '../components/AuthLayout.jsx'
 import FormField from '../components/FormField.jsx'
 import PasswordToggle from '../components/PasswordToggle.jsx'
 import Spinner from '../components/Spinner.jsx'
+import { Magnetic } from '../components/fx/interactive.jsx'
 import { validateLogin } from '../utils/validators.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useTranslation } from '../i18n/index.js'
@@ -21,17 +22,40 @@ const PORTAL_LOOK = {
   supplier: { icon: Store, hint: 'I sell building materials' },
 }
 
-/** Homeowner / Supervisor / Contractor / Supplier. Partners sign in with their Sankalp ID. */
+const RAYS = Array.from({ length: 8 }, (_, i) => (Math.PI * 2 * i) / 8)
+
+/**
+ * Homeowner / Supervisor / Contractor / Supplier, each in its own colour.
+ * Picking one slides the highlight across, ripples from where you clicked
+ * and throws sparks from its icon. Partners sign in with their Sankalp ID.
+ */
 function PortalOptions({ value, onChange }) {
   const refs = useRef([])
+  const [ripple, setRipple] = useState(null)
+
+  const choose = (key, el, e) => {
+    const r = el.getBoundingClientRect()
+    // Keyboard picks have no pointer position: use the middle of the card.
+    const x = e && e.clientX ? e.clientX : r.left + r.width / 2
+    const y = e && e.clientY ? e.clientY : r.top + r.height / 2
+    setRipple({ key, x: x - r.left, y: y - r.top, id: Date.now() })
+    onChange(key, { x, y, id: Date.now() })
+  }
   const move = (e, i) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
     if (!step) return
     e.preventDefault()
     const next = (i + step + PORTALS.length) % PORTALS.length
-    onChange(PORTALS[next].key)
+    choose(PORTALS[next].key, refs.current[next])
     refs.current[next]?.focus()
   }
+  const glow = (e) => {
+    const el = e.currentTarget
+    const r = el.getBoundingClientRect()
+    el.style.setProperty('--gx', `${e.clientX - r.left}px`)
+    el.style.setProperty('--gy', `${e.clientY - r.top}px`)
+  }
+
   return (
     <div role="radiogroup" aria-label="Sign in as" className="grid grid-cols-2 gap-2.5">
       {PORTALS.map((p, i) => {
@@ -45,29 +69,73 @@ function PortalOptions({ value, onChange }) {
             role="radio"
             aria-checked={active}
             tabIndex={active ? 0 : -1}
-            onClick={() => onChange(p.key)}
+            data-role={p.key}
+            onClick={(e) => !active && choose(p.key, e.currentTarget, e)}
             onKeyDown={(e) => move(e, i)}
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-            className={`relative flex min-h-[4.75rem] items-start gap-3 rounded-2xl border p-3 text-left outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-gold-500/60 ${
-              active ? 'border-gold-500/70' : 'border-ink/10 bg-ink/[0.02] hover:border-gold-500/35'
+            onPointerMove={glow}
+            initial={{ opacity: 0, y: 16, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 24, delay: 0.25 + i * 0.07 }}
+            className={`role-theme spot-card relative flex min-h-[4.9rem] items-start gap-3 overflow-hidden rounded-2xl border p-3 text-left outline-none transition-[border-color,background-color] duration-300 focus-visible:ring-2 focus-visible:ring-[color:var(--role-a)] ${
+              active ? 'border-[color:var(--role-a)]' : 'border-ink/10 bg-ink/[0.025] hover:border-[color:color-mix(in_oklab,var(--role-a)_45%,transparent)]'
             }`}
           >
             {active && (
               <motion.span
                 layoutId="portal-option"
                 aria-hidden="true"
-                className="absolute inset-0 rounded-2xl bg-gold-500/[0.11] shadow-[0_10px_30px_-12px_rgba(217,162,62,0.55)]"
-                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                className="absolute inset-0 rounded-2xl"
+                style={{
+                  background: 'linear-gradient(135deg, color-mix(in oklab, var(--role-a) 22%, transparent), color-mix(in oklab, var(--role-b) 10%, transparent))',
+                  boxShadow: '0 14px 34px -14px var(--role-a), inset 0 1px 0 color-mix(in oklab, var(--role-a) 40%, transparent)',
+                }}
+                transition={{ type: 'spring', stiffness: 320, damping: 28 }}
               />
             )}
-            <span
-              className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-300 ${
-                active ? 'bg-gold-500 text-charcoal' : 'bg-ink/[0.07] text-ink/60'
-              }`}
-            >
-              <Icon className="h-5 w-5" strokeWidth={1.9} />
+            <AnimatePresence>
+              {ripple?.key === p.key && (
+                <motion.span
+                  key={ripple.id}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute h-10 w-10 rounded-full"
+                  style={{ left: ripple.x - 20, top: ripple.y - 20, background: 'radial-gradient(circle, var(--role-a), transparent 70%)' }}
+                  initial={{ scale: 0, opacity: 0.75 }}
+                  animate={{ scale: 9, opacity: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.85, ease: 'easeOut' }}
+                />
+              )}
+            </AnimatePresence>
+            <span className="relative shrink-0">
+              <motion.span
+                key={active ? 'on' : 'off'}
+                initial={active ? { scale: 0.5, rotate: -40 } : false}
+                animate={active ? { scale: [0.5, 1.28, 0.94, 1], rotate: [-40, 14, -6, 0] } : { scale: 1, rotate: 0 }}
+                transition={{ duration: 0.75, ease: 'easeOut' }}
+                className="flex h-10 w-10 items-center justify-center rounded-xl transition-[background,color] duration-300"
+                style={
+                  active
+                    ? { background: 'linear-gradient(135deg, var(--role-a), var(--role-b))', color: 'var(--role-on)', boxShadow: '0 8px 22px -8px var(--role-a)' }
+                    : { background: 'color-mix(in oklab, var(--role-a) 13%, transparent)', color: 'var(--role-ink)' }
+                }
+              >
+                <Icon className="h-5 w-5" strokeWidth={1.9} />
+              </motion.span>
+              {/* sparks from the icon when it is picked */}
+              {active &&
+                RAYS.map((angle, k) => (
+                  <motion.span
+                    key={`${ripple?.id ?? 0}-${k}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full"
+                    style={{ background: k % 2 ? 'var(--role-b)' : 'var(--role-a)' }}
+                    initial={{ x: -3, y: -3, opacity: 0, scale: 1 }}
+                    animate={{ x: Math.cos(angle) * 34 - 3, y: Math.sin(angle) * 34 - 3, opacity: [0, 1, 0], scale: [1, 1.2, 0.3] }}
+                    transition={{ duration: 0.7, ease: 'easeOut', delay: 0.05 }}
+                  />
+                ))}
             </span>
             <span className="relative min-w-0 pr-4">
               <span className="block text-[14px] font-semibold text-ink">{p.label}</span>
@@ -77,11 +145,12 @@ function PortalOptions({ value, onChange }) {
               {active && (
                 <motion.span
                   aria-hidden="true"
-                  initial={{ scale: 0, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
+                  initial={{ scale: 0, opacity: 0, rotate: -90 }}
+                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
                   exit={{ scale: 0, opacity: 0 }}
-                  transition={{ type: 'spring', stiffness: 520, damping: 24 }}
-                  className="absolute right-2.5 top-2.5 text-gold-400"
+                  transition={{ type: 'spring', stiffness: 520, damping: 22, delay: 0.1 }}
+                  className="absolute right-2.5 top-2.5"
+                  style={{ color: 'var(--role-ink)' }}
                 >
                   <CircleCheck className="h-4 w-4" strokeWidth={2.2} />
                 </motion.span>
@@ -91,6 +160,24 @@ function PortalOptions({ value, onChange }) {
         )
       })}
     </div>
+  )
+}
+
+/** Swaps words with a short blur-and-slide whenever `k` changes. */
+function Swap({ k, children, className = '' }) {
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.span
+        key={k}
+        className={`inline-block ${className}`}
+        initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }}
+        transition={{ duration: 0.28, ease: 'easeOut' }}
+      >
+        {children}
+      </motion.span>
+    </AnimatePresence>
   )
 }
 
@@ -109,8 +196,11 @@ function LoginPage() {
   const [status, setStatus] = useState('idle') // idle | submitting | error
   const [formError, setFormError] = useState('')
   const [suggestPortal, setSuggestPortal] = useState(null)
+  const [burst, setBurst] = useState(null)
 
-  const switchPortal = (key) => {
+  const switchPortal = (key, from) => {
+    if (key === portal) return
+    if (from) setBurst(from)
     setParams(key === 'homeowner' ? {} : { as: key }, { replace: true })
     setForm((prev) => ({ ...prev, email: '' }))
     setErrors({})
@@ -188,24 +278,29 @@ function LoginPage() {
 
   return (
     <AuthLayout
+      role={portal}
+      onRoleChange={(key) => switchPortal(key)}
+      burst={burst}
       title={t('auth.login.title')}
-      subtitle={byId ? current.blurb : t('auth.login.subtitle')}
+      subtitle={<Swap k={portal}>{byId ? current.blurb : t('auth.login.subtitle')}</Swap>}
       footer={
-        byId ? (
-          <>
-            Not approved yet?{' '}
-            <Link to={`/apply?type=${portal}`} className="font-medium text-gold-400 hover:text-gold-300">
-              Apply as a {portal === 'supplier' ? 'material supplier' : current.label.toLowerCase()}
-            </Link>
-          </>
-        ) : (
-          <>
-            {t('auth.login.newToSankalp')}{' '}
-            <Link to="/signup" className="font-medium text-gold-400 hover:text-gold-300">
-              {t('auth.login.createAccount')}
-            </Link>
-          </>
-        )
+        <Swap k={byId ? portal : 'homeowner'}>
+          {byId ? (
+            <>
+              Not approved yet?{' '}
+              <Link to={`/apply?type=${portal}`} className="font-medium text-[color:var(--role-ink)] underline-offset-4 hover:underline">
+                Apply as a {portal === 'supplier' ? 'material supplier' : current.label.toLowerCase()}
+              </Link>
+            </>
+          ) : (
+            <>
+              {t('auth.login.newToSankalp')}{' '}
+              <Link to="/signup" className="font-medium text-[color:var(--role-ink)] underline-offset-4 hover:underline">
+                {t('auth.login.createAccount')}
+              </Link>
+            </>
+          )}
+        </Swap>
       }
     >
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
@@ -225,7 +320,7 @@ function LoginPage() {
               <button
                 type="button"
                 onClick={() => switchPortal(suggestPortal)}
-                className="mt-1.5 font-semibold text-gold-300 underline underline-offset-2 hover:text-gold-200"
+                className="mt-1.5 font-semibold text-[color:var(--role-ink)] underline underline-offset-2"
               >
                 Sign in as {portalOf(suggestPortal).label.toLowerCase()} instead
               </button>
@@ -235,11 +330,12 @@ function LoginPage() {
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={byId ? 'id' : 'email'}
-            initial={{ opacity: 0, x: 14 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -14 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
+            key={byId ? `id-${portal}` : 'email'}
+            style={{ transformPerspective: 700 }}
+            initial={{ opacity: 0, rotateX: -80, y: -8 }}
+            animate={{ opacity: 1, rotateX: 0, y: 0 }}
+            exit={{ opacity: 0, rotateX: 80, y: 8 }}
+            transition={{ duration: 0.32, ease: 'easeOut' }}
           >
         {byId ? (
           <FormField
@@ -298,23 +394,28 @@ function LoginPage() {
               type="checkbox"
               checked={remember}
               onChange={(e) => setRemember(e.target.checked)}
-              className="h-4 w-4 rounded border-ink/20 bg-navy-900 accent-gold-500"
+              className="h-4 w-4 rounded border-ink/20 bg-navy-900"
             />
             {t('auth.login.rememberMe')}
           </label>
-          <Link to={byId ? `/forgot-password?as=${portal}` : '/forgot-password'} className="text-gold-400 hover:text-gold-300">
+          <Link to={byId ? `/forgot-password?as=${portal}` : '/forgot-password'} className="text-[color:var(--role-ink)] underline-offset-4 hover:underline">
             {t('auth.login.forgotPassword')}
           </Link>
         </div>
 
-        <button
-          type="submit"
-          disabled={status === 'submitting'}
-          className="btn-shine group relative mt-2 flex h-11 items-center justify-center gap-2 overflow-hidden rounded-xl bg-gold-500 text-sm font-semibold text-charcoal shadow-[0_12px_28px_-12px_rgba(217,162,62,0.8)] transition-all duration-300 hover:bg-gold-400 hover:shadow-[0_16px_34px_-12px_rgba(217,162,62,0.95)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
-        >
-          {status === 'submitting' && <Spinner className="h-4 w-4" />}
-          {status === 'submitting' ? t('auth.login.submitting') : byId ? `Sign in as ${current.label.toLowerCase()}` : t('auth.login.submit')}
-        </button>
+        <Magnetic strength={0.12} className="mt-2 block! w-full">
+          <button
+            type="submit"
+            disabled={status === 'submitting'}
+            className="role-button btn-shine group relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl text-sm font-semibold transition-transform duration-200 hover:scale-[1.015] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {status === 'submitting' && <Spinner className="h-4 w-4" />}
+            <Swap k={status === 'submitting' ? 'busy' : portal}>
+              {status === 'submitting' ? t('auth.login.submitting') : byId ? `Sign in as ${current.label.toLowerCase()}` : t('auth.login.submit')}
+            </Swap>
+            {status !== 'submitting' && <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />}
+          </button>
+        </Magnetic>
       </form>
     </AuthLayout>
   )
