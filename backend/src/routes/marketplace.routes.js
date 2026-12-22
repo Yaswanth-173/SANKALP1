@@ -14,6 +14,8 @@ materialsRouter.get('/search', validate({ query: v.searchQuery }), m.searchMater
 materialsRouter.get('/listings/:id/price-history', validObjectId('id'), m.listingPriceHistory);
 materialsRouter.get('/orders', requireRole('customer'), m.listOrders);
 materialsRouter.post('/orders', requireRole('customer'), orderLimiter, validate({ body: v.orderSchema }), m.createOrder);
+// Each order can only be cancelled once, and placing orders is rate-limited, so this needs no limiter of its own.
+materialsRouter.post('/orders/:orderId/cancel', requireRole('customer'), validObjectId('orderId'), m.cancelOrder);
 materialsRouter.get('/', validate({ query: v.materialListQuery }), m.listMaterials);
 
 /* /api/suppliers */

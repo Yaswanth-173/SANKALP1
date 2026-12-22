@@ -29,7 +29,7 @@ function NotificationsPanel() {
     >
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/40">Email</p>
       <div className="divide-y divide-[var(--app-line)]">
-        <SettingRow title="Email updates" description="Emails when you're added to a project, a new order arrives or an application needs review.">
+        <SettingRow title="Email updates" description="Emails when you're added to a project, an order arrives or is cancelled, or an application needs review.">
           <Switch checked={emailNotifications} onChange={handleToggle} label="Email updates" />
         </SettingRow>
         <SettingRow

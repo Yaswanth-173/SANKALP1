@@ -238,6 +238,8 @@ const orderSchema = new mongoose.Schema(
       default: undefined,
     },
     status: { type: String, enum: ['placed', 'confirmed', 'delivered', 'cancelled'], default: 'placed' },
+    // Who cancelled it. Orders cancelled before this was recorded have none.
+    cancelledBy: { type: String, enum: ['customer', 'supplier'], default: undefined },
     // No payment provider is integrated; orders are requests, never charged.
     paymentStatus: { type: String, enum: ['pending', 'paid'], default: 'pending' },
   },
@@ -254,6 +256,7 @@ orderSchema.methods.toPublic = function toPublic() {
     isSample: this.isSample,
     totalAmount: this.totalAmount,
     status: this.status,
+    cancelledBy: this.status === 'cancelled' ? (this.cancelledBy ?? null) : null,
     paymentStatus: this.paymentStatus,
     createdAt: this.createdAt,
     items: this.items.map((i) => ({ productName: i.productName, unit: i.unit, unitPrice: i.unitPrice, quantity: i.quantity })),

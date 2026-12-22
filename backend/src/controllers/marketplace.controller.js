@@ -14,7 +14,7 @@ import { Project, nextSeq } from '../models/project.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { todayKey } from './personal.controller.js';
-import { sendNewOrderToSupplier } from '../services/email.service.js';
+import { sendNewOrderToSupplier, sendOrderCancelledToSupplier } from '../services/email.service.js';
 import { appUrl } from '../services/partner.service.js';
 import { notify, wantsEmail } from '../services/notify.js';
 
@@ -374,6 +374,7 @@ export async function createOrder(req, res) {
           notes: `${lines.length} item(s), ₹${total.toFixed(2)}${supplier.source === 'sample' ? ' (sample supplier - no real order sent)' : ''}\nDeliver to: ${delivery.projectName ? `${delivery.projectName} - ` : ''}${delivery.address}`,
           date: todayKey(),
           type: 'delivery',
+          order: created._id,
         },
       ],
       { session },
@@ -389,6 +390,80 @@ export async function createOrder(req, res) {
       : 'Order request sent to the supplier. Payment is arranged directly with them.',
     data: { order: order.toPublic() },
   });
+}
+
+/** Puts the quantities of a cancelled order back into the shop's tracked stock. */
+async function restoreStock(items, session) {
+  for (const item of items.filter((i) => i.supplierMaterial)) {
+    await SupplierMaterial.collection.updateOne(
+      { _id: item.supplierMaterial, 'inventory.quantity': { $ne: null } },
+      [
+        { $set: { 'inventory.quantity': { $add: ['$inventory.quantity', item.quantity] }, 'inventory.lastUpdatedAt': '$$NOW' } },
+        {
+          $set: {
+            'inventory.stockStatus': {
+              $switch: {
+                branches: [
+                  { case: { $lte: ['$inventory.quantity', 0] }, then: 'OUT_OF_STOCK' },
+                  { case: { $lte: ['$inventory.quantity', 3] }, then: 'LIMITED' },
+                  { case: { $in: ['$inventory.stockStatus', ['OUT_OF_STOCK', 'LIMITED']] }, then: 'IN_STOCK' },
+                ],
+                default: '$inventory.stockStatus',
+              },
+            },
+          },
+        },
+      ],
+      { session },
+    );
+  }
+}
+
+/**
+ * Marks the delivery entry the order added to the buyer's calendar, so it
+ * doesn't look like the delivery is still coming. It is kept, not deleted,
+ * because the buyer may have edited it. Orders placed before entries were
+ * linked have none to mark.
+ */
+const CANCELLED_PREFIX = 'Cancelled: ';
+async function markDeliveryCancelled(order, session) {
+  const event = await CalendarEvent.findOne({ user: order.user, order: order._id }).session(session);
+  if (!event || event.title.startsWith(CANCELLED_PREFIX)) return;
+  event.title = `${CANCELLED_PREFIX}${event.title}`.slice(0, 160);
+  await event.save({ session });
+}
+
+const NOT_CANCELLABLE = {
+  confirmed: 'The shop has already confirmed this order. Please call them to cancel it.',
+  delivered: 'This order has already been delivered.',
+  cancelled: 'This order is already cancelled.',
+};
+
+/**
+ * POST /api/materials/orders/:orderId/cancel - the buyer can cancel an order
+ * until the shop confirms it. The status check is part of the update, so a
+ * shop confirming at the same moment can never be overwritten.
+ */
+export async function cancelOrder(req, res) {
+  const order = await withTransaction(async (session) => {
+    const mine = { _id: req.params.orderId, user: req.user._id };
+    const doc = await Order.findOneAndUpdate(
+      { ...mine, status: 'placed' },
+      { $set: { status: 'cancelled', cancelledBy: 'customer' } },
+      { returnDocument: 'after', session },
+    );
+    if (!doc) {
+      const current = await Order.findOne(mine, { status: 1 }).session(session);
+      if (!current) throw ApiError.notFound('Order not found');
+      throw ApiError.conflict(NOT_CANCELLABLE[current.status] ?? 'This order can no longer be cancelled.');
+    }
+    await restoreStock(doc.items, session);
+    await markDeliveryCancelled(doc, session);
+    return doc;
+  });
+
+  if (!order.isSample) await notifySupplierOfCancel(order, req.user);
+  sendSuccess(res, { message: `Order ${order.toPublic().displayId} cancelled`, data: { order: order.toPublic() } });
 }
 
 /* ================= Suppliers (public) ================= */
@@ -586,6 +661,32 @@ async function notifySupplierOfOrder(order, customer) {
   }
 }
 
+/** Tells the supplier the buyer cancelled, the same way as a new order. Best effort. */
+async function notifySupplierOfCancel(order, customer) {
+  try {
+    const supplier = await Supplier.findById(order.supplier, { user: 1, email: 1, businessName: 1 }).populate('user', 'email role preferences');
+    const displayId = order.toPublic().displayId;
+    if (supplier?.user) {
+      await notify([supplier.user], {
+        type: 'order_cancelled',
+        data: { actorName: customer.fullName, displayId },
+        link: '/supplier/orders',
+      });
+      if (!wantsEmail(supplier.user)) return;
+    }
+    const to = supplier?.user?.email ?? supplier?.email;
+    if (!to) return;
+    await sendOrderCancelledToSupplier(to, {
+      businessName: supplier.businessName,
+      customerName: customer.fullName,
+      displayId,
+      ordersUrl: appUrl('/supplier/orders'),
+    });
+  } catch (err) {
+    console.error(`[orders] could not tell the supplier about cancelled order ${order._id}: ${err.message}`);
+  }
+}
+
 // A supplier moves an order forward or cancels it; delivered and cancelled are final.
 const ORDER_FLOW = Object.freeze({ placed: ['confirmed', 'cancelled'], confirmed: ['delivered', 'cancelled'], delivered: [], cancelled: [] });
 
@@ -631,34 +732,15 @@ export async function updateMySupplierOrder(req, res) {
   const order = await withTransaction(async (session) => {
     const doc = await Order.findOne({ _id: req.params.orderId, supplier: supplier._id }).session(session);
     if (!doc) throw ApiError.notFound('Order not found');
+    if (doc.status === 'cancelled' && doc.cancelledBy === 'customer') throw ApiError.conflict('The customer has already cancelled this order.');
     if (!ORDER_FLOW[doc.status]?.includes(status)) throw ApiError.badRequest(`A ${doc.status} order can't be marked ${status}.`);
     doc.status = status;
+    if (status === 'cancelled') doc.cancelledBy = 'supplier';
     await doc.save({ session });
 
     if (status === 'cancelled') {
-      for (const item of doc.items.filter((i) => i.supplierMaterial)) {
-        await SupplierMaterial.collection.updateOne(
-          { _id: item.supplierMaterial, 'inventory.quantity': { $ne: null } },
-          [
-            { $set: { 'inventory.quantity': { $add: ['$inventory.quantity', item.quantity] }, 'inventory.lastUpdatedAt': '$$NOW' } },
-            {
-              $set: {
-                'inventory.stockStatus': {
-                  $switch: {
-                    branches: [
-                      { case: { $lte: ['$inventory.quantity', 0] }, then: 'OUT_OF_STOCK' },
-                      { case: { $lte: ['$inventory.quantity', 3] }, then: 'LIMITED' },
-                      { case: { $in: ['$inventory.stockStatus', ['OUT_OF_STOCK', 'LIMITED']] }, then: 'IN_STOCK' },
-                    ],
-                    default: '$inventory.stockStatus',
-                  },
-                },
-              },
-            },
-          ],
-          { session },
-        );
-      }
+      await restoreStock(doc.items, session);
+      await markDeliveryCancelled(doc, session);
     }
     return doc;
   });

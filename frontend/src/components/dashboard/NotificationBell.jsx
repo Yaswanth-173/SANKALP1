@@ -65,6 +65,8 @@ function describe(n) {
       return { Icon: ShoppingCart, text: `${d.actorName} placed order ${d.displayId}.`, detail: formatINR(d.amount) }
     case 'order_status':
       return { Icon: d.status === 'cancelled' ? PackageX : PackageCheck, text: (ORDER_TEXT[d.status] ?? ORDER_TEXT.confirmed)(d) }
+    case 'order_cancelled':
+      return { Icon: PackageX, text: `${d.actorName} cancelled order ${d.displayId}.` }
     case 'application_received':
       return { Icon: FileUser, text: `New application from ${d.actorName} (${d.role}).` }
     case 'supplier_status':

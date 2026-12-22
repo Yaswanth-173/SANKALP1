@@ -39,6 +39,9 @@ const calendarEventSchema = new mongoose.Schema(
     // Calendar day as 'YYYY-MM-DD' - a date, not an instant, so no timezone drift.
     date: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
     type: { type: String, enum: EVENT_TYPES, default: 'other' },
+    // Set on the delivery entry a material order adds, so cancelling the
+    // order can mark it. Entries people add themselves have none.
+    order: { type: ObjectId, ref: 'Order', default: undefined },
   },
   { timestamps: true },
 );

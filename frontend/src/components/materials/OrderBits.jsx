@@ -1,4 +1,7 @@
-import { cx } from '../app/ui.jsx'
+import { useState } from 'react'
+import { apiFetch } from '../../utils/api.js'
+import { buttonClass, cx } from '../app/ui.jsx'
+import Spinner from '../Spinner.jsx'
 
 const TONE = {
   placed: 'bg-amber-400/10 text-amber-300',
@@ -11,13 +14,69 @@ const LABEL = {
   buyer: { placed: 'Waiting for the shop', confirmed: 'Confirmed', delivered: 'Delivered', cancelled: 'Cancelled' },
   shop: { placed: 'New', confirmed: 'Confirmed', delivered: 'Delivered', cancelled: 'Cancelled' },
 }
+// Who cancelled, when the order says (older orders don't).
+const CANCELLED_BY = {
+  buyer: { customer: 'Cancelled by you', supplier: 'Cancelled by the shop' },
+  shop: { customer: 'Cancelled by customer' },
+}
 
 /** Where an order stands, as a coloured pill. */
-export function OrderStatus({ status, audience = 'buyer', className = '' }) {
+export function OrderStatus({ status, cancelledBy = null, audience = 'buyer', className = '' }) {
+  const label = (status === 'cancelled' && CANCELLED_BY[audience]?.[cancelledBy]) || LABEL[audience]?.[status] || status
   return (
     <span className={cx('inline-flex rounded-full px-2.5 py-1 text-xs font-medium', TONE[status] ?? 'bg-ink/10 text-ink/70', className)}>
-      {LABEL[audience]?.[status] ?? status}
+      {label}
     </span>
+  )
+}
+
+/**
+ * Lets the buyer cancel an order the shop hasn't confirmed yet, after a
+ * second tap. If the shop got there first the server refuses and
+ * `onRefused` gets its reason, so the page can show the real status.
+ */
+export function CancelOrder({ order, onCancelled, onRefused }) {
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (order.status !== 'placed') return null
+
+  const cancel = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const res = await apiFetch(`/api/materials/orders/${order.id}/cancel`, { method: 'POST' })
+      onCancelled(res.order)
+    } catch (err) {
+      if (err.status === 409 || err.status === 404) onRefused(err.message)
+      else setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className={buttonClass('danger', 'sm')}>
+        Cancel order
+      </button>
+    )
+  }
+  return (
+    <div className="mt-2.5 basis-full rounded-lg border border-red-400/25 bg-red-400/[0.06] p-3" role="group" aria-label="Cancel this order">
+      <p className="text-[13px] text-ink/80">
+        {order.isSample ? 'Cancel this order?' : 'Cancel this order? The shop will be told right away.'}
+      </p>
+      {error && <p className="mt-1.5 text-xs text-red-400" role="alert">{error}</p>}
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        <button type="button" onClick={cancel} disabled={busy} className={buttonClass('danger', 'sm')}>
+          {busy && <Spinner className="h-3.5 w-3.5" />}
+          Yes, cancel order
+        </button>
+        <button type="button" onClick={() => { setAsking(false); setError('') }} disabled={busy} className={buttonClass('ghost', 'sm')}>
+          Keep order
+        </button>
+      </div>
+    </div>
   )
 }
 

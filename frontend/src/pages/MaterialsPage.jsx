@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
@@ -6,7 +6,7 @@ import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import Spinner from '../components/Spinner.jsx'
 import CartDrawer from '../components/materials/CartDrawer.jsx'
 import CheckoutDialog from '../components/materials/CheckoutDialog.jsx'
-import { OrderStatus, OrderDelivery } from '../components/materials/OrderBits.jsx'
+import { CancelOrder, OrderStatus, OrderDelivery } from '../components/materials/OrderBits.jsx'
 import MapView from '../components/materials/MapView.jsx'
 import { ShopIcon, CartIcon, SearchIcon, CheckCircleIcon, LocationIcon, StarIcon, TruckIcon } from '../components/materials/materialIcons.jsx'
 import { apiFetch } from '../utils/api.js'
@@ -80,6 +80,12 @@ function MaterialsPage() {
   // The order being confirmed (shop, items, delivery address), or null.
   const [checkout, setCheckout] = useState(null)
   const [toast, setToast] = useState(null)
+  const toastTimer = useRef(null)
+  const showToast = (message) => {
+    clearTimeout(toastTimer.current)
+    setToast(message)
+    toastTimer.current = setTimeout(() => setToast(null), 3200)
+  }
   const [compareIds, setCompareIds] = useState(new Set())
   const [compareOpen, setCompareOpen] = useState(false)
   // ?view=orders (used by order notifications) opens "My orders" with fresh statuses.
@@ -88,6 +94,9 @@ function MaterialsPage() {
   const ordersRequested = searchParams.get('view') === 'orders'
   const [showOrders, setShowOrders] = useState(ordersRequested)
   const [orders, setOrders] = useState([])
+  // Why a cancel was refused (the shop confirmed first), shown under that order.
+  const [orderNotes, setOrderNotes] = useState({})
+  const refreshOrders = () => apiFetch('/api/materials/orders').then((d) => setOrders(d.orders)).catch(() => {})
 
   useEffect(() => {
     if (!ordersRequested) return
@@ -141,8 +150,7 @@ function MaterialsPage() {
     const found = await forwardGeocode(searchLocationText)
     setSearchingLocation(false)
     if (!found) {
-      setToast('Could not find that location. Try a nearby city or pincode instead.')
-      setTimeout(() => setToast(null), 3200)
+      showToast('Could not find that location. Try a nearby city or pincode instead.')
       return
     }
     setCoords({ lat: found.lat, lng: found.lng })
@@ -247,8 +255,7 @@ function MaterialsPage() {
         return next
       })
     }
-    setToast(`Order placed with ${placed.shopName} — check Calendar for delivery`)
-    setTimeout(() => setToast(null), 3200)
+    showToast(`Order placed with ${placed.shopName} — check Calendar for delivery`)
   }
 
   const compareItems = results.filter((r) => compareIds.has(r.supplierMaterialId))
@@ -487,7 +494,21 @@ function MaterialsPage() {
                         <p className="text-xs text-ink/40">{new Date(order.createdAt).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                       </div>
                     </div>
-                    <div className="mt-2"><OrderStatus status={order.status} audience="buyer" /></div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <OrderStatus status={order.status} cancelledBy={order.cancelledBy} audience="buyer" />
+                      <CancelOrder
+                        order={order}
+                        onCancelled={(updated) => {
+                          setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
+                          showToast(`Order ${updated.displayId} cancelled`)
+                        }}
+                        onRefused={(reason) => {
+                          setOrderNotes((prev) => ({ ...prev, [order.id]: reason }))
+                          refreshOrders()
+                        }}
+                      />
+                    </div>
+                    {orderNotes[order.id] && <p className="mt-2 text-xs text-ink/60" role="status">{orderNotes[order.id]}</p>}
                     <div className="mt-2.5 space-y-1 border-t border-ink/5 pt-2.5">
                       {order.items.map((item, i) => (
                         <p key={i} className="text-xs text-ink/55">{item.quantity} × {item.productName} ({item.unit})</p>

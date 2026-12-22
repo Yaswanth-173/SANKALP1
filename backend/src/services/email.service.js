@@ -283,6 +283,22 @@ export function sendNewOrderToSupplier(to, { businessName, customerName, display
   });
 }
 
+/** To a material supplier when the homeowner cancels an order before it was confirmed. */
+export function sendOrderCancelledToSupplier(to, { businessName, customerName, displayId, ordersUrl }) {
+  return deliver({
+    to,
+    subject: `Order ${displayId} was cancelled by ${customerName}`,
+    text: `${customerName} cancelled order ${displayId} with ${businessName} before it was confirmed. Please don't send it. Any stock you track was put back. See your orders at ${ordersUrl}`,
+    html: layout({
+      preheader: `${customerName} cancelled order ${displayId}`,
+      heading: `Order ${escapeHtml(displayId)} cancelled`,
+      body: `<strong>${escapeHtml(customerName)}</strong> cancelled order ${escapeHtml(displayId)} with <strong>${escapeHtml(businessName)}</strong> before it was confirmed, so please don't send it. Any stock you track in Sankalp was put back. Your orders: ${link(ordersUrl)}.`,
+      footnote: 'You can turn these emails off in Sankalp under Settings → Notifications → Email updates.',
+    }),
+    devLog: `Order ${displayId} for ${businessName} cancelled by ${customerName}`,
+  });
+}
+
 /** To a supervisor/contractor a homeowner has just added to a project. */
 export function sendAddedToProject(to, { fullName, role, partnerId, ownerName, projectName, loginUrl }) {
   return deliver({

@@ -17,6 +17,7 @@ export const NOTIFICATION_TYPES = Object.freeze([
   'expense_added', // an expense was recorded on your project
   'order_placed', // (supplier) a homeowner placed an order with you
   'order_status', // (homeowner) the supplier confirmed / delivered / cancelled your order
+  'order_cancelled', // (supplier) the homeowner cancelled an order before you confirmed it
   'application_received', // (admin) a new partner application is waiting
   'supplier_status', // (supplier) your listing was verified / rejected / disabled
 ]);

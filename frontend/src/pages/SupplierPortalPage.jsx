@@ -360,6 +360,8 @@ function Orders() {
       reload()
     } catch (err) {
       setMsg({ ok: '', err: err.message })
+      // The customer may have cancelled meanwhile: show the real status.
+      if (err.status === 409) reload()
     } finally {
       setBusy('')
     }
@@ -400,7 +402,7 @@ function Orders() {
                   <p className="font-mono text-sm font-semibold text-ink">{o.displayId}</p>
                   <p className="text-xs text-ink/45">{when(o.createdAt)}</p>
                 </div>
-                <OrderStatus status={o.status} audience="shop" />
+                <OrderStatus status={o.status} cancelledBy={o.cancelledBy} audience="shop" />
               </div>
               {o.customer && (
                 <div className="mt-3 rounded-lg bg-navy-950/50 p-3 text-sm">
