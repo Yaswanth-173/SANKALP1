@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { motion } from 'framer-motion'
 import AnimatedIcon from '../dashboard/AnimatedIcon.jsx'
 import HouseProgress from './HouseProgress.jsx'
-import { CountUp, ProgressRing } from './homeFx.jsx'
+import { CountUp, ProgressRing, usePointerDepth } from './homeFx.jsx'
 import { Badge, formatDay } from '../app/ui.jsx'
 
 const EASE = [0.16, 1, 0.3, 1]
@@ -81,15 +81,17 @@ export default function HomeHero({ firstName, dateLine, project, projectCount = 
   const stageNo = now ? stages.indexOf(now) + 1 : stages.filter((s) => s.status === 'completed').length
   const finished = project && stages.every((s) => s.status === 'completed')
   const progress = project?.progressPercent ?? 0
+  const heroRef = useRef(null)
+  usePointerDepth(heroRef)
 
   return (
-    <section className="home-hero relative isolate overflow-hidden xl:min-h-[372px]">
+    <section ref={heroRef} className="home-hero relative isolate overflow-hidden xl:min-h-[372px]">
       {/* Shooting stars cross the sky now and then (dark theme only). */}
       <span aria-hidden="true" className="home-shoot" style={{ '--sx': '58%', '--sy': '8%', '--sd': '1.5s' }} />
       <span aria-hidden="true" className="home-shoot" style={{ '--sx': '82%', '--sy': '4%', '--sd': '6.5s' }} />
       {wide ? (
         <>
-          <HouseProgress stages={stages} viewBox="-640 0 1200 320" preserveAspectRatio="xMaxYMax slice" className="absolute inset-0 h-full w-full" />
+          <HouseProgress stages={stages} viewBox="-640 0 1200 350" preserveAspectRatio="xMaxYMax slice" className="absolute inset-0 h-full w-full" />
           <div aria-hidden="true" className="home-hero-scrim absolute inset-0" />
         </>
       ) : (
@@ -134,7 +136,7 @@ export default function HomeHero({ firstName, dateLine, project, projectCount = 
 
             <motion.div variants={item} className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
               <div className="flex flex-col items-center">
-                <ProgressRing value={progress} size={104} stroke={9}>
+                <ProgressRing value={progress} size={104} stroke={9} orbit>
                   <span className="text-[26px] font-bold leading-none tracking-tight text-ink">
                     <CountUp value={progress} />
                     <span className="text-[15px] text-ink/55">%</span>

@@ -90,7 +90,7 @@ export function RevealItem({ as = 'li', className = '', x = 0, y = 12, children,
 }
 
 /** Round progress dial that fills to `value` (0–100) with a gold-to-sunset stroke. */
-export function ProgressRing({ value = 0, size = 112, stroke = 9, className = '', children }) {
+export function ProgressRing({ value = 0, size = 112, stroke = 9, className = '', orbit = false, children }) {
   const id = useId().replace(/:/g, '')
   const pct = Math.max(0, Math.min(100, Number(value) || 0))
   const r = (size - stroke) / 2
@@ -131,6 +131,12 @@ export function ProgressRing({ value = 0, size = 112, stroke = 9, className = ''
           className="home-ring-glow"
           style={{ opacity: pct ? 1 : 0 }}
         />
+        {/* a spark that keeps circling the track, so the ring never looks still */}
+        {orbit && (
+          <g className="home-ring-orbit" style={{ transformOrigin: `${size / 2}px ${size / 2}px` }}>
+            <circle cx={size / 2 + r} cy={size / 2} r={stroke / 2.4} fill="var(--home-a)" className="home-ring-spark" />
+          </g>
+        )}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
     </div>
@@ -152,4 +158,38 @@ export function TruckRoad({ className = '' }) {
       </span>
     </div>
   )
+}
+
+/**
+ * Tracks the pointer over an element and sets --px and --py (-1 to 1) on
+ * it, for depth and tilt effects in CSS. Mouse only; nothing happens for
+ * touch or when someone asks for reduced motion.
+ */
+export function usePointerDepth(ref) {
+  const reduce = useReducedMotion()
+  useEffect(() => {
+    const el = ref.current
+    if (!el || reduce) return undefined
+    let frame = 0
+    const set = (x, y) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        el.style.setProperty('--px', x.toFixed(3))
+        el.style.setProperty('--py', y.toFixed(3))
+      })
+    }
+    const move = (e) => {
+      if (e.pointerType !== 'mouse') return
+      const r = el.getBoundingClientRect()
+      set(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1)
+    }
+    const leave = () => set(0, 0)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerleave', leave)
+    return () => {
+      cancelAnimationFrame(frame)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerleave', leave)
+    }
+  }, [ref, reduce])
 }

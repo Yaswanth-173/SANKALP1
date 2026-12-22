@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Cloud, Crane, Skyline, Stars, makeSkyline, makeStars } from '../fx/ConstructionScene.jsx'
 
 /**
@@ -8,10 +8,14 @@ import { Cloud, Crane, Skyline, Stars, makeSkyline, makeStars } from '../fx/Cons
  * (MILESTONES in projects.controller.js): a stage is done at its
  * threshold, the one after it is under way, the rest are still to come.
  *
- * Done stages settle into place one after another, the stage under way is
- * filled up to a glowing work front over its gold dashed outline, and the
- * stages still to come show as a faint dashed blueprint. Colours come from
- * the scene variables in index.css, so it follows the light/dark theme.
+ * When it appears, a scan line draws the plan on a blueprint grid, then
+ * the done stages settle into place one after another. The stage under way
+ * glows: it is filled up to a work front where blocks or bricks keep
+ * landing and a worker hammers, while another worker wheels a barrow past.
+ * Stages still to come stay a faint dashed blueprint. Birds, a passing car
+ * and the crane keep the scene alive, and the layers shift with the
+ * pointer (--px/--py set by usePointerDepth on a parent) for depth.
+ * Colours come from the scene variables in index.css (light/dark theme).
  */
 export const STAGES = [
   { key: 'foundation', label: 'Foundation Work', threshold: 15 },
@@ -188,8 +192,76 @@ const FRONT = {
   plumbing: { x: 322, y: 76, w: 82, h: 196, dir: 'down' },
   finishing: { x: 20, y: 100, w: 500, h: 206, dir: 'right' },
 }
+// The part of the drawing each stage covers, softly lit while it is being built.
+const AURA = {
+  foundation: { x: 122, y: 262, w: 296, h: 46 },
+  plinth: { x: 136, y: 116, w: 268, h: 162 },
+  walls: { x: 130, y: 106, w: 280, h: 166 },
+  electrical: { x: 20, y: 138, w: 396, h: 150 },
+  plumbing: { x: 320, y: 72, w: 86, h: 200 },
+  finishing: { x: 24, y: 96, w: 492, h: 210 },
+}
+const PLANKS = [252, 218, 184, 150, 116]
 
 const EASE = [0.16, 1, 0.3, 1]
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+
+/** Where the work front ends up for a stage under way. */
+function frontOf(stage) {
+  const b = FRONT[stage.key]
+  const f = stage.fraction
+  if (b.dir === 'right') return { x: b.x + b.w * f, y: b.y + b.h / 2 }
+  if (b.dir === 'up') return { x: b.x + b.w / 2, y: b.y + b.h * (1 - f) }
+  return { x: b.x + b.w / 2, y: b.y + b.h * f }
+}
+
+/** Pieces that keep landing at the work front: blocks, column segments, bricks, drops, sparkles. */
+function Drops({ stage }) {
+  const fr = frontOf(stage)
+  let items = []
+  if (stage.key === 'foundation') {
+    const base = clamp(fr.x - 18, 136, 370)
+    items = [0, 1, 2].map((i) => ({ kind: 'block', x: base + i * 12, y: 274, w: 11, h: 12 }))
+  } else if (stage.key === 'plinth') {
+    const y = clamp(fr.y, 130, 266)
+    items = COLS.map((c) => ({ kind: 'block', x: c - 4.5, y: y - 12, w: 9, h: 12 }))
+  } else if (stage.key === 'walls') {
+    const y = clamp(fr.y, 140, 264)
+    items = PANELS.flatMap(([x0, x1]) => [
+      { kind: 'brick', x: x0 + 4, y: y - 7, w: (x1 - x0) / 2 - 6, h: 6 },
+      { kind: 'brick', x: x0 + (x1 - x0) / 2 + 2, y: y - 7, w: (x1 - x0) / 2 - 6, h: 6 },
+    ])
+  } else if (stage.key === 'plumbing') {
+    items = [0, 1, 2].map((i) => ({ kind: 'drop', x: 394, y: clamp(fr.y, 100, 250) + i * 9 }))
+  } else {
+    // electrical and finishing: sparkles where the work is
+    const x = clamp(fr.x, 60, 470)
+    items = [-1, 0, 1].map((i) => ({ kind: 'star', x: x + i * 16, y: 170 + Math.abs(i) * 18 }))
+  }
+  return (
+    <g className="hp-drops">
+      {items.map((it, i) => {
+        const style = { '--i': i }
+        if (it.kind === 'drop') return <circle key={i} className="hp-drip" style={style} cx={it.x} cy={it.y} r="2.2" />
+        if (it.kind === 'star')
+          return (
+            <path
+              key={i}
+              className="hp-twinkle"
+              style={style}
+              d={`M${it.x} ${it.y - 6} L${it.x + 1.6} ${it.y - 1.6} L${it.x + 6} ${it.y} L${it.x + 1.6} ${it.y + 1.6} L${it.x} ${it.y + 6} L${it.x - 1.6} ${it.y + 1.6} L${it.x - 6} ${it.y} L${it.x - 1.6} ${it.y - 1.6}Z`}
+            />
+          )
+        return (
+          <g key={i} className="hp-drop" style={style}>
+            <rect className="hp-piece" x={it.x} y={it.y} width={it.w} height={it.h} rx="1" />
+            <ellipse className="hp-dust" cx={it.x + it.w / 2} cy={it.y + it.h} rx={it.w * 0.9} ry="2.2" />
+          </g>
+        )
+      })}
+    </g>
+  )
+}
 
 /** The built part of the stage under way, and the glowing line where work is happening. */
 function UnderWay({ stage, id, painted, delay }) {
@@ -197,6 +269,7 @@ function UnderWay({ stage, id, painted, delay }) {
   const b = FRONT[stage.key]
   const f = stage.fraction
   const t = { duration: 1.6, delay, ease: EASE }
+  const a = AURA[stage.key]
   let clip
   let line
   let shift
@@ -223,34 +296,150 @@ function UnderWay({ stage, id, painted, delay }) {
           <motion.rect {...rect} initial={initial} animate={animate} transition={t} />
         </clipPath>
       </defs>
+      <rect className="hp-aura hp-built" style={{ '--d': `${delay}s` }} x={a.x} y={a.y} width={a.w} height={a.h} rx="16" />
       <g className="hp-todo hp-wip">
         <Shape id={id} painted={painted} />
       </g>
       <g className="hp-built" clipPath={`url(#${id}-wip)`} style={{ '--d': `${delay}s` }}>
         <Shape id={id} painted={painted} />
       </g>
+      {stage.key === 'electrical' && (
+        <g className="hp-built" style={{ '--d': `${delay}s` }}>
+          <path className="hp-current" d="M106 157 Q132 178 158 170" />
+          <path className="hp-current" d="M86 157 Q60 174 28 166" style={{ animationDelay: '-0.5s' }} />
+        </g>
+      )}
+      <g className="hp-built" style={{ '--d': `${delay + 1.2}s` }}>
+        <Drops stage={stage} />
+      </g>
       <motion.g initial={shift.initial} animate={shift.animate} transition={t}>
         <line className="hp-front" {...line} />
-        {[0, 1, 2, 3].map((i) => (
-          <circle key={i} className="hp-spark" cx={midX + (i - 1.5) * 14} cy={midY} r="1.8" style={{ '--i': i, '--sx': `${(i - 1.5) * 6}px` }} />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <circle key={i} className="hp-spark" cx={midX + (i - 2.5) * 12} cy={midY} r="2" style={{ '--i': i, '--sx': `${(i - 2.5) * 7}px` }} />
         ))}
       </motion.g>
     </>
   )
 }
 
+/** A small site worker in a hard hat. pose "hammer" swings a hammer; "barrow" pushes a wheelbarrow. */
+function Worker({ pose = 'hammer', d = 0 }) {
+  const barrow = pose === 'barrow'
+  return (
+    <g className={barrow ? 'hp-bob' : undefined}>
+      <g transform="translate(-2.5 -11)">
+        <line className={`hp-leg ${barrow ? 'hp-step' : ''}`} x1="0" y1="0" x2="-0.6" y2="11" />
+      </g>
+      <g transform="translate(2.5 -11)">
+        <line className={`hp-leg ${barrow ? 'hp-step hp-step-b' : ''}`} x1="0" y1="0" x2="0.6" y2="11" />
+      </g>
+      <rect className="hp-vest" x="-5" y="-22.5" width="10" height="12.5" rx="2.6" />
+      <rect className="hp-stripe" x="-5" y="-17.4" width="10" height="1.7" />
+      <circle className="hp-skin" cx="0" cy="-26.4" r="3.6" />
+      <path className="hp-helmet" d="M-4.7 -26.8 a4.7 4.7 0 0 1 9.4 0 Z" />
+      <rect className="hp-helmet" x="-5.8" y="-27.4" width="11.6" height="1.5" rx="0.75" />
+      {barrow ? (
+        <>
+          <line className="hp-arm" x1="2" y1="-19" x2="9" y2="-13" />
+          <line className="hp-handle" x1="7" y1="-13.5" x2="14" y2="-9.5" />
+          <path className="hp-tray" d="M12 -12 L30 -12 L26 -4.5 L15 -4.5Z" />
+          <path className="hp-load" d="M14 -12 Q21 -18 28 -12Z" />
+          <line className="hp-handle" x1="16" y1="-4.5" x2="16" y2="-0.5" />
+          <g transform="translate(26.5 -2.8)">
+            <g className="hp-wheel">
+              <circle className="hp-tyre" r="2.8" />
+              <line className="hp-spoke" x1="-2.8" y1="0" x2="2.8" y2="0" />
+            </g>
+          </g>
+        </>
+      ) : (
+        <g transform="translate(3 -20)">
+          <g className="hp-swing" style={{ animationDelay: `${d}s` }}>
+            <line className="hp-arm" x1="0" y1="0" x2="7" y2="3" />
+            <line className="hp-handle" x1="7" y1="3" x2="10" y2="-6" />
+            <rect className="hp-hammer" x="7" y="-9" width="7" height="3.6" rx="0.8" transform="rotate(18 10.5 -7.2)" />
+          </g>
+          <g className="hp-impact" style={{ animationDelay: `${d}s` }}>
+            <path d="M15 -2 l2 -2 M16 1 l3 0 M15 4 l2 2" />
+          </g>
+        </g>
+      )}
+    </g>
+  )
+}
+
+/** Where the hammering worker stands for the stage under way: [x, y, facesLeft]. */
+function hammerSpot(stage) {
+  const fr = frontOf(stage)
+  switch (stage.key) {
+    case 'foundation':
+      return [clamp(fr.x + 16, 150, 424), GROUND, true]
+    case 'plinth':
+    case 'walls': {
+      const plank = [...PLANKS].reverse().find((y) => y >= fr.y - 4) ?? PLANKS[0]
+      return [129, plank, false]
+    }
+    case 'electrical':
+      return [129, 218, false]
+    case 'plumbing':
+      return [312, 113, false]
+    default:
+      return [214, GROUND, false]
+  }
+}
+
+/** A small car with its lights on, driving along the road behind the house. */
+function Car() {
+  return (
+    <g className="hp-car">
+      <g transform={`translate(0 ${GROUND})`}>
+        <path className="hp-beam" d="M27 -7 L78 -15 L78 3 Z" />
+        <path className="hp-carbody" d="M0 -3 V-9 Q1 -11 4 -11 L8 -11 L12 -17 Q13 -18 15 -18 L23 -18 Q25 -18 26 -16 L29 -11 Q30 -10 30 -8 V-3 Z" />
+        <rect className="hp-glass" x="13.5" y="-16" width="5.5" height="4.6" rx="0.8" />
+        <rect className="hp-glass" x="20.3" y="-16" width="5.4" height="4.6" rx="0.8" />
+        <circle className="hp-lit" cx="29" cy="-8" r="1.3" />
+        <circle className="hp-taillight" cx="0.8" cy="-8" r="1.1" />
+        <circle className="hp-tyre" cx="7" cy="-2.6" r="2.8" />
+        <circle className="hp-tyre" cx="24" cy="-2.6" r="2.8" />
+      </g>
+    </g>
+  )
+}
+
+/** A few birds crossing the sky, flapping as they go. */
+function Birds() {
+  return (
+    <g className="hp-birds">
+      {[
+        [0, 52, 1],
+        [16, 44, 0.8],
+        [30, 56, 0.9],
+      ].map(([x, y, s], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${s})`}>
+          <path className="hp-bird" style={{ animationDelay: `${-i * 0.23}s` }} d="M-6 0 Q-3 -4 0 0 Q3 -4 6 0" />
+        </g>
+      ))}
+    </g>
+  )
+}
+
 const SKY = makeStars({ seed: 41, count: 70, x0: -620, x1: 560, y0: 6, y1: 200 })
 const CITY = makeSkyline({ seed: 23, x0: -640, x1: 600, baseY: GROUND, minH: 26, maxH: 104, minW: 24, maxW: 66, windowChance: 0.22 })
+const SCAN = 1.25
 
 export default function HouseProgress({ stages, viewBox = '0 0 560 320', preserveAspectRatio = 'xMidYMax meet', className = '' }) {
   const id = `hp${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const reduce = useReducedMotion()
   const painted = stages[5]?.status === 'completed'
   const finished = stages.every((s) => s.status === 'completed')
   const wip = stages.findIndex((s) => s.status === 'in_progress')
+  const wipStage = wip >= 0 ? stages[wip] : null
   const lit = stages[3]?.status === 'completed'
+  const scan = reduce ? 0 : SCAN
   let order = 0
-  const delays = stages.map((s) => (s.status === 'completed' ? 0.35 + order++ * 0.42 : 0))
-  const wipDelay = 0.35 + order * 0.42
+  const delays = stages.map((s) => (s.status === 'completed' ? scan + 0.1 + order++ * 0.32 : 0))
+  const wipDelay = scan + 0.1 + order * 0.32
+  const spot = wipStage ? hammerSpot(wipStage) : null
 
   return (
     <svg viewBox={viewBox} preserveAspectRatio={preserveAspectRatio} className={`hp-scene ${className}`} aria-hidden="true">
@@ -266,43 +455,120 @@ export default function HouseProgress({ stages, viewBox = '0 0 560 320', preserv
         <pattern id={`${id}-brick`} width="16" height="8" patternUnits="userSpaceOnUse">
           <path d="M0 0.3h16M0 4.3h16M4 0.3v4M12 4.3v4" stroke="var(--steel-soft)" strokeWidth="0.7" opacity="0.55" />
         </pattern>
+        <pattern id={`${id}-grid`} width="12" height="12" patternUnits="userSpaceOnUse" x="0" y="10">
+          <path d="M12 0H0V12" fill="none" stroke="var(--hp-grid)" strokeWidth="0.6" />
+        </pattern>
+        <radialGradient id={`${id}-gridfade`} cx="50%" cy="60%" r="55%">
+          <stop offset="0%" stopColor="#fff" stopOpacity="1" />
+          <stop offset="70%" stopColor="#fff" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <mask id={`${id}-gridmask`} maskContentUnits="userSpaceOnUse">
+          <rect x="70" y="40" width="400" height="262" fill={`url(#${id}-gridfade)`} />
+        </mask>
+        <linearGradient id={`${id}-scanline`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="var(--home-a)" stopOpacity="0" />
+          <stop offset="20%" stopColor="var(--home-a)" stopOpacity="1" />
+          <stop offset="80%" stopColor="var(--home-a)" stopOpacity="1" />
+          <stop offset="100%" stopColor="var(--home-a)" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={`${id}-scanglow`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--home-a)" stopOpacity="0" />
+          <stop offset="100%" stopColor="var(--home-a)" stopOpacity="0.28" />
+        </linearGradient>
+        <clipPath id={`${id}-scan`}>
+          {reduce ? (
+            <rect x="-700" y="-60" width="1400" height="420" />
+          ) : (
+            <motion.rect x="-700" initial={{ y: GROUND + 24, height: 0 }} animate={{ y: -60, height: 420 }} transition={{ duration: scan, ease: [0.45, 0, 0.3, 1] }} width="1400" />
+          )}
+        </clipPath>
       </defs>
 
-      {/* sky */}
-      <Stars stars={SKY} />
-      <circle cx="252" cy="62" r="52" fill={`url(#${id}-moon)`} className="hp-glow" />
-      <circle cx="252" cy="62" r="12" fill="var(--hp-moon)" opacity="0.95" />
-      <Cloud x={180} y={78} s={0.5} t={80} d={-20} dx={120} />
-      <Cloud x={-260} y={60} s={0.7} t={95} d={-50} dx={160} />
-      <g opacity="0.6">
-        <Skyline data={CITY} fill="var(--skyline-far)" baseY={GROUND} />
+      {/* sky: far layer */}
+      <g className="hp-depth" style={{ '--z': 3 }}>
+        <Stars stars={SKY} />
+        <circle cx="252" cy="62" r="52" fill={`url(#${id}-moon)`} className="hp-glow" />
+        <circle cx="252" cy="62" r="12" fill="var(--hp-moon)" opacity="0.95" />
+        <Cloud x={180} y={78} s={0.5} t={80} d={-20} dx={120} />
+        <Cloud x={-260} y={60} s={0.7} t={95} d={-50} dx={160} />
+        <Birds />
       </g>
-      <rect x="-700" y={GROUND} width="1400" height="80" fill="var(--skyline-near)" />
-      <line x1="-700" y1={GROUND} x2="700" y2={GROUND} stroke="var(--steel-soft)" strokeOpacity="0.35" />
-      {lit && <ellipse cx="270" cy="290" rx="210" ry="14" className="hp-halo" />}
 
-      {/* scaffolding while the frame is going up */}
-      {wip >= 1 && wip <= 4 && (
-        <g className="hp-scaffold hp-built" strokeWidth="1.6" style={{ '--d': `${wipDelay}s` }}>
-          <line x1="122" y1={GROUND} x2="122" y2="112" />
-          <line x1="140" y1={GROUND} x2="140" y2="112" />
-          {[252, 218, 184, 150, 116].map((y) => (
-            <line key={y} x1="116" y1={y} x2="146" y2={y} />
-          ))}
+      {/* city and the road behind the house */}
+      <g className="hp-depth" style={{ '--z': 7 }}>
+        <g opacity="0.6">
+          <Skyline data={CITY} fill="var(--skyline-far)" baseY={GROUND} />
+        </g>
+        <Car />
+      </g>
+
+      {/* the plot: ground, house, workers */}
+      <g className="hp-depth" style={{ '--z': 13 }}>
+        <rect x="-700" y={GROUND} width="1400" height="80" fill="var(--skyline-near)" />
+        <line x1="-700" y1={GROUND} x2="700" y2={GROUND} stroke="var(--steel-soft)" strokeOpacity="0.35" />
+        {lit && <ellipse cx="270" cy="290" rx="210" ry="14" className="hp-halo" />}
+
+        <g clipPath={`url(#${id}-scan)`}>
+          {!finished && <rect x="70" y="40" width="400" height="262" fill={`url(#${id}-grid)`} mask={`url(#${id}-gridmask)`} className="hp-grid" />}
+
+          {/* scaffolding while the frame is going up */}
+          {wip >= 1 && wip <= 4 && (
+            <g className="hp-scaffold hp-built" strokeWidth="1.6" style={{ '--d': `${wipDelay}s` }}>
+              <line x1="120" y1={GROUND} x2="120" y2="112" />
+              <line x1="140" y1={GROUND} x2="140" y2="112" />
+              {PLANKS.map((y) => (
+                <line key={y} x1="114" y1={y} x2="146" y2={y} />
+              ))}
+            </g>
+          )}
+
+          {stages.map((s, i) => {
+            const Shape = SHAPES[s.key]
+            if (s.status === 'in_progress') return <UnderWay key={s.key} stage={s} id={id} painted={painted} delay={wipDelay} />
+            return (
+              <g key={s.key} className={s.status === 'completed' ? 'hp-done' : 'hp-todo'} style={{ '--d': `${delays[i]}s` }}>
+                <Shape id={id} painted={painted} />
+              </g>
+            )
+          })}
+        </g>
+
+        {/* the blueprint being drawn: a glowing line sweeping up the plot */}
+        {!reduce && (
+          <motion.g
+            initial={{ y: 0, opacity: 0 }}
+            animate={{ y: -(GROUND - 60), opacity: [0, 1, 1, 0] }}
+            transition={{ y: { duration: scan, ease: [0.45, 0, 0.3, 1] }, opacity: { duration: scan + 0.25, times: [0, 0.08, 0.8, 1] } }}
+          >
+            <rect x="80" y={GROUND - 26} width="380" height="26" fill={`url(#${id}-scanglow)`} />
+            <rect x="80" y={GROUND - 1} width="380" height="2" fill={`url(#${id}-scanline)`} className="hp-scanline" />
+          </motion.g>
+        )}
+
+        {/* the people at work */}
+        {!finished && (
+          <g className="hp-built" style={{ '--d': `${wipDelay + 0.6}s` }}>
+            <g transform={`translate(150 ${GROUND + 16}) scale(1.2)`}>
+              <g className="hp-patrol" style={{ '--dist': '170px' }}>
+                <Worker pose="barrow" />
+              </g>
+            </g>
+            {spot && (
+              <g transform={`translate(${spot[0]} ${spot[1]}) scale(${spot[2] ? -1.2 : 1.2} 1.2)`}>
+                <Worker pose="hammer" />
+              </g>
+            )}
+          </g>
+        )}
+      </g>
+
+      {/* crane: nearest layer */}
+      {!finished && (
+        <g className="hp-depth" style={{ '--z': 17 }}>
+          <Crane x={505} y={GROUND} scale={0.6} travel={-170} hookRest={66} lift={44} />
         </g>
       )}
-
-      {stages.map((s, i) => {
-        const Shape = SHAPES[s.key]
-        if (s.status === 'in_progress') return <UnderWay key={s.key} stage={s} id={id} painted={painted} delay={wipDelay} />
-        return (
-          <g key={s.key} className={s.status === 'completed' ? 'hp-done' : 'hp-todo'} style={{ '--d': `${delays[i]}s` }}>
-            <Shape id={id} painted={painted} />
-          </g>
-        )
-      })}
-
-      {!finished && <Crane x={505} y={GROUND} scale={0.6} travel={-170} hookRest={66} lift={44} />}
 
       {finished &&
         [

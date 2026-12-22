@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
@@ -6,7 +6,7 @@ import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import { Badge, Button, EmptyState } from '../components/app/ui.jsx'
 import AnimatedIcon from '../components/dashboard/AnimatedIcon.jsx'
 import HouseProgress, { stageStates } from '../components/home/HouseProgress.jsx'
-import { CountUp, Shimmer } from '../components/home/homeFx.jsx'
+import { CountUp, Shimmer, usePointerDepth } from '../components/home/homeFx.jsx'
 import { appLocale } from '../i18n/locale.js'
 import Spinner from '../components/Spinner.jsx'
 import FormField from '../components/FormField.jsx'
@@ -24,9 +24,14 @@ const STATUS_TONE = { completed: 'moss', on_hold: 'ochre', planning: 'steel', no
 
 /** One house: a drawing that is built as far as the project is, with quick links. */
 function ProjectCard({ project, index }) {
+  const cardRef = useRef(null)
+  usePointerDepth(cardRef)
   const pct = Math.max(0, Math.min(100, Math.round(project.progressPercent ?? 0)))
   const stages = useMemo(() => stageStates(project.progressPercent ?? 0), [project.progressPercent])
   const current = stages.find((s) => s.status === 'in_progress')
+  const done = stages.filter((s) => s.status === 'completed').length
+  const finished = done === stages.length
+  const stageNo = current ? stages.indexOf(current) + 1 : done
   const handover = project.expectedCompletion
     ? new Date(project.expectedCompletion).toLocaleDateString(appLocale(), { month: 'short', year: 'numeric' })
     : null
@@ -35,78 +40,95 @@ function ProjectCard({ project, index }) {
     { to: '/dashboard/budget', icon: 'budget', label: 'Budget' },
     { to: '/dashboard/tasks', icon: 'tasks', label: 'Tasks' },
   ]
+  const delay = Math.min(index * 0.1, 0.5)
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 22 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.55, delay: Math.min(index * 0.08, 0.4), ease: EASE }}
-      className="home-tile tone-gold group flex flex-col overflow-hidden rounded-2xl border border-[var(--app-line)] bg-navy-900"
+    <motion.div
+      initial={{ opacity: 0, y: 40, rotateX: 18, scale: 0.95 }}
+      animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+      transition={{ duration: 0.85, delay, ease: EASE }}
+      style={{ transformPerspective: 1100 }}
+      className="h-full"
     >
-      <Link to={`/dashboard/projects/${project.id}`} className="block focus-visible:outline-none">
-        <div className="home-sky relative h-44 overflow-hidden">
-          <HouseProgress
-            stages={stages}
-            viewBox="40 30 480 280"
-            preserveAspectRatio="xMidYMax slice"
-            className="absolute inset-0 h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
-          />
-          <span className="home-glass absolute left-3 top-3 max-w-[70%] truncate rounded-lg px-2.5 py-1 text-[11.5px] font-medium text-ink/85">
-            {pct >= 100 ? 'Ready to move in' : current ? `Now: ${current.label}` : 'Not started yet'}
-          </span>
-          {project.imageUrl && (
-            <img
-              src={resolveFileUrl(project.imageUrl)}
-              alt=""
-              className="absolute right-3 top-3 h-11 w-11 rounded-xl object-cover ring-2 ring-white/20"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none'
-              }}
+      <article
+        ref={cardRef}
+        className="home-tile home-tilt tone-gold group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--app-line)] bg-navy-900"
+      >
+        <span aria-hidden="true" className="home-glare" />
+        <Link to={`/dashboard/projects/${project.id}`} className="block focus-visible:outline-none">
+          <div className="home-sky relative h-56 overflow-hidden">
+            <HouseProgress
+              stages={stages}
+              viewBox="70 6 490 314"
+              preserveAspectRatio="xMaxYMax slice"
+              className="absolute inset-0 h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
             />
-          )}
-          <span className="home-glass absolute bottom-3 right-3 rounded-lg px-2.5 py-1 text-right leading-none">
-            <span className="tnum block text-lg font-bold text-ink">
-              <CountUp value={pct} />%
+            <span className="home-glass absolute left-3 top-3 flex max-w-[70%] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11.5px] font-medium text-ink/85">
+              <span className="home-pulse tone-gold h-1.5 w-1.5 shrink-0 rounded-full bg-gold-400" />
+              <span className="truncate">{pct >= 100 ? 'Ready to move in' : current ? `Now: ${current.label}` : 'Not started yet'}</span>
             </span>
-            <span className="text-[10.5px] text-ink/60">built</span>
-          </span>
-        </div>
-        <div className="px-5 pb-3 pt-4">
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="min-w-0 truncate text-[15px] font-semibold text-ink transition-colors group-hover:text-gold-300">{project.name}</h3>
-            <Badge tone={STATUS_TONE[project.status] || 'brass'} className="shrink-0 capitalize">
-              {project.status?.replace(/_/g, ' ') || 'active'}
-            </Badge>
+            {project.imageUrl && (
+              <img
+                src={resolveFileUrl(project.imageUrl)}
+                alt=""
+                className="absolute right-3 top-3 h-11 w-11 rounded-xl object-cover ring-2 ring-white/20"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none'
+                }}
+              />
+            )}
+            <span className="home-glass absolute bottom-3 right-3 rounded-lg px-2.5 py-1 text-right leading-none">
+              <span className="tnum block text-lg font-bold text-ink">
+                <CountUp value={pct} delay={delay + 0.6} />%
+              </span>
+              <span className="text-[10.5px] text-ink/60">built</span>
+            </span>
           </div>
-          <p className="mt-1 truncate text-[12.5px] text-ink/50">
-            {project.projectType ? `${project.projectType} · ` : ''}
-            {project.location || 'No location set'}
-          </p>
-          <div className="mt-3.5 h-2 overflow-hidden rounded-full bg-ink/[0.08]">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${pct}%` }}
-              transition={{ duration: 1.3, delay: 0.3 + index * 0.08, ease: EASE }}
-              className="home-bar home-bar-shine h-full rounded-full"
-            />
+          <div className="px-5 pb-3 pt-4">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="min-w-0 truncate text-[15px] font-semibold text-ink transition-colors group-hover:text-gold-300">{project.name}</h3>
+              <Badge tone={STATUS_TONE[project.status] || 'brass'} className="shrink-0 capitalize">
+                {project.status?.replace(/_/g, ' ') || 'active'}
+              </Badge>
+            </div>
+            <p className="mt-1 truncate text-[12.5px] text-ink/50">
+              {project.projectType ? `${project.projectType} · ` : ''}
+              {project.location || 'No location set'}
+            </p>
+            {/* the six build stages, each filling as far as it has got */}
+            <div className="mt-3.5 flex gap-1" aria-hidden="true">
+              {stages.map((s, i) => (
+                <span key={s.key} title={s.label} className="relative h-2 flex-1 overflow-hidden rounded-full bg-ink/[0.08]">
+                  <motion.span
+                    initial={{ width: 0 }}
+                    animate={{ width: `${s.fraction * 100}%` }}
+                    transition={{ duration: 0.55, delay: delay + 0.5 + i * 0.14, ease: EASE }}
+                    className={`home-bar absolute inset-y-0 left-0 rounded-full ${s.status === 'in_progress' ? 'home-bar-shine home-seg-now' : ''}`}
+                  />
+                </span>
+              ))}
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-3 text-[12px] text-ink/50">
+              <span className="truncate">{finished ? 'Ready to move in' : `Stage ${stageNo} of ${stages.length}`}</span>
+              <span className="shrink-0">{handover ? `Handover ${handover}` : 'Handover date not set'}</span>
+            </div>
           </div>
-          <p className="mt-2 text-[12px] text-ink/50">{handover ? `Handover ${handover}` : 'Handover date not set'}</p>
+        </Link>
+        <div className="mt-auto flex items-center gap-1.5 border-t border-[var(--app-line)] px-3 py-2.5">
+          {links.map((l) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              onClick={() => setSelectedProjectId(project.id)}
+              className="ai-host flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[12.5px] font-medium text-ink/65 transition-colors hover:bg-ink/[0.06] hover:text-ink"
+            >
+              <AnimatedIcon name={l.icon} className="h-4 w-4" />
+              {l.label}
+            </Link>
+          ))}
         </div>
-      </Link>
-      <div className="mt-auto flex items-center gap-1.5 border-t border-[var(--app-line)] px-3 py-2.5">
-        {links.map((l) => (
-          <Link
-            key={l.to}
-            to={l.to}
-            onClick={() => setSelectedProjectId(project.id)}
-            className="ai-host flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[12.5px] font-medium text-ink/65 transition-colors hover:bg-ink/[0.06] hover:text-ink"
-          >
-            <AnimatedIcon name={l.icon} className="h-4 w-4" />
-            {l.label}
-          </Link>
-        ))}
-      </div>
-    </motion.article>
+      </article>
+    </motion.div>
   )
 }
 
@@ -321,25 +343,33 @@ function ProjectsPage() {
               {projects.map((project, i) => (
                 <ProjectCard key={project.id} project={project} index={i} />
               ))}
-              <motion.button
+              <motion.div
+                initial={{ opacity: 0, y: 40, rotateX: 18, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+                transition={{ duration: 0.85, delay: Math.min(projects.length * 0.1, 0.5), ease: EASE }}
+                style={{ transformPerspective: 1100 }}
+                className="h-full"
+              >
+              <button
                 type="button"
                 onClick={() => {
                   setShowForm(true)
                   window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: Math.min(projects.length * 0.08, 0.4), ease: EASE }}
-                className="home-add-tile group flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-2xl p-6 text-center"
+                className="home-add-tile group relative flex h-full min-h-[220px] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl p-6 text-center"
               >
-                <span className="home-add-plus flex h-14 w-14 items-center justify-center rounded-full">
+                <svg viewBox="0 0 120 90" className="home-add-house pointer-events-none absolute left-1/2 top-1/2 h-72 w-96 -translate-x-1/2 -translate-y-[54%]" fill="none" aria-hidden="true">
+                  <path pathLength="1" d="M10 84 H110 M22 84 V44 M98 84 V44 M14 46 L60 12 L106 46" />
+                </svg>
+                <span className="home-add-plus home-pulse tone-gold relative flex h-14 w-14 items-center justify-center rounded-full">
                   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                     <path d="M12 5v14M5 12h14" />
                   </svg>
                 </span>
-                <span className="text-sm font-semibold text-ink">Add another house</span>
-                <span className="max-w-[220px] text-[12.5px] leading-relaxed text-ink/50">Each project keeps its own team, budget and site updates.</span>
-              </motion.button>
+                <span className="relative text-sm font-semibold text-ink">Add another house</span>
+                <span className="relative max-w-[220px] text-[12.5px] leading-relaxed text-ink/50">Each project keeps its own team, budget and site updates.</span>
+              </button>
+              </motion.div>
             </div>
           )}
 

@@ -1292,6 +1292,12 @@ body {
   --paint-2: #1a2250;
   --hp-door: #7a5524;
   --hp-leaf: #3f8a62;
+  --hp-grid: rgba(110, 168, 255, 0.22);
+  --hp-vest: #ff8a3d;
+  --hp-skin: #e2a878;
+  --hp-denim: #6d7fb8;
+  --hp-car: #8a97c8;
+  --hp-bird: rgba(226, 232, 255, 0.75);
   --tone-gold: #f6c453;
   --tone-ember: #ff9f43;
   --tone-violet: #b49cff;
@@ -1309,6 +1315,12 @@ body {
   --paint-2: #f2dcb0;
   --hp-door: #8a5a22;
   --hp-leaf: #4f9a6a;
+  --hp-grid: rgba(37, 99, 235, 0.16);
+  --hp-vest: #f0701f;
+  --hp-skin: #c98d5e;
+  --hp-denim: #3f4f86;
+  --hp-car: #5b6aa3;
+  --hp-bird: rgba(60, 50, 40, 0.6);
   --tone-gold: #b37d0a;
   --tone-ember: #d2620f;
   --tone-violet: #7044d8;
@@ -2279,4 +2291,292 @@ body {
 }
 :root[data-theme="light"] .home-shoot {
   display: none;
+}
+
+/* ------------------------------------------------------------------
+   House scene, part 2: blueprint scan, the stage being built, workers,
+   the passing car and birds, and depth that follows the pointer.
+   ------------------------------------------------------------------ */
+.hp-depth {
+  transform: translate(calc(var(--px, 0) * var(--z, 0) * -1px), calc(var(--py, 0) * var(--z, 0) * -0.25px));
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hp-grid {
+  animation: hp-grid 1.6s ease both;
+}
+@keyframes hp-grid {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.hp-scanline {
+  filter: drop-shadow(0 0 6px var(--home-a));
+}
+/* The stage being built: brighter outline and a soft breathing light. */
+.hp-wip :is(.hp-solid, .hp-soft, .hp-wall, .hp-brick, .hp-open, .hp-lit, .hp-leaf, .hp-door, .hp-paint, .hp-line, .hp-water) {
+  stroke-width: 1.7;
+  filter: drop-shadow(0 0 2.5px color-mix(in oklab, var(--home-a) 70%, transparent));
+}
+.hp-aura {
+  fill: var(--home-a);
+  opacity: 0.07;
+  animation: hp-fade 1s ease var(--d, 0s) both, hp-aura 2.8s ease-in-out calc(var(--d, 0s) + 1s) infinite;
+}
+@keyframes hp-aura {
+  0%, 100% { opacity: 0.05; }
+  50% { opacity: 0.16; }
+}
+/* Blocks and bricks that keep landing at the work front. */
+.hp-piece {
+  fill: var(--home-a);
+  stroke: color-mix(in oklab, var(--home-a) 60%, #fff);
+  stroke-width: 0.6;
+}
+.hp-drop {
+  animation: hp-drop 3.2s cubic-bezier(0.5, 0, 0.6, 1) calc(var(--i, 0) * 0.42s) infinite backwards;
+}
+@keyframes hp-drop {
+  0% { opacity: 0; transform: translateY(-46px); }
+  8% { opacity: 1; }
+  26% { transform: translateY(0); }
+  31% { transform: translateY(-3px); }
+  36% { transform: translateY(0); }
+  78% { opacity: 1; transform: translateY(0); }
+  92%, 100% { opacity: 0; transform: translateY(0); }
+}
+.hp-dust {
+  fill: var(--home-a);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hp-dust 3.2s ease-out calc(var(--i, 0) * 0.42s) infinite;
+}
+@keyframes hp-dust {
+  0%, 24% { opacity: 0; transform: scale(0.3); }
+  27% { opacity: 0.45; }
+  45%, 100% { opacity: 0; transform: scale(1.8); }
+}
+.hp-drip {
+  fill: var(--hp-water);
+  animation: hp-drip 1.6s ease-in calc(var(--i, 0) * 0.5s) infinite;
+}
+@keyframes hp-drip {
+  0% { opacity: 0; transform: translateY(-8px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(26px); }
+}
+.hp-twinkle {
+  fill: var(--home-a);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hp-twinkle 1.8s ease-in-out calc(var(--i, 0) * 0.45s) infinite;
+}
+@keyframes hp-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(45deg); }
+}
+.hp-current {
+  fill: none;
+  stroke: var(--home-a);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 4 18;
+  filter: drop-shadow(0 0 3px var(--home-a));
+  animation: hp-flow 0.9s linear infinite;
+}
+.hp-front {
+  stroke-width: 2.6;
+}
+.hp-spark {
+  animation-duration: 1.2s;
+}
+
+/* Workers */
+.hp-leg { stroke: var(--hp-denim); stroke-width: 2.8; stroke-linecap: round; }
+.hp-vest { fill: var(--hp-vest); }
+.hp-stripe { fill: #fff3c4; opacity: 0.9; }
+.hp-skin { fill: var(--hp-skin); }
+.hp-helmet { fill: var(--home-a); }
+.hp-arm { stroke: var(--hp-vest); stroke-width: 2.6; stroke-linecap: round; }
+.hp-handle { stroke: var(--hp-door); stroke-width: 1.6; stroke-linecap: round; }
+.hp-hammer { fill: var(--steel); }
+.hp-tray { fill: var(--steel); }
+.hp-load { fill: var(--steel-soft); }
+.hp-tyre { fill: var(--hp-opening); stroke: var(--steel); stroke-width: 1.2; }
+.hp-spoke { stroke: var(--steel); stroke-width: 1; }
+.hp-swing {
+  animation: hp-swing 1.15s cubic-bezier(0.5, 0, 0.75, 0) infinite;
+}
+@keyframes hp-swing {
+  0% { transform: rotate(-58deg); }
+  50% { transform: rotate(-74deg); }
+  62% { transform: rotate(22deg); }
+  70% { transform: rotate(14deg); }
+  100% { transform: rotate(-58deg); }
+}
+.hp-impact {
+  stroke: var(--home-a);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  fill: none;
+  opacity: 0;
+  animation: hp-impact 1.15s linear infinite;
+}
+@keyframes hp-impact {
+  0%, 60% { opacity: 0; }
+  63% { opacity: 1; }
+  80%, 100% { opacity: 0; }
+}
+.hp-patrol {
+  animation: hp-patrol 13s linear infinite;
+}
+@keyframes hp-patrol {
+  0% { transform: translateX(0) scaleX(1); }
+  46% { transform: translateX(var(--dist, 180px)) scaleX(1); }
+  50% { transform: translateX(var(--dist, 180px)) scaleX(-1); }
+  96% { transform: translateX(0) scaleX(-1); }
+  100% { transform: translateX(0) scaleX(1); }
+}
+.hp-bob {
+  animation: hp-bob 0.5s ease-in-out infinite alternate;
+}
+@keyframes hp-bob {
+  to { transform: translateY(-0.9px); }
+}
+.hp-step {
+  animation: hp-step 0.5s ease-in-out infinite alternate;
+}
+.hp-step-b {
+  animation-direction: alternate-reverse;
+}
+@keyframes hp-step {
+  from { transform: rotate(-20deg); }
+  to { transform: rotate(20deg); }
+}
+.hp-wheel {
+  animation: fx-spin 0.9s linear infinite;
+}
+
+/* The car behind the house and the birds in the sky */
+.hp-car {
+  animation: hp-car 19s linear 2s infinite backwards;
+}
+@keyframes hp-car {
+  0% { transform: translateX(-760px); }
+  62%, 100% { transform: translateX(760px); }
+}
+.hp-carbody { fill: var(--hp-car); }
+.hp-glass { fill: var(--hp-opening); opacity: 0.85; }
+.hp-taillight { fill: #ef4444; }
+.hp-beam { fill: var(--win-lit); opacity: 0.16; }
+:root[data-theme="light"] .hp-beam { opacity: 0; }
+.hp-birds {
+  animation: hp-birds 24s linear 4s infinite backwards;
+}
+@keyframes hp-birds {
+  0% { transform: translateX(620px); }
+  70%, 100% { transform: translateX(-720px); }
+}
+.hp-bird {
+  fill: none;
+  stroke: var(--hp-bird);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hp-flap 0.6s ease-in-out infinite alternate;
+}
+@keyframes hp-flap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(-0.5); }
+}
+
+
+/* Progress ring: a small spark circling the track. */
+.home-ring-orbit {
+  animation: fx-spin 6s linear infinite;
+}
+.home-ring-spark {
+  filter: drop-shadow(0 0 4px var(--home-a));
+  animation: hp-front 1.6s ease-in-out infinite;
+}
+
+/* ------------------------------------------------------------------
+   Project cards: the card leans towards the pointer with a soft glare,
+   a light runs round its edge on hover, the stage bar's current segment
+   glows, and "Add another house" draws a little house of its own.
+   ------------------------------------------------------------------ */
+@property --card-spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.home-tilt,
+.home-tilt:hover {
+  transform: perspective(1100px) rotateX(calc(var(--py, 0) * -5deg)) rotateY(calc(var(--px, 0) * 6deg)) translateY(var(--lift, 0px));
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+}
+.home-tilt:hover {
+  --lift: -6px;
+}
+.home-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(380px circle at calc((var(--px, 0) + 1) * 50%) calc((var(--py, 0) + 1) * 50%), rgba(255, 255, 255, 0.11), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.home-tilt:hover .home-glare {
+  opacity: 1;
+}
+.home-tilt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--card-spin), transparent 0deg 250deg, var(--home-a) 300deg, var(--home-b) 330deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  animation: card-spin 3.2s linear infinite;
+}
+.home-tilt:hover::after {
+  opacity: 1;
+}
+@keyframes card-spin {
+  to { --card-spin: 360deg; }
+}
+.home-seg-now {
+  position: absolute;
+  box-shadow: 0 0 10px color-mix(in oklab, var(--home-a) 70%, transparent);
+  animation: home-seg 1.8s ease-in-out infinite;
+}
+@keyframes home-seg {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.35); }
+}
+.home-add-house path {
+  stroke: color-mix(in oklab, var(--home-a) 22%, transparent);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: home-draw-house 6s ease-in-out infinite;
+}
+@keyframes home-draw-house {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  45%, 80% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.home-add-tile:hover .home-add-house path {
+  stroke: color-mix(in oklab, var(--home-a) 45%, transparent);
 }
