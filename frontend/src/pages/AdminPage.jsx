@@ -89,13 +89,18 @@ function Time({ value }) {
   return <time dateTime={new Date(value).toISOString()} title={fullTime(value)}>{ago(value)}</time>
 }
 
+// Browser and system names (Chrome, Edge, Windows...) are names, not words to
+// translate ("Windows" is also a building material); only our own labels are.
+const OWN_LABELS = new Set(['Unknown', 'Script / API client'])
+const deviceName = (v) => (OWN_LABELS.has(v) ? v : <span data-no-translate>{v}</span>)
+
 function Device({ device }) {
   const Icon = DEVICE_ICON[device.type] ?? HelpCircle
-  const text = device.browser === 'Unknown' && device.os === 'Unknown' ? 'Unknown device' : `${device.browser} on ${device.os}`
+  const unknown = device.browser === 'Unknown' && device.os === 'Unknown'
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5 text-ink/70">
       <Icon className="h-3.5 w-3.5 shrink-0 text-ink/45" aria-hidden="true" />
-      <span className="truncate">{text}</span>
+      <span className="truncate">{unknown ? 'Unknown device' : <>{deviceName(device.browser)} · {deviceName(device.os)}</>}</span>
       <span className="sr-only">({device.type})</span>
     </span>
   )

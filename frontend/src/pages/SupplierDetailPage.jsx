@@ -128,7 +128,7 @@ function SupplierDetailPage() {
                         <p className="text-xs text-ink/40">{m.brand ? `${m.brand} · ` : ''}{m.grade || ''}</p>
                       </div>
                       <div className="text-right text-xs">
-                        <p className="font-semibold text-gold-300">{m.price ? `${formatPrice(m.price.price)} / ${m.price.unit}` : '—'}</p>
+                        <p className="font-semibold text-gold-300">{m.price ? <>{formatPrice(m.price.price)} / {m.price.unit}</> : '—'}</p>
                         {m.price && <p className="text-[10px] text-ink/30">{m.price.isSample ? 'Sample price - not live' : `Updated ${timeAgo(m.price.updatedAt)}`}</p>}
                       </div>
                       <span className="text-xs">{STOCK_LABEL[m.inventory.stockStatus] || STOCK_LABEL.UNKNOWN}</span>

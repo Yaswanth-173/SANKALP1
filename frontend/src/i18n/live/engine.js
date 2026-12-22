@@ -27,6 +27,8 @@ const LATIN = /[A-Za-z]/
 const EDGE = /^([\s+←→↗·•—–\-*:(]*)([\s\S]*?)([\s.:!?…*→↗)]*)$/
 
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
+// How much English is left in a translated line (words of two letters or more).
+const englishWords = (s) => (s.match(/[A-Za-z]{2,}/g) || []).length
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // A phrase with at least this many fixed letters is specific enough to match
@@ -107,7 +109,11 @@ export function createTranslator(table, langIndex) {
         return t ?? v
       })
       if (!p.anyValue && !inAttr && !values.every(isValue)) continue
-      return p.target.replace(/\{(\d+)\}/g, (_, i) => values[p.order.indexOf(Number(i))] ?? '')
+      const out = p.target.replace(/\{(\d+)\}/g, (_, i) => values[p.order.indexOf(Number(i))] ?? '')
+      // A catch-all like "~{0} · {1}" that changed nothing hasn't translated
+      // anything; saying so lets the text be tried piece by piece instead.
+      if (out === core) continue
+      return out
     }
     return null
   }
@@ -170,26 +176,36 @@ export function attachLiveTranslation(root, translator) {
     if (node.nodeValue !== value) node.nodeValue = value
   }
 
-  // Translate the direct text children of an element. If they are all text
-  // (React splits "Showing {a} of {b}" into several), try them as one phrase.
-  function translateChildren(el) {
-    if (!el || el.nodeType !== 1 || skipped(el)) return
-    const kids = [...el.childNodes]
-    const textKids = kids.filter((k) => k.nodeType === 3)
-    if (!textKids.length) return
-    if (textKids.length > 1 && textKids.length === kids.length) {
-      const origs = textKids.map(originalOf)
+  // Translate one run of neighbouring text nodes. React splits "Showing {a}
+  // of {b}" or "Price (₹ per {unit})" into several, so the run is first tried
+  // as one phrase, and used only if it leaves no more English than
+  // translating each piece on its own.
+  function translateRun(run) {
+    const origs = run.map(originalOf)
+    const each = origs.map((o) => translator.translate(o))
+    if (run.length > 1) {
       const joined = translator.translate(origs.join(''))
-      if (joined != null) {
-        textKids.forEach((k, i) => show(k, origs[i], i === 0 ? joined : ''))
+      if (joined != null && englishWords(joined) <= englishWords(each.map((t, i) => t ?? origs[i]).join(''))) {
+        run.forEach((k, i) => show(k, origs[i], i === 0 ? joined : ''))
         return
       }
     }
-    for (const k of textKids) {
-      const orig = originalOf(k)
-      const t = translator.translate(orig)
-      show(k, orig, t ?? orig)
+    run.forEach((k, i) => show(k, origs[i], each[i] ?? origs[i]))
+  }
+
+  // Translate the direct text children of an element, run by run (an input
+  // or icon between pieces of text ends a run).
+  function translateChildren(el) {
+    if (!el || el.nodeType !== 1 || skipped(el)) return
+    let run = []
+    for (const k of el.childNodes) {
+      if (k.nodeType === 3) run.push(k)
+      else if (run.length) {
+        translateRun(run)
+        run = []
+      }
     }
+    if (run.length) translateRun(run)
   }
 
   function translateAttrs(el) {

@@ -393,4 +393,5 @@ export default {
   // Contractor directory photos
   "Photos from Wikimedia Commons, used under free licences and cropped to fit.": ["ఫోటోలు వికీమీడియా కామన్స్ నుండి, ఉచిత లైసెన్స్‌ల కింద వాడబడ్డాయి, సరిపోయేలా కత్తిరించబడ్డాయి.", "फ़ोटो विकिमीडिया कॉमन्स से, मुफ़्त लाइसेंस के तहत इस्तेमाल किए गए और फ़िट करने के लिए क्रॉप किए गए."],
   "Photo credits": ["ఫోటో క్రెడిట్స్", "फ़ोटो श्रेय"],
+  "Reviews": ["రివ్యూలు", "समीक्षाएं"],
 }
