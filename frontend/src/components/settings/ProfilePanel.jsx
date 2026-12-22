@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { Camera, Trash2 } from 'lucide-react'
 import FormField from '../FormField.jsx'
 import Spinner from '../Spinner.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -10,6 +11,74 @@ import SettingsPanelShell from './SettingsPanelShell.jsx'
 import { Avatar, Badge, buttonClass } from '../app/ui.jsx'
 import { PARTNER_LABEL } from '../../utils/partners.js'
 import { appLocale } from '../../i18n/locale.js'
+import { photoProblem, removeAvatar, uploadAvatar } from '../../utils/upload.js'
+
+/** Your profile photo: shown on your menu and, for partners, to homeowners. */
+function PhotoPicker({ user, onSaved }) {
+  const input = useRef(null)
+  const [busy, setBusy] = useState(null) // null | 'upload' | 'remove'
+  const [progress, setProgress] = useState(0)
+  const [note, setNote] = useState({ tone: 'muted', text: '' })
+
+  const pick = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const problem = photoProblem(file)
+    if (problem) return setNote({ tone: 'error', text: problem })
+    setBusy('upload')
+    setProgress(0)
+    setNote({ tone: 'muted', text: '' })
+    try {
+      onSaved(await uploadAvatar(file, { onProgress: setProgress }))
+      setNote({ tone: 'ok', text: 'Photo updated.' })
+    } catch (err) {
+      setNote({ tone: 'error', text: err.message })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const remove = async () => {
+    setBusy('remove')
+    setNote({ tone: 'muted', text: '' })
+    try {
+      onSaved(await removeAvatar())
+      setNote({ tone: 'ok', text: 'Photo removed.' })
+    } catch (err) {
+      setNote({ tone: 'error', text: err.message })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={pick} />
+      <button type="button" disabled={Boolean(busy)} onClick={() => input.current?.click()} className={buttonClass('secondary', 'sm')}>
+        {busy === 'upload' ? <Spinner className="h-3.5 w-3.5" /> : <Camera className="h-3.5 w-3.5" aria-hidden="true" />}
+        {busy === 'upload' ? `Uploading… ${progress}%` : user?.avatarUrl ? 'Change photo' : 'Upload photo'}
+      </button>
+      {user?.avatarUrl && (
+        <button
+          type="button"
+          disabled={Boolean(busy)}
+          onClick={remove}
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12.5px] text-ink/55 transition-colors hover:text-red-400 disabled:opacity-50"
+        >
+          {busy === 'remove' ? <Spinner className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+          Remove
+        </button>
+      )}
+      <p
+        aria-live="polite"
+        className={`w-full text-xs ${note.tone === 'error' ? 'text-red-400' : note.tone === 'ok' ? 'text-emerald-400' : 'text-ink/45'}`}
+      >
+        {note.text || 'JPG, PNG or WebP, up to 8 MB.'}
+      </p>
+    </div>
+  )
+}
 
 function ProfilePanel() {
   const { t } = useTranslation()
@@ -79,15 +148,18 @@ function ProfilePanel() {
           </>
         }
       >
-        <div className="mb-6 flex items-center gap-4">
-          <Avatar name={user?.fullName || ''} size={52} />
-          <div className="min-w-0">
+        <div className="mb-6 flex items-start gap-4">
+          <Avatar name={user?.fullName || ''} src={user?.avatarUrl} size={72} />
+          <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-semibold text-ink">{user?.fullName}</p>
             <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[13px] text-ink/55">
               <span>{roleLabel}</span>
               {memberSince && <span className="text-ink/35">·</span>}
               {memberSince && <span>Member since {memberSince}</span>}
             </p>
+            <div className="mt-3">
+              <PhotoPicker user={user} onSaved={setSession} />
+            </div>
           </div>
         </div>
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">

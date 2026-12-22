@@ -13,6 +13,11 @@ export const PARTNER_ID_RE = /^(SV|CT|MS)-\d{4,}$/;
 export const APPROVAL_STATUSES = Object.freeze(['pending', 'approved', 'rejected']);
 export const isPartnerRole = (role) => PARTNER_ROLES.includes(role);
 
+/** Contractors and supervisors can show photos of their past work on their profile. */
+export const PORTFOLIO_ROLES = Object.freeze(['contractor', 'supervisor']);
+export const PORTFOLIO_LIMIT = 12;
+export const PORTFOLIO_CAPTION_MAX = 120;
+
 export const THEMES = Object.freeze(['dark', 'light']);
 export const LANGUAGES = Object.freeze(['en', 'hi', 'te']);
 
@@ -25,6 +30,13 @@ const preferencesSchema = new mongoose.Schema(
   { _id: false },
 );
 
+/** A photo of past work, uploaded by the contractor or supervisor themselves. */
+const portfolioPhotoSchema = new mongoose.Schema({
+  url: { type: String, required: true },
+  caption: { type: String, trim: true, maxlength: PORTFOLIO_CAPTION_MAX, default: '' },
+  addedAt: { type: Date, default: Date.now },
+});
+
 /** What a partner told us when applying. Shown to the admin and, once approved, to homeowners. */
 const partnerProfileSchema = new mongoose.Schema(
   {
@@ -35,6 +47,8 @@ const partnerProfileSchema = new mongoose.Schema(
     trade: { type: String, trim: true, maxlength: 80 },
     companyName: { type: String, trim: true, maxlength: 160 },
     about: { type: String, trim: true, maxlength: 1000 },
+    // Contractors and supervisors only: photos of past work (at most PORTFOLIO_LIMIT).
+    portfolio: { type: [portfolioPhotoSchema], default: undefined },
     // Material suppliers only; becomes their Supplier listing on approval.
     business: {
       name: { type: String, trim: true, maxlength: 200 },

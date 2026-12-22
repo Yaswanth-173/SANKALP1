@@ -33,5 +33,7 @@ router.get('/applications', validate({ query: applicationsQuery }), a.listApplic
 router.post('/applications/:id/approve', validObjectId('id'), a.approve);
 router.post('/applications/:id/reject', validObjectId('id'), validate({ body: rejectBody }), a.reject);
 router.patch('/users/:id/active', validObjectId('id'), validate({ body: z.object({ isActive: z.boolean() }) }), a.setUserActive);
+router.delete('/users/:id/avatar', validObjectId('id'), a.removeUserAvatar);
+router.delete('/users/:id/photos/:photoId', validObjectId('id'), validObjectId('photoId'), a.removeUserPhoto);
 
 export default router;

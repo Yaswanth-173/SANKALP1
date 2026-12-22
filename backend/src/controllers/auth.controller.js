@@ -9,6 +9,7 @@ import { clearLoginLock } from '../middleware/rateLimiter.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { RevokedSession } from '../models/RevokedSession.js';
+import { releaseUserFilesLater, storeUserImage } from '../services/userFiles.js';
 import { SESSION_COOKIE, endSession, readSession, sessionFingerprint, startSession } from '../utils/session.js';
 
 const BCRYPT_ROUNDS = 12;
@@ -327,6 +328,33 @@ export async function updateProfile(req, res) {
   req.user.set({ fullName, phone: phone ?? undefined, location: location ?? undefined });
   await req.user.save();
   sendSuccess(res, { message: 'Profile updated', data: { user: req.user.toPublic() } });
+}
+
+/** POST /api/auth/avatar - sets a new profile photo; the old one is deleted from storage. */
+export async function uploadAvatar(req, res) {
+  if (!req.file) throw ApiError.badRequest('Choose a photo to upload');
+  const url = await storeUserImage(req.user._id, req.file, 'avatar');
+  const previous = req.user.avatarUrl;
+  req.user.avatarUrl = url;
+  try {
+    await req.user.save();
+  } catch (err) {
+    releaseUserFilesLater(req.user._id, [url]);
+    throw err;
+  }
+  if (previous) releaseUserFilesLater(req.user._id, [previous]);
+  sendSuccess(res, { message: 'Profile photo updated', data: { user: req.user.toPublic() } });
+}
+
+/** DELETE /api/auth/avatar - back to initials; the photo is deleted from storage. */
+export async function removeAvatar(req, res) {
+  const previous = req.user.avatarUrl;
+  if (previous) {
+    req.user.avatarUrl = undefined;
+    await req.user.save();
+    releaseUserFilesLater(req.user._id, [previous]);
+  }
+  sendSuccess(res, { message: 'Profile photo removed', data: { user: req.user.toPublic() } });
 }
 
 /** POST /api/auth/change-password - signs out other devices, keeps this one. */

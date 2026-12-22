@@ -10,6 +10,7 @@ import { normalizePartnerId, PARTNER_ID_RE } from '../utils/partners.js'
 import { Avatar, buttonClass, cx } from '../components/app/ui.jsx'
 import { CheckCircleIcon } from '../components/contractors/contractorIcons.jsx'
 import AddToProject from '../components/app/AddToProject.jsx'
+import { WorkPhotoStrip } from '../components/app/WorkPhotos.jsx'
 
 const TABS = [
   { key: 'supervisor', label: 'Supervisors' },
@@ -42,7 +43,7 @@ function PartnerCard({ partner, projects, open, onToggle }) {
   return (
     <div className={cx(card, 'flex flex-col')}>
       <div className="flex items-start gap-3">
-        <Avatar name={supplier ? partner.businessName : partner.fullName} size={42} />
+        <Avatar name={supplier ? partner.businessName : partner.fullName} src={partner.avatarUrl} size={42} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold text-ink">{supplier ? partner.businessName : partner.fullName}</p>
           <p className="truncate text-[12.5px] text-ink/55">
@@ -65,6 +66,7 @@ function PartnerCard({ partner, projects, open, onToggle }) {
         </dl>
       )}
       {partner.about && <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-ink/65">{partner.about}</p>}
+      {!supplier && <WorkPhotoStrip photos={partner.photos} owner={partner.fullName} className="mt-3.5" />}
       <div className="mt-4 flex flex-1 items-end justify-between gap-3">
         <span className="flex items-center gap-1.5 text-[12px] font-medium text-emerald-400">
           <CheckCircleIcon className="h-3.5 w-3.5" />

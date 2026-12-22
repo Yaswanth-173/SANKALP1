@@ -2,12 +2,14 @@ import { Router } from 'express';
 import * as auth from '../controllers/auth.controller.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
+  avatarLimiter,
   createLimiter,
   emailDailyCap,
   loginAccountLimiter,
   otpEmailLimiter,
 } from '../middleware/rateLimiter.js';
 import { validate } from '../middleware/validate.js';
+import { imageUpload, requireStorage } from '../services/storage.service.js';
 import * as v from '../validators/auth.validators.js';
 
 const router = Router();
@@ -42,5 +44,7 @@ router.post('/reset-password', authLimiter, validate({ body: v.resetPasswordSche
 router.patch('/profile', requireAuth, validate({ body: v.profileSchema }), auth.updateProfile);
 router.post('/change-password', requireAuth, authLimiter, validate({ body: v.changePasswordSchema }), auth.changePassword);
 router.patch('/preferences', requireAuth, validate({ body: v.preferencesSchema }), auth.updatePreferences);
+router.post('/avatar', requireAuth, avatarLimiter, requireStorage, imageUpload, auth.uploadAvatar);
+router.delete('/avatar', requireAuth, avatarLimiter, auth.removeAvatar);
 
 export default router;

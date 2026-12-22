@@ -7,6 +7,8 @@ import { BackArrowIcon, ChevronRightIcon } from '../components/dashboard/icons.j
 import { CartIcon, CheckCircleIcon, HammerIcon } from '../components/contractors/contractorIcons.jsx'
 import { ContractorHero } from '../components/contractors/ContractorPhoto.jsx'
 import AddToProject from '../components/app/AddToProject.jsx'
+import { WorkPhotoGallery } from '../components/app/WorkPhotos.jsx'
+import { Avatar } from '../components/app/ui.jsx'
 import { findCategoryBySlug, FULL_HOUSE, isCartDealNote, professionalsFor } from '../data/contractorCategories.js'
 import { apiFetch } from '../utils/api.js'
 import Spinner from '../components/Spinner.jsx'
@@ -280,9 +282,13 @@ function ContractorDetailPage() {
                             whileHover={{ x: 2 }}
                             className="flex w-full items-center gap-3 rounded-lg border border-ink/10 bg-navy-950/30 px-3 py-2.5 text-left transition-colors duration-150 hover:border-gold-500/40 hover:bg-gold-500/5"
                           >
-                            <span data-no-translate className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-500/15 text-xs font-semibold text-gold-300">
-                              {initials(member.name)}
-                            </span>
+                            {member.avatarUrl ? (
+                              <Avatar name={member.name} src={member.avatarUrl} size={36} />
+                            ) : (
+                              <span data-no-translate className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-500/15 text-xs font-semibold text-gold-300">
+                                {initials(member.name)}
+                              </span>
+                            )}
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-medium text-ink">{member.name}</p>
                               <p className="truncate text-xs text-ink/45">
@@ -358,9 +364,13 @@ function ContractorDetailPage() {
                     className="mt-6 rounded-2xl border border-gold-500/30 bg-gradient-to-br from-gold-500/10 via-navy-900/60 to-navy-900/60 p-6"
                   >
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                      <span data-no-translate className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gold-500/15 font-display text-2xl font-bold text-gold-300">
-                        {initials(selectedMember.name)}
-                      </span>
+                      {selectedMember.avatarUrl ? (
+                        <Avatar name={selectedMember.name} src={selectedMember.avatarUrl} size={80} className="ring-2 ring-gold-500/40" />
+                      ) : (
+                        <span data-no-translate className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gold-500/15 font-display text-2xl font-bold text-gold-300">
+                          {initials(selectedMember.name)}
+                        </span>
+                      )}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="font-display text-xl font-semibold text-ink">{selectedMember.name}</h2>
@@ -398,6 +408,11 @@ function ContractorDetailPage() {
                         <span data-no-translate className="mt-1 block font-mono text-[13px] font-semibold text-ink">{selectedMember.partnerId}</span>
                       </span>
                     </div>
+                    <WorkPhotoGallery
+                      photos={selectedMember.photos ?? []}
+                      owner={selectedMember.name}
+                      className="mt-5 border-t border-ink/10 pt-5"
+                    />
                     <AnimatePresence>
                       {adding && (
                         <AddToProject

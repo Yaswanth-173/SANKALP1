@@ -8,6 +8,10 @@ import { DashboardIcon, SettingsIcon, UserIcon, MaterialIcon, BudgetIcon, Projec
 import { apiFetch } from '../lib/api.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { appLocale } from '../i18n/locale.js'
+import { Avatar } from '../components/app/ui.jsx'
+import { PhotoViewer } from '../components/app/WorkPhotos.jsx'
+import { imageThumb } from '../utils/upload.js'
+import { AnimatePresence } from 'framer-motion'
 
 export const adminNavItems = [
   { to: '/admin', label: 'Dashboard', icon: DashboardIcon, end: true },
@@ -629,6 +633,97 @@ function Fact({ label, children }) {
   )
 }
 
+/**
+ * Photos an approved partner shows to homeowners. The admin can take down
+ * one that shouldn't be there; the partner gets a notification.
+ */
+function ModeratePhotos({ app }) {
+  const [avatarUrl, setAvatarUrl] = useState(app.avatarUrl)
+  const [photos, setPhotos] = useState(app.photos ?? [])
+  const [asking, setAsking] = useState(null) // { key, path } waiting for "Yes"
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [viewing, setViewing] = useState(null)
+  if (!avatarUrl && !photos.length) return null
+
+  const take = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const res = await apiFetch(asking.path, { method: 'DELETE' })
+      setAvatarUrl(res.application.avatarUrl)
+      setPhotos(res.application.photos ?? [])
+      setAsking(null)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const removeBtn = (key, path, label) => (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => setAsking({ key, path })}
+      className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-red-300 hover:bg-red-400/10 disabled:opacity-50 ${asking?.key === key ? 'bg-red-400/15' : ''}`}
+      aria-label={label}
+    >
+      <XCircle className="h-3 w-3" aria-hidden="true" />
+      Remove
+    </button>
+  )
+
+  return (
+    <div className="mt-4 rounded-lg border border-ink/10 bg-navy-900/40 p-3">
+      <p className="text-[11px] uppercase tracking-wide text-ink/40">Photos homeowners see</p>
+      <div className="mt-2 flex flex-wrap items-start gap-3">
+        {avatarUrl && (
+          <div className="flex flex-col items-center gap-1">
+            <Avatar name={app.fullName} src={avatarUrl} size={56} />
+            <span className="text-[10.5px] text-ink/45">Profile</span>
+            {removeBtn('avatar', `/api/admin/users/${app.id}/avatar`, 'Remove profile photo')}
+          </div>
+        )}
+        {photos.map((p, i) => (
+          <div key={p.id} className="flex w-16 flex-col items-center gap-1">
+            <button type="button" onClick={() => setViewing(i)} className="h-14 w-16 overflow-hidden rounded-md ring-1 ring-ink/10" aria-label={`Open work photo ${i + 1}`}>
+              <img src={imageThumb(p.url, 128, 112)} alt="" className="h-full w-full object-cover" loading="lazy" />
+            </button>
+            {removeBtn(p.id, `/api/admin/users/${app.id}/photos/${p.id}`, `Remove work photo ${i + 1}`)}
+          </div>
+        ))}
+      </div>
+      {asking && (
+        <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-[12.5px] text-red-200">
+          <span className="min-w-0 flex-1">
+            <span>{asking.key === 'avatar' ? 'Remove the profile photo?' : 'Remove this work photo?'}</span>{' '}
+            <span className="text-red-200/75">The partner gets a notification that the Sankalp team took it down.</span>
+          </span>
+          <button
+            type="button"
+            onClick={take}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-md bg-red-500/80 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-red-500 disabled:opacity-60"
+          >
+            {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+            Yes, remove
+          </button>
+          <button type="button" onClick={() => setAsking(null)} disabled={busy} className="rounded-md px-2.5 py-1 text-[12px] text-ink/70 hover:bg-ink/[0.06]">
+            Keep it
+          </button>
+        </div>
+      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
+      <AnimatePresence>
+        {viewing != null && photos[viewing] && (
+          <PhotoViewer photos={photos} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} owner={app.fullName} />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
 function ApplicationCard({ app, onDecided }) {
   const [mode, setMode] = useState(null) // null | 'reject'
   const [reason, setReason] = useState('')
@@ -699,6 +794,7 @@ function ApplicationCard({ app, onDecided }) {
         )}
       </dl>
       {p.about && <p className="mt-3 whitespace-pre-line rounded-lg bg-navy-900/60 p-3 text-sm text-ink/75">{p.about}</p>}
+      {app.status === 'approved' && <ModeratePhotos app={app} />}
       {app.status === 'rejected' && app.note && (
         <p className="mt-3 rounded-lg border border-red-400/20 bg-red-400/5 p-3 text-sm text-red-200">Reason given: {app.note}</p>
       )}

@@ -4,6 +4,7 @@ import { ContractorCompany, ContractorMember } from '../models/contractor.js';
 import { Supplier, SupplierVerification } from '../models/marketplace.js';
 import { nextSeq } from '../models/project.js';
 import { PARTNER_PREFIX, PARTNER_ROLES, User } from '../models/User.js';
+import { photosOf } from './userFiles.js';
 import { ApiError } from '../utils/ApiError.js';
 import {
   sendApplicationAlert,
@@ -186,6 +187,8 @@ export function applicationView(user) {
     submittedAt: user.approval?.submittedAt ?? user.createdAt,
     reviewedAt: user.approval?.reviewedAt ?? null,
     note: user.approval?.note ?? null,
+    avatarUrl: user.avatarUrl ?? null,
+    photos: photosOf(user),
     profile: {
       city: p.city ?? null,
       state: p.state ?? null,
@@ -227,6 +230,9 @@ export function partnerCard(user, extra = {}) {
     trade: p.trade ?? null,
     companyName: p.companyName ?? null,
     about: p.about ?? null,
+    avatarUrl: user.avatarUrl ?? null,
+    // Photos of past work the partner uploaded themselves (not checked by Sankalp).
+    photos: photosOf(user),
     approvedAt: user.approval?.reviewedAt ?? null,
     ...extra,
   };

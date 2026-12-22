@@ -4,9 +4,11 @@
  * restrained brass accent. Colours come from the app palette tokens in
  * index.css (navy-* = surfaces, ink = text, gold-* = brass).
  */
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { appLocale } from '../../i18n/locale.js'
 import AnimatedIcon from '../dashboard/AnimatedIcon.jsx'
+import { imageThumb } from '../../utils/upload.js'
 
 export function cx(...parts) {
   return parts.filter(Boolean).join(' ')
@@ -147,7 +149,23 @@ export function initialsOf(name = '') {
       .toUpperCase() || '?'
   )
 }
-export function Avatar({ name = '', size = 32, className = '' }) {
+/** A person's profile photo when they have one, otherwise their initials. */
+export function Avatar({ name = '', size = 32, src = null, className = '' }) {
+  const [broken, setBroken] = useState(null)
+  if (src && broken !== src) {
+    return (
+      <img
+        src={imageThumb(src, Math.round(size * 2), Math.round(size * 2), 'face')}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        loading="lazy"
+        onError={() => setBroken(src)}
+        style={{ width: size, height: size }}
+        className={cx('inline-block shrink-0 rounded-full object-cover ring-1 ring-ink/10', className)}
+      />
+    )
+  }
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   return (

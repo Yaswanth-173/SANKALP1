@@ -8,6 +8,9 @@ import PasswordPanel from '../components/settings/PasswordPanel.jsx'
 import AppearancePanel from '../components/settings/AppearancePanel.jsx'
 import LanguagePanel from '../components/settings/LanguagePanel.jsx'
 import HelpPanel from '../components/settings/HelpPanel.jsx'
+import WorkPhotosPanel from '../components/settings/WorkPhotosPanel.jsx'
+import { Images } from 'lucide-react'
+import { useAuth } from '../context/AuthContext.jsx'
 import { UserIcon, BellIcon, LockIcon, MoonIcon, GlobeIcon, HelpIcon } from '../components/dashboard/icons.jsx'
 import { cx } from '../components/app/ui.jsx'
 import { useTranslation } from '../i18n/index.js'
@@ -19,7 +22,11 @@ const PANELS = {
   appearance: AppearancePanel,
   language: LanguagePanel,
   help: HelpPanel,
+  photos: WorkPhotosPanel,
 }
+
+/** Approved contractors and supervisors can show photos of their work. */
+const showsWorkPhotos = (user) => ['contractor', 'supervisor'].includes(user?.role) && Boolean(user?.partnerId)
 
 /**
  * Account settings: a list of sections on the left (a scrolling row of tabs
@@ -28,8 +35,11 @@ const PANELS = {
  */
 function SettingsPage() {
   const { t } = useTranslation()
+  const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  const section = PANELS[params.get('section')] ? params.get('section') : 'profile'
+  const wanted = params.get('section')
+  const allowed = PANELS[wanted] && (wanted !== 'photos' || showsWorkPhotos(user))
+  const section = allowed ? wanted : 'profile'
   const ActivePanel = PANELS[section]
 
   const groups = [
@@ -37,6 +47,7 @@ function SettingsPage() {
       heading: 'Account',
       rows: [
         { key: 'profile', icon: UserIcon, title: t('settings.profile.title') },
+        ...(showsWorkPhotos(user) ? [{ key: 'photos', icon: Images, title: 'Work photos' }] : []),
         { key: 'password', icon: LockIcon, title: t('settings.password.title') },
         { key: 'notifications', icon: BellIcon, title: t('settings.notifications.title') },
       ],

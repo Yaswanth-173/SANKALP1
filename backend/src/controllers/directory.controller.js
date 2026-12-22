@@ -1,4 +1,5 @@
 import { ContractorCompany, ContractorMember } from '../models/contractor.js';
+import { photosOf } from '../services/userFiles.js';
 import { BudgetCategory } from '../models/project.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -14,7 +15,7 @@ import { sendSuccess } from '../utils/apiResponse.js';
  */
 export async function listContractors(req, res) {
   const members = await ContractorMember.find({ isSample: { $ne: true }, user: { $ne: null } })
-    .populate('user', 'role isActive approval.status partnerId')
+    .populate('user', 'role isActive approval.status partnerId avatarUrl partnerProfile.portfolio')
     .populate('company')
     .sort({ name: 1 });
 
@@ -48,7 +49,14 @@ export async function listContractors(req, res) {
       minExperience: years.length ? Math.min(...years) : null,
       maxExperience: years.length ? Math.max(...years) : null,
       availableCount: team.filter((m) => m.availability === 'Available').length,
-      team: team.map((m) => ({ ...m.toPublic(), partnerId: m.user.partnerId ?? m.code, companyName: c.name, trade: c.category })),
+      team: team.map((m) => ({
+        ...m.toPublic(),
+        partnerId: m.user.partnerId ?? m.code,
+        companyName: c.name,
+        trade: c.category,
+        avatarUrl: m.user.avatarUrl ?? null,
+        photos: photosOf(m.user),
+      })),
     };
   });
   sendSuccess(res, { data: { contractors } });

@@ -69,6 +69,7 @@ function handle(mw) {
 }
 
 export const imagesUpload = handle(uploader(IMAGE_TYPES).array('files', MAX_FILES));
+export const imageUpload = handle(uploader(IMAGE_TYPES).single('file'));
 export const documentUpload = handle(uploader(DOCUMENT_TYPES).single('file'));
 
 /** Verify real content type, then stream to Cloudinary. */

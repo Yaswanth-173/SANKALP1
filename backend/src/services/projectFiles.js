@@ -1,6 +1,7 @@
 import { env } from '../config/env.js';
 import { Expense, ProgressUpdate, Project, ProjectFile } from '../models/project.js';
 import { removeStoredFile } from './storage.service.js';
+import { sweepUserFiles } from './userFiles.js';
 
 /*
  * Uploaded files live on Cloudinary, with one ProjectFile record each. A file
@@ -103,12 +104,13 @@ export async function sweepFiles({ now = new Date(), limit = 500 } = {}) {
 /** Starts the sweep a minute after the server starts, then every 6 hours. */
 export function startFileSweeper() {
   if (!env.features.uploads || env.NODE_ENV === 'test') return;
-  const run = () =>
-    sweepFiles()
-      .then(({ retried, released }) => {
-        if (retried || released) console.info(`[files] removed ${retried + released} unused file(s) from storage`);
-      })
-      .catch(logError('sweep'));
+  const report = (what) => ({ retried, released }) => {
+    if (retried || released) console.info(`[files] removed ${retried + released} unused ${what} from storage`);
+  };
+  const run = () => {
+    sweepFiles().then(report('project file(s)')).catch(logError('sweep'));
+    sweepUserFiles().then(report('profile/work photo(s)')).catch(logError('photo sweep'));
+  };
   setTimeout(run, 60 * 1000).unref();
   setInterval(run, 6 * HOUR).unref();
 }

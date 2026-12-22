@@ -73,3 +73,26 @@ export const emailDailyCap = createLimiter({
   keyGenerator: () => 'all',
   message: 'Sankalp has sent too many emails today. Please try again tomorrow.',
 });
+
+/*
+ * Photo changes, counted per signed-in account (mount after requireAuth).
+ * Many people in India share one public IP on mobile data, so an IP count
+ * would let one busy account block others on the same network.
+ */
+const photoMessage = 'Too many photo changes. Please wait a few minutes.';
+
+/** Profile photo: upload, change or remove. */
+export const avatarLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (req) => `avatar:${req.user._id}`,
+  message: photoMessage,
+});
+
+/** Work photos: add, caption or remove (a full set of 12 with captions takes about 15). */
+export const portfolioLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  keyGenerator: (req) => `portfolio:${req.user._id}`,
+  message: photoMessage,
+});

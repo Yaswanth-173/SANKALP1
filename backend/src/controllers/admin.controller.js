@@ -3,6 +3,9 @@ import { Expense, ProgressUpdate, Project, Task } from '../models/project.js';
 import { PARTNER_ROLES, ROLES, User } from '../models/User.js';
 import { LoginEvent } from '../models/LoginEvent.js';
 import { applicationView, approveApplication, rejectApplication } from '../services/partner.service.js';
+import { notify } from '../services/notify.js';
+import { releaseUserFilesLater } from '../services/userFiles.js';
+import { removePortfolioPhoto } from './portfolio.controller.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getPagination, paginationMeta, sendSuccess } from '../utils/apiResponse.js';
 
@@ -187,4 +190,28 @@ export async function approve(req, res) {
 export async function reject(req, res) {
   const user = await rejectApplication(req.params.id, req.user, req.body.reason);
   sendSuccess(res, { message: `Rejected. ${user.fullName} has been emailed the reason.`, data: { application: applicationView(user) } });
+}
+
+/* ---------------- Photo moderation ---------------- */
+
+/** DELETE /api/admin/users/:id/avatar - takes down a profile photo that shouldn't be shown. */
+export async function removeUserAvatar(req, res) {
+  const user = await User.findById(req.params.id);
+  if (!user) throw ApiError.notFound('User not found');
+  const previous = user.avatarUrl;
+  if (!previous) throw ApiError.notFound('This account has no profile photo');
+  user.avatarUrl = undefined;
+  await user.save();
+  releaseUserFilesLater(user._id, [previous]);
+  await notify([user], { type: 'photo_removed', data: { status: 'avatar' }, link: '/dashboard/settings' });
+  sendSuccess(res, { message: 'Profile photo removed', data: { application: applicationView(user) } });
+}
+
+/** DELETE /api/admin/users/:id/photos/:photoId - takes down one work photo. */
+export async function removeUserPhoto(req, res) {
+  const photos = await removePortfolioPhoto(req.params.id, req.params.photoId);
+  if (!photos) throw ApiError.notFound('That photo was not found');
+  const user = await User.findById(req.params.id);
+  await notify([user], { type: 'photo_removed', data: { status: 'work' }, link: '/dashboard/settings?section=photos' });
+  sendSuccess(res, { message: 'Work photo removed', data: { application: applicationView(user) } });
 }

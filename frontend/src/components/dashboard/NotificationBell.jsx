@@ -1,20 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router'
-import {
-  BadgeCheck,
-  BadgeX,
-  Camera,
-  CircleCheck,
-  ClipboardList,
-  FileUser,
-  PackageCheck,
-  PackageX,
-  ShoppingCart,
-  UserMinus,
-  UserPlus,
-  Wallet,
-} from 'lucide-react'
+import { BadgeCheck, BadgeX, Camera, CircleCheck, ClipboardList, FileUser, PackageCheck, PackageX, ShoppingCart, UserMinus, UserPlus, Wallet, ImageOff } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { apiFetch } from '../../utils/api.js'
 import { toDateKey } from '../../utils/date.js'
@@ -71,6 +58,11 @@ function describe(n) {
       return { Icon: FileUser, text: `New application from ${d.actorName} (${d.role}).` }
     case 'supplier_status':
       return { Icon: d.status === 'verified' ? BadgeCheck : BadgeX, text: LISTING_TEXT[d.status] ?? LISTING_TEXT.verified }
+    case 'photo_removed':
+      return {
+        Icon: ImageOff,
+        text: d.status === 'avatar' ? 'The Sankalp team removed your profile photo.' : 'The Sankalp team removed one of your work photos.',
+      }
     default:
       return { Icon: BellIcon, text: 'You have a new update.' }
   }

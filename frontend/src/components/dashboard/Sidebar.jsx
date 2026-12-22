@@ -225,7 +225,7 @@ function Sidebar({ onClose, navItems: navItemsProp }) {
       <div className="shrink-0 border-t border-[var(--app-line)] p-3">
         <NavItem to="/dashboard/settings" label={t('nav.settings')} icon={SettingsIcon} onClick={onClose} />
         <div className="mt-2 flex items-center gap-2.5 rounded-lg px-1.5 py-1">
-          <Avatar name={user?.fullName || ''} size={30} />
+          <Avatar name={user?.fullName || ''} src={user?.avatarUrl} size={30} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-medium leading-tight text-ink">{user?.fullName || t('common.loading')}</p>
             <p className="truncate text-[11.5px] leading-tight text-ink/50">{roleLabel}</p>

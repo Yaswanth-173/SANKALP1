@@ -20,6 +20,7 @@ export const NOTIFICATION_TYPES = Object.freeze([
   'order_cancelled', // (supplier) the homeowner cancelled an order before you confirmed it
   'application_received', // (admin) a new partner application is waiting
   'supplier_status', // (supplier) your listing was verified / rejected / disabled
+  'photo_removed', // (partner) the Sankalp team took down your profile photo or a work photo
 ]);
 
 export const NOTIFICATION_TTL_DAYS = 180;
