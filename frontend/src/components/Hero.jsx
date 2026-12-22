@@ -44,15 +44,13 @@ function Hero() {
   const { px, py } = usePointerParallax(ref)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
   const sceneY = useTransform(scrollYProgress, [0, 1], ['0%', '18%'])
-  const contentY = useTransform(scrollYProgress, [0, 1], ['0%', '45%'])
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.65], [1, 0])
   const sceneScale = useTransform(scrollYProgress, [0, 1], [1, 1.14])
   const d = useIntroDelay()
 
   return (
     <section
       ref={ref}
-      className="grain relative w-full overflow-hidden lg:h-[100svh] lg:min-h-[700px]"
+      className="grain relative w-full overflow-hidden"
       style={{ background: SKY }}
     >
       {/* Scene (desktop: full-bleed background) */}
@@ -85,8 +83,8 @@ function Hero() {
       <SpotlightLayers />
 
       {/* Content */}
-      <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-center px-6 pt-32 text-center sm:px-8 lg:h-full lg:items-start lg:justify-center lg:pt-10 lg:text-left">
-        <motion.div style={{ y: contentY, opacity: contentOpacity }} className="flex max-w-xl flex-col items-center lg:items-start">
+      <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-center px-6 pt-32 text-center sm:px-8 lg:min-h-[100svh] lg:items-start lg:justify-center lg:pb-16 lg:pt-28 lg:text-left short:pb-10">
+        <div className="flex max-w-xl flex-col items-center lg:items-start">
           <motion.span
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -105,7 +103,7 @@ function Hero() {
             initial="hidden"
             animate="show"
             style={{ perspective: 800 }}
-            className="mt-6 flex font-display text-[4.2rem] font-bold leading-none tracking-tight sm:text-8xl xl:text-[8.5rem]"
+            className="mt-6 flex font-display text-[4.2rem] font-bold leading-none tracking-tight sm:text-8xl xl:text-[8.5rem] short:mt-4 short:text-8xl"
             aria-label={title}
           >
             {title.split('').map((char, i) => (
@@ -126,7 +124,7 @@ function Hero() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 1.05 + d, ease }}
-            className="mt-5 font-display text-xl font-medium text-ink sm:text-2xl"
+            className="mt-5 font-display text-xl font-medium text-ink sm:text-2xl short:mt-3"
           >
             Your complete digital construction ecosystem
           </motion.p>
@@ -135,7 +133,7 @@ function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 1.15 + d, ease }}
-            className="mt-3 flex items-center gap-2.5"
+            className="mt-3 flex items-center gap-2.5 short:mt-2"
           >
             <span aria-hidden="true" className="hero-caret h-6 w-[3px] rounded-full bg-gradient-to-b from-gold-300 to-ember-400" />
             <RotatingLines lines={PROMISES} delay={1.6 + d} className="h-7 text-[17px] font-semibold text-gold-600 dark:text-gold-300 sm:h-8 sm:text-lg" />
@@ -145,7 +143,7 @@ function Hero() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 1.2 + d, ease }}
-            className="mt-4 max-w-md text-balance text-sm leading-relaxed text-ink/70 sm:text-base"
+            className="mt-4 max-w-md text-balance text-sm leading-relaxed text-ink/70 sm:text-base short:mt-3"
           >
             Plan the build, hire approved supervisors and contractors, compare material prices and follow every
             day of progress, all from one place.
@@ -155,7 +153,7 @@ function Hero() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 1.4 + d, ease }}
-            className="mt-9 flex flex-wrap items-center justify-center gap-3 lg:justify-start"
+            className="mt-9 flex flex-wrap items-center justify-center gap-3 lg:justify-start short:mt-6"
           >
             <Magnetic>
               <button
@@ -187,7 +185,7 @@ function Hero() {
             initial="hidden"
             animate="show"
             variants={{ hidden: {}, show: { transition: { staggerChildren: 0.12, delayChildren: 1.7 + d } } }}
-            className="mt-9 hidden flex-col gap-2.5 text-sm text-ink/70 lg:flex"
+            className="mt-9 hidden flex-col gap-2.5 text-sm text-ink/70 lg:flex short:mt-5 short:gap-1.5"
           >
             {highlights.map(({ icon: Icon, text }) => (
               <motion.li
@@ -202,11 +200,11 @@ function Hero() {
               </motion.li>
             ))}
           </motion.ul>
-        </motion.div>
+        </div>
       </div>
 
       {/* Scene (phones and tablets: below the text) */}
-      <div className="relative -mt-2 sm:mt-4">
+      <div className="relative -mt-2 sm:mt-4 lg:hidden">
         <HeroSceneMobile buildDelay={0.9 + d} />
       </div>
 

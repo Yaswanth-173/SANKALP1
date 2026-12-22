@@ -148,7 +148,7 @@ function JourneySection() {
   }, [])
 
   return (
-    <section id="journey" ref={ref} className="relative scroll-mt-20 bg-navy-950 px-5 py-24 sm:px-8 sm:py-32">
+    <section id="journey" ref={ref} className="relative scroll-mt-20 bg-navy-950 px-5 pb-24 pt-14 sm:px-8 sm:pb-32 sm:pt-20">
       {/* faint blueprint texture */}
       <div
         aria-hidden="true"
