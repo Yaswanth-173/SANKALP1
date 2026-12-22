@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import { motion } from 'framer-motion'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import ProfilePanel from '../components/settings/ProfilePanel.jsx'
@@ -71,14 +72,21 @@ function SettingsPage() {
                       onClick={() => select(key)}
                       aria-current={active ? 'page' : undefined}
                       className={cx(
-                        'flex h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 text-[13.5px] transition-colors lg:h-8 lg:px-2.5',
-                        active
-                          ? 'bg-ink/[0.07] font-medium text-ink'
-                          : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
+                        'relative flex h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 text-[13.5px] transition-colors lg:h-8 lg:px-2.5',
+                        active ? 'font-medium text-ink' : 'text-ink/60 hover:bg-ink/[0.04] hover:text-ink',
                       )}
                     >
-                      <Icon className={cx('h-4 w-4', active ? 'text-gold-400' : 'text-ink/40')} />
-                      {title}
+                      {/* The highlight slides from the old section to the new one. */}
+                      {active && (
+                        <motion.span
+                          layoutId="settings-active"
+                          aria-hidden="true"
+                          className="settings-active absolute inset-0 rounded-md bg-ink/[0.07]"
+                          transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                        />
+                      )}
+                      <Icon className={cx('relative h-4 w-4 transition-transform duration-300', active ? 'scale-110 text-gold-400' : 'text-ink/40')} />
+                      <span className="relative">{title}</span>
                     </button>
                   )
                 })}
@@ -88,7 +96,14 @@ function SettingsPage() {
         </nav>
 
         <div className="min-w-0 max-w-3xl">
-          <ActivePanel key={section} />
+          <motion.div
+            key={section}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <ActivePanel />
+          </motion.div>
         </div>
       </div>
     </DashboardShell>

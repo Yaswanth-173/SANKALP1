@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { AnimatePresence } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
+import AnimatedIcon from '../components/dashboard/AnimatedIcon.jsx'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import Spinner from '../components/Spinner.jsx'
@@ -152,9 +153,12 @@ function ProfessionalsPage() {
                   }}
                   role="tab"
                   aria-selected={type === t.key}
-                  className={`shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-[13.5px] font-medium transition-colors ${type === t.key ? 'border-gold-500 text-ink' : 'border-transparent text-ink/55 hover:text-ink'}`}
+                  className={`relative shrink-0 whitespace-nowrap px-3 pb-2.5 pt-1 text-[13.5px] font-medium transition-colors ${type === t.key ? 'text-ink' : 'text-ink/55 hover:text-ink'}`}
                 >
                   {t.label}
+                  {type === t.key && (
+                    <motion.span layoutId="pros-tab" className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-gold-500" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+                  )}
                 </button>
               ))}
             </div>
@@ -206,8 +210,11 @@ function ProfessionalsPage() {
           {data === null ? (
             <div className="mt-16 flex justify-center"><Spinner className="h-6 w-6 text-ink/40" /></div>
           ) : data.length === 0 ? (
-            <div className="app-card mt-5 px-6 py-12 text-center text-sm text-ink/55">
-              <p>{query ? 'Nobody matches that search.' : `No approved ${TABS.find((t) => t.key === type).label.toLowerCase()} yet.`}</p>
+            <div className="app-card mt-5 flex flex-col items-center px-6 py-12 text-center text-sm text-ink/55">
+              <span className="ai-host app-empty-icon mb-4 flex h-16 w-16 items-center justify-center rounded-full">
+                <AnimatedIcon name={type === 'supplier' ? 'truck' : type === 'contractor' ? 'hammer' : 'hardhat'} loop className="h-7 w-7" />
+              </span>
+              <p className="font-semibold text-ink">{query ? 'Nobody matches that search.' : `No approved ${TABS.find((t) => t.key === type).label.toLowerCase()} yet.`}</p>
               <p className="mt-1 text-xs">Professionals appear here once they apply and the admin approves them.</p>
             </div>
           ) : (

@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
-import { Button } from '../components/app/ui.jsx'
+import { Badge, Button, EmptyState } from '../components/app/ui.jsx'
+import AnimatedIcon from '../components/dashboard/AnimatedIcon.jsx'
+import HouseProgress, { stageStates } from '../components/home/HouseProgress.jsx'
+import { CountUp, Shimmer } from '../components/home/homeFx.jsx'
+import { appLocale } from '../i18n/locale.js'
 import Spinner from '../components/Spinner.jsx'
 import FormField from '../components/FormField.jsx'
 import { ProjectsIcon } from '../components/dashboard/icons.jsx'
@@ -13,6 +17,98 @@ import { setSelectedProjectId } from '../utils/selectedProject.js'
 
 const formInitial = { name: '', projectType: 'Residential', description: '', location: '', address: '', startDate: '', expectedCompletion: '', totalBudget: '' }
 const PROJECT_TYPES = ['Residential', 'Commercial', 'Renovation', 'Other']
+
+const EASE = [0.16, 1, 0.3, 1]
+const BLUEPRINT = stageStates(null)
+const STATUS_TONE = { completed: 'moss', on_hold: 'ochre', planning: 'steel', not_started: 'neutral' }
+
+/** One house: a drawing that is built as far as the project is, with quick links. */
+function ProjectCard({ project, index }) {
+  const pct = Math.max(0, Math.min(100, Math.round(project.progressPercent ?? 0)))
+  const stages = useMemo(() => stageStates(project.progressPercent ?? 0), [project.progressPercent])
+  const current = stages.find((s) => s.status === 'in_progress')
+  const handover = project.expectedCompletion
+    ? new Date(project.expectedCompletion).toLocaleDateString(appLocale(), { month: 'short', year: 'numeric' })
+    : null
+  const links = [
+    { to: '/dashboard/progress', icon: 'progress', label: 'Updates' },
+    { to: '/dashboard/budget', icon: 'budget', label: 'Budget' },
+    { to: '/dashboard/tasks', icon: 'tasks', label: 'Tasks' },
+  ]
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 22 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.55, delay: Math.min(index * 0.08, 0.4), ease: EASE }}
+      className="home-tile tone-gold group flex flex-col overflow-hidden rounded-2xl border border-[var(--app-line)] bg-navy-900"
+    >
+      <Link to={`/dashboard/projects/${project.id}`} className="block focus-visible:outline-none">
+        <div className="home-sky relative h-44 overflow-hidden">
+          <HouseProgress
+            stages={stages}
+            viewBox="40 30 480 280"
+            preserveAspectRatio="xMidYMax slice"
+            className="absolute inset-0 h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
+          />
+          <span className="home-glass absolute left-3 top-3 max-w-[70%] truncate rounded-lg px-2.5 py-1 text-[11.5px] font-medium text-ink/85">
+            {pct >= 100 ? 'Ready to move in' : current ? `Now: ${current.label}` : 'Not started yet'}
+          </span>
+          {project.imageUrl && (
+            <img
+              src={resolveFileUrl(project.imageUrl)}
+              alt=""
+              className="absolute right-3 top-3 h-11 w-11 rounded-xl object-cover ring-2 ring-white/20"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none'
+              }}
+            />
+          )}
+          <span className="home-glass absolute bottom-3 right-3 rounded-lg px-2.5 py-1 text-right leading-none">
+            <span className="tnum block text-lg font-bold text-ink">
+              <CountUp value={pct} />%
+            </span>
+            <span className="text-[10.5px] text-ink/60">built</span>
+          </span>
+        </div>
+        <div className="px-5 pb-3 pt-4">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="min-w-0 truncate text-[15px] font-semibold text-ink transition-colors group-hover:text-gold-300">{project.name}</h3>
+            <Badge tone={STATUS_TONE[project.status] || 'brass'} className="shrink-0 capitalize">
+              {project.status?.replace(/_/g, ' ') || 'active'}
+            </Badge>
+          </div>
+          <p className="mt-1 truncate text-[12.5px] text-ink/50">
+            {project.projectType ? `${project.projectType} · ` : ''}
+            {project.location || 'No location set'}
+          </p>
+          <div className="mt-3.5 h-2 overflow-hidden rounded-full bg-ink/[0.08]">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${pct}%` }}
+              transition={{ duration: 1.3, delay: 0.3 + index * 0.08, ease: EASE }}
+              className="home-bar home-bar-shine h-full rounded-full"
+            />
+          </div>
+          <p className="mt-2 text-[12px] text-ink/50">{handover ? `Handover ${handover}` : 'Handover date not set'}</p>
+        </div>
+      </Link>
+      <div className="mt-auto flex items-center gap-1.5 border-t border-[var(--app-line)] px-3 py-2.5">
+        {links.map((l) => (
+          <Link
+            key={l.to}
+            to={l.to}
+            onClick={() => setSelectedProjectId(project.id)}
+            className="ai-host flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[12.5px] font-medium text-ink/65 transition-colors hover:bg-ink/[0.06] hover:text-ink"
+          >
+            <AnimatedIcon name={l.icon} className="h-4 w-4" />
+            {l.label}
+          </Link>
+        ))}
+      </div>
+    </motion.article>
+  )
+}
 
 function ProjectsPage() {
   const navigate = useNavigate()
@@ -200,56 +296,50 @@ function ProjectsPage() {
           {error && <p className="mt-5 text-sm text-red-400">{error}</p>}
 
           {loading ? (
-            <div className="mt-16 flex justify-center">
-              <Spinner className="h-6 w-6 text-ink/40" />
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((i) => <Shimmer key={i} className="h-[360px] rounded-2xl" />)}
             </div>
           ) : projects.length === 0 ? (
-            <div className="mt-16 flex flex-col items-center gap-3 text-center text-ink/40">
-              <ProjectsIcon className="h-10 w-10" />
-              <p className="text-sm">No projects yet. Create one to invite a supervisor onto it.</p>
+            <div className="home-hero relative mt-6 overflow-hidden">
+              <HouseProgress stages={BLUEPRINT} viewBox="-120 0 800 320" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full opacity-70" />
+              <div className="relative">
+                <EmptyState
+                  icon={ProjectsIcon}
+                  title="Create a project for your home"
+                  action={
+                    <button type="button" onClick={() => setShowForm(true)} className="home-cta inline-flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                      <AnimatedIcon name="projects" className="h-4 w-4" /> Create project
+                    </button>
+                  }
+                >
+                  Your house appears here as a drawing that builds up, stage by stage, as work happens on site.
+                </EmptyState>
+              </div>
             </div>
           ) : (
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {projects.map((project, i) => (
-                <motion.div
-                  key={project.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, delay: Math.min(i * 0.05, 0.3) }}
-                  className="rounded-2xl border border-ink/10 bg-navy-900/50 p-5 transition-colors duration-200 hover:border-gold-500/30"
-                >
-                  <Link to={`/dashboard/projects/${project.id}`} className="block">
-                    {project.imageUrl ? (
-                      <img src={resolveFileUrl(project.imageUrl)} alt="" className="mb-3 h-28 w-full rounded-xl object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
-                    ) : (
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-500/10 text-gold-300">
-                        <ProjectsIcon className="h-5 w-5" />
-                      </span>
-                    )}
-                    <p className="mt-3 font-display text-sm font-semibold text-ink">{project.name}</p>
-                    <p className="mt-1 text-xs text-ink/45">{project.projectType ? `${project.projectType} · ` : ''}{project.location || 'No location set'}</p>
-                    <span className="mt-3 inline-block rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-medium capitalize text-emerald-300">
-                      {project.status?.replace(/_/g, " ")}
-                    </span>
-                  </Link>
-                  <div className="mt-3 flex items-center gap-2 border-t border-ink/10 pt-3">
-                    <Link
-                      to="/dashboard/progress"
-                      onClick={() => setSelectedProjectId(project.id)}
-                      className="rounded-full border border-ink/15 px-2.5 py-1 text-[10px] font-medium text-ink/60 hover:bg-ink/5"
-                    >
-                      Progress updates
-                    </Link>
-                    <Link
-                      to="/dashboard/budget"
-                      onClick={() => setSelectedProjectId(project.id)}
-                      className="rounded-full border border-ink/15 px-2.5 py-1 text-[10px] font-medium text-ink/60 hover:bg-ink/5"
-                    >
-                      Budget & expenses
-                    </Link>
-                  </div>
-                </motion.div>
+                <ProjectCard key={project.id} project={project} index={i} />
               ))}
+              <motion.button
+                type="button"
+                onClick={() => {
+                  setShowForm(true)
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: Math.min(projects.length * 0.08, 0.4), ease: EASE }}
+                className="home-add-tile group flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-2xl p-6 text-center"
+              >
+                <span className="home-add-plus flex h-14 w-14 items-center justify-center rounded-full">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </span>
+                <span className="text-sm font-semibold text-ink">Add another house</span>
+                <span className="max-w-[220px] text-[12.5px] leading-relaxed text-ink/50">Each project keeps its own team, budget and site updates.</span>
+              </motion.button>
             </div>
           )}
 

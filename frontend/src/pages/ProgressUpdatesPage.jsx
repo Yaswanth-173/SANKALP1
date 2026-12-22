@@ -6,6 +6,8 @@ import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
 import Spinner from '../components/Spinner.jsx'
 import FormField from '../components/FormField.jsx'
 import ProgressRing from '../components/tasks/ProgressRing.jsx'
+import AnimatedIcon from '../components/dashboard/AnimatedIcon.jsx'
+import { CountUp } from '../components/home/homeFx.jsx'
 import { ProjectsIcon } from '../components/dashboard/icons.jsx'
 import { usePreferences } from '../context/PreferencesContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -85,10 +87,10 @@ const TABS = [
 const CHART_COLOR = { dark: '#e6b252', light: '#a77420' }
 
 const QUICK_UPDATE_ACTIONS = [
-  { key: 'photos', label: 'Upload photos', sub: 'Add site images', icon: CameraIcon, color: 'bg-ink/[0.06] text-ink/70' },
-  { key: 'note', label: 'Add a note', sub: 'Write an update', icon: NoteIcon, color: 'bg-ink/[0.06] text-ink/70' },
-  { key: 'task', label: 'Update a task', sub: 'Update progress', icon: ChecklistIcon, color: 'bg-ink/[0.06] text-ink/70' },
-  { key: 'notify', label: 'Notify the team', sub: 'Send to contractors', icon: PeopleIcon, color: 'bg-ink/[0.06] text-ink/70' },
+  { key: 'photos', label: 'Upload photos', sub: 'Add site images', icon: CameraIcon, ai: 'camera', tone: 'tone-violet' },
+  { key: 'note', label: 'Add a note', sub: 'Write an update', icon: NoteIcon, ai: 'notes', tone: 'tone-gold' },
+  { key: 'task', label: 'Update a task', sub: 'Update progress', icon: ChecklistIcon, ai: 'tasks', tone: 'tone-ember' },
+  { key: 'notify', label: 'Notify the team', sub: 'Send to contractors', icon: PeopleIcon, ai: 'bell', tone: 'tone-sky' },
 ]
 
 const WMO_WEATHER = {
@@ -772,28 +774,39 @@ function ProgressUpdatesPage() {
                 <>
                   {/* Stat tiles */}
                   <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                    <div className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-navy-900/50 p-3.5">
+                    <motion.div
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                      className="home-tile tone-gold flex items-center gap-3 rounded-2xl border border-ink/10 bg-navy-900/50 p-3.5"
+                    >
                       <ProgressRing percent={project.progressPercent} size={56} stroke={6} />
                       <div>
                         <p className="text-[10px] font-medium uppercase tracking-wider text-ink/40">Overall progress</p>
-                        <p className="mt-0.5 text-sm font-semibold text-ink">{project.progressPercent}%</p>
+                        <p className="tnum mt-0.5 text-sm font-semibold text-ink"><CountUp value={project.progressPercent} />%</p>
                       </div>
-                    </div>
+                    </motion.div>
                     {[
-                      { label: 'Start date', value: formatDate(project.startDate) || 'Not set', icon: CalendarTileIcon },
-                      { label: 'Expected completion', value: formatDate(project.expectedCompletion) || 'Not set', sub: daysLeft != null ? (daysLeft >= 0 ? `${daysLeft} days left` : `${-daysLeft} days overdue`) : null, icon: FlagTileIcon },
-                      { label: 'Completed tasks', value: `${taskCounts.completed} / ${totalTasks || 0}`, icon: CheckTileIcon },
-                      { label: 'On time', value: schedule ? (schedule.onTrack ? 'Yes' : 'No') : '—', accent: schedule ? (schedule.onTrack ? 'text-emerald-300' : 'text-red-400') : 'text-ink/50', icon: ClockTileIcon },
-                      { label: 'Total updates', value: updates.length >= 50 ? '50+' : updates.length, icon: BellTileIcon },
-                    ].map((tile) => (
-                      <div key={tile.label} className="rounded-2xl border border-ink/10 bg-navy-900/50 p-3.5">
-                        <div className="flex items-center gap-1.5 text-ink/35">
-                          <tile.icon className="h-3.5 w-3.5" />
+                      { label: 'Start date', value: formatDate(project.startDate) || 'Not set', icon: CalendarTileIcon, ai: 'calendar', tone: 'tone-sky' },
+                      { label: 'Expected completion', value: formatDate(project.expectedCompletion) || 'Not set', sub: daysLeft != null ? (daysLeft >= 0 ? `${daysLeft} days left` : `${-daysLeft} days overdue`) : null, icon: FlagTileIcon, ai: 'flag', tone: 'tone-violet' },
+                      { label: 'Completed tasks', value: <><CountUp value={taskCounts.completed} /> / {totalTasks || 0}</>, icon: CheckTileIcon, ai: 'tasks', tone: 'tone-mint' },
+                      { label: 'On time', value: schedule ? (schedule.onTrack ? 'Yes' : 'No') : '—', accent: schedule ? (schedule.onTrack ? 'text-emerald-300' : 'text-red-400') : 'text-ink/50', icon: ClockTileIcon, ai: 'progress', tone: schedule?.onTrack === false ? 'tone-rose' : 'tone-mint' },
+                      { label: 'Total updates', value: updates.length >= 50 ? '50+' : <CountUp value={updates.length} />, icon: BellTileIcon, ai: 'bell', tone: 'tone-ember' },
+                    ].map((tile, i) => (
+                      <motion.div
+                        key={tile.label}
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5, delay: 0.06 * (i + 1), ease: [0.16, 1, 0.3, 1] }}
+                        className={`home-tile ai-host ${tile.tone} rounded-2xl border border-ink/10 bg-navy-900/50 p-3.5`}
+                      >
+                        <div className="flex items-center gap-1.5 text-ink/40">
+                          <span className="home-tone-text flex"><AnimatedIcon name={tile.ai} icon={tile.icon} className="h-3.5 w-3.5" /></span>
                           <p className="text-[10px] font-medium uppercase tracking-wider">{tile.label}</p>
                         </div>
-                        <p className={`mt-1.5 text-sm font-semibold ${tile.accent || 'text-ink'}`}>{tile.value}</p>
+                        <p className={`tnum mt-1.5 text-sm font-semibold ${tile.accent || 'text-ink'}`}>{tile.value}</p>
                         {tile.sub && <p className={`mt-0.5 text-[10px] ${schedule?.onTrack === false ? 'text-red-400/80' : 'text-emerald-400/80'}`}>{tile.sub}</p>}
-                      </div>
+                      </motion.div>
                     ))}
                   </div>
 
@@ -803,12 +816,15 @@ function ProgressUpdatesPage() {
                       <button
                         key={t.key}
                         onClick={() => setTab(t.key)}
-                        className={`flex items-center gap-1.5 border-b-2 pb-2.5 text-xs font-medium transition-colors duration-150 ${
-                          tab === t.key ? 'border-gold-500 text-gold-300' : 'border-transparent text-ink/50 hover:text-ink'
+                        className={`relative flex items-center gap-1.5 pb-2.5 text-xs font-medium transition-colors duration-150 ${
+                          tab === t.key ? 'text-gold-300' : 'text-ink/50 hover:text-ink'
                         }`}
                       >
                         <t.icon className="h-3.5 w-3.5" />
                         {t.label}
+                        {tab === t.key && (
+                          <motion.span layoutId="progress-tab" className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-gold-500" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+                        )}
                       </button>
                     ))}
                   </div>
@@ -822,14 +838,25 @@ function ProgressUpdatesPage() {
                           {milestones.map((m, i) => {
                             const style = STATUS_STYLES[m.status]
                             return (
-                              <div key={m.key} className="flex gap-3">
+                              <motion.div
+                                key={m.key}
+                                initial={{ opacity: 0, x: -12 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ duration: 0.45, delay: 0.1 + i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                                className="flex gap-3"
+                              >
                                 <div className="flex flex-col items-center">
                                   {m.status === 'completed' ? (
-                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                                    <motion.span
+                                      initial={{ scale: 0 }}
+                                      animate={{ scale: 1 }}
+                                      transition={{ type: 'spring', stiffness: 380, damping: 16, delay: 0.2 + i * 0.08 }}
+                                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"
+                                    >
                                       <CheckTileIcon className="h-4 w-4" />
-                                    </span>
+                                    </motion.span>
                                   ) : m.status === 'in_progress' ? (
-                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold-500 text-charcoal">
+                                    <span className="home-pulse tone-gold flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold-500 text-charcoal">
                                       <span className="h-2 w-2 rounded-full bg-charcoal" />
                                     </span>
                                   ) : (
@@ -837,7 +864,14 @@ function ProgressUpdatesPage() {
                                       <span className="h-1.5 w-1.5 rounded-full bg-ink/25" />
                                     </span>
                                   )}
-                                  {i < milestones.length - 1 && <span className="w-px flex-1 bg-ink/10" />}
+                                  {i < milestones.length - 1 && (
+                                    <motion.span
+                                      initial={{ scaleY: 0 }}
+                                      animate={{ scaleY: 1 }}
+                                      transition={{ duration: 0.5, delay: 0.25 + i * 0.08 }}
+                                      className={`w-0.5 flex-1 origin-top rounded-full ${m.status === 'completed' ? 'bg-emerald-500/50' : 'bg-ink/10'}`}
+                                    />
+                                  )}
                                 </div>
                                 <div className="pb-6 pt-0.5">
                                   <p className="text-sm font-medium text-ink">{m.label}</p>
@@ -846,7 +880,7 @@ function ProgressUpdatesPage() {
                                     <p className="mt-0.5 text-[11px] text-ink/35">{formatDate(m.startDate)} – {formatDate(m.endDate)}</p>
                                   )}
                                 </div>
-                              </div>
+                              </motion.div>
                             )
                           })}
                         </div>
@@ -1178,10 +1212,10 @@ function ProgressUpdatesPage() {
                             <button
                               key={a.key}
                               onClick={() => handleQuickAction(a.key)}
-                              className="flex flex-col items-start gap-2 rounded-xl border border-ink/10 bg-navy-950/40 p-3 text-left transition-colors duration-150 hover:border-ink/25"
+                              className={`home-tile ai-host ${a.tone} flex flex-col items-start gap-2 rounded-xl border border-ink/10 bg-navy-950/40 p-3 text-left`}
                             >
-                              <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${a.color}`}>
-                                <a.icon className="h-4 w-4" />
+                              <span className="home-bubble flex h-9 w-9 items-center justify-center rounded-xl">
+                                <AnimatedIcon name={a.ai} icon={a.icon} className="h-[18px] w-[18px]" />
                               </span>
                               <span>
                                 <span className="block text-xs font-semibold text-ink">{a.label}</span>

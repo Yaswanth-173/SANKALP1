@@ -1,4 +1,4 @@
-import { cx } from '../app/ui.jsx'
+const cx = (...parts) => parts.filter(Boolean).join(' ')
 import { CartIcon, HammerIcon } from '../contractors/contractorIcons.jsx'
 import {
   BudgetIcon,

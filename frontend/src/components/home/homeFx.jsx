@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { animate, motion, useInView, useReducedMotion } from 'framer-motion'
 import { cx } from '../app/ui.jsx'
+import AnimatedIcon from '../dashboard/AnimatedIcon.jsx'
 
 const EASE = [0.16, 1, 0.3, 1]
 
@@ -139,4 +140,16 @@ export function ProgressRing({ value = 0, size = 112, stroke = 9, className = ''
 /** Soft moving placeholder shown while the dashboard loads. */
 export function Shimmer({ className = '' }) {
   return <div className={cx('home-shimmer rounded-xl', className)} aria-hidden="true" />
+}
+
+/** A delivery truck driving along a road: used where no shop is listed yet. */
+export function TruckRoad({ className = '' }) {
+  return (
+    <div aria-hidden="true" className={`home-road tone-sky relative h-16 w-64 max-w-full overflow-hidden ${className}`}>
+      <span className="home-road-line" />
+      <span className="home-road-truck home-tone-text">
+        <AnimatedIcon name="truck" loop className="h-9 w-9" />
+      </span>
+    </div>
+  )
 }

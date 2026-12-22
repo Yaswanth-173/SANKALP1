@@ -6,6 +6,7 @@
  */
 import { Link } from 'react-router'
 import { appLocale } from '../../i18n/locale.js'
+import AnimatedIcon from '../dashboard/AnimatedIcon.jsx'
 
 export function cx(...parts) {
   return parts.filter(Boolean).join(' ')
@@ -121,7 +122,7 @@ export function Meter({ value = 0, tone = 'brass', className = '', label }) {
       aria-label={label}
       className={cx('h-1.5 w-full overflow-hidden rounded-full bg-ink/[0.08]', className)}
     >
-      <div className={cx('h-full rounded-full transition-[width] duration-700 ease-out', fill)} style={{ width: `${pct}%` }} />
+      <div className={cx('app-meter-fill h-full rounded-full transition-[width] duration-700 ease-out', fill)} style={{ width: `${pct}%` }} />
     </div>
   )
 }
@@ -176,8 +177,8 @@ export function EmptyState({ icon: Icon, title, children, action, className = ''
   return (
     <div className={cx('flex flex-col items-center px-6 py-12 text-center', className)}>
       {Icon && (
-        <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--app-line-strong)] bg-navy-800 text-ink/55">
-          <Icon className="h-5 w-5" />
+        <span className="ai-host app-empty-icon mb-4 flex h-16 w-16 items-center justify-center rounded-full">
+          <AnimatedIcon icon={Icon} loop className="h-7 w-7" />
         </span>
       )}
       <p className="text-sm font-semibold text-ink">{title}</p>

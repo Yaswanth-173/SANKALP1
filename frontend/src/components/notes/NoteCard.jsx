@@ -15,6 +15,8 @@ function formatTimestamp(iso, language) {
   })
 }
 
+const TILTS = [-0.8, 0.6, -0.4, 0.9]
+
 function NoteCard({ note, onSave, onDelete, index = 0 }) {
   const { language } = useTranslation()
   const [editing, setEditing] = useState(false)
@@ -54,14 +56,22 @@ function NoteCard({ note, onSave, onDelete, index = 0 }) {
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.97 }}
-      transition={{ duration: 0.22, delay: Math.min(index, 8) * 0.03, ease: 'easeOut' }}
-      className="group relative mb-4 break-inside-avoid rounded-lg border border-[var(--app-line)] bg-navy-900 shadow-[var(--app-shadow)]"
+      // Pinned to the board slightly crooked; it straightens up when you point at it or edit it.
+      initial={{ opacity: 0, y: -22, rotate: TILTS[index % TILTS.length] * 4 }}
+      animate={{ opacity: 1, y: 0, rotate: editing ? 0 : TILTS[index % TILTS.length] }}
+      whileHover={{ rotate: 0, y: -4 }}
+      exit={{ opacity: 0, scale: 0.9, rotate: 4 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 20, delay: Math.min(index, 8) * 0.05 }}
+      className="group relative mb-4 break-inside-avoid rounded-lg border border-[var(--app-line)] bg-navy-900 shadow-[var(--app-shadow)] transition-shadow duration-300 hover:shadow-[0_22px_40px_-20px_rgba(0,0,0,0.6)]"
     >
       {/* A strip of coloured tape along the top, like a note on a site board. */}
-      <div aria-hidden="true" className={`absolute left-1/2 top-0 h-2.5 w-16 -translate-x-1/2 -translate-y-1/2 rounded-[2px] ${cfg.tape}`} />
+      <motion.div
+        aria-hidden="true"
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ duration: 0.4, delay: 0.25 + Math.min(index, 8) * 0.05 }}
+        className={`absolute left-1/2 top-0 h-2.5 w-16 -translate-x-1/2 -translate-y-1/2 rounded-[2px] ${cfg.tape}`}
+      />
       <div className={`rounded-lg px-4 pb-3 pt-4 ${cfg.bg}`}>
         {note.title && <h3 data-no-translate className="mb-1.5 text-[14px] font-semibold leading-snug text-ink">{note.title}</h3>}
         <div className="cursor-text" onClick={() => !editing && setEditing(true)}>

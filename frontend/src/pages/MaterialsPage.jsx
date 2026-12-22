@@ -13,6 +13,7 @@ import { apiFetch } from '../utils/api.js'
 import { STATE_CITIES } from '../data/indianCities.js'
 import { forwardGeocode, timeAgo, whatsappLink, directionsLink } from '../utils/geoSearch.js'
 import { appLocale } from '../i18n/locale.js'
+import { TruckRoad } from '../components/home/homeFx.jsx'
 
 const RADIUS_OPTIONS = [
   { value: '5', label: '5 km' },
@@ -533,6 +534,7 @@ function MaterialsPage() {
             <div className="mt-16 flex justify-center"><Spinner className="h-6 w-6 text-ink/40" /></div>
           ) : emptyState ? (
             <div className="mt-10 flex flex-col items-center gap-3 rounded-2xl border border-ink/10 bg-navy-900/40 p-8 text-center">
+              <TruckRoad />
               <p className="text-sm font-semibold text-ink">{emptyState.title}</p>
               <p className="max-w-md text-xs text-ink/50">{emptyState.body}</p>
               <div className="mt-1 flex flex-wrap justify-center gap-2">

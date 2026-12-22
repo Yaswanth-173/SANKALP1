@@ -14,6 +14,7 @@ import { getSelectedProjectId, setSelectedProjectId } from '../utils/selectedPro
 import { Badge, Card, EmptyState, cx, formatDay, formatINR, formatINRShort, relativeTime } from '../components/app/ui.jsx'
 import { ArrowRightIcon } from '../components/dashboard/icons.jsx'
 import { appLocale } from '../i18n/locale.js'
+import GettingStarted from '../components/home/GettingStarted.jsx'
 
 const STATUS = {
   planning: ['Planning', 'steel'],
@@ -195,12 +196,13 @@ function CustomerDashboard() {
         setSelectedProjectId(project.id)
         const now = new Date()
         const next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
-        const [budget, progress, tasks, evNow, evNext] = await Promise.allSettled([
+        const [budget, progress, tasks, evNow, evNext, detail] = await Promise.allSettled([
           apiFetch(`/api/projects/${project.id}/budget`),
           apiFetch(`/api/projects/${project.id}/progress`),
           apiFetch('/api/tasks'),
           apiFetch(`/api/calendar/events?year=${now.getFullYear()}&month=${now.getMonth() + 1}`),
           apiFetch(`/api/calendar/events?year=${next.getFullYear()}&month=${next.getMonth() + 1}`),
+          apiFetch(`/api/projects/${project.id}`),
         ])
         const val = (r) => (r.status === 'fulfilled' ? r.value : null)
         if (cancelled) return
@@ -212,6 +214,7 @@ function CustomerDashboard() {
           progress: val(progress),
           tasks: (val(tasks)?.tasks || []).filter((t) => !t.projectId || t.projectId === project.id),
           events: [...(val(evNow)?.events || []), ...(val(evNext)?.events || [])],
+          members: val(detail)?.project?.members || [],
         })
       } catch (err) {
         if (!cancelled) setState({ loading: false, error: err.message })
@@ -222,7 +225,7 @@ function CustomerDashboard() {
     }
   }, [])
 
-  const { loading, error, project, budget, progress, tasks = [], events = [], projects = [] } = state
+  const { loading, error, project, budget, progress, tasks = [], events = [], projects = [], members = [] } = state
   const firstName = user?.fullName?.split(' ')[0]
   const today = toDateKey(new Date())
 
@@ -244,6 +247,15 @@ function CustomerDashboard() {
   const status = STATUS[project?.status] || ['Active', 'moss']
   const dateLine = new Date().toLocaleDateString(appLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
 
+  // "Getting started": each step is ticked from what the homeowner has really done.
+  const startSteps = [
+    { key: 'project', icon: 'projects', title: 'Create your project', hint: 'Give your house a name and a handover date.', to: '/dashboard/projects', cta: 'Create project', done: Boolean(project) },
+    { key: 'team', icon: 'hardhat', title: 'Add your supervisor', hint: 'Pick one in Professionals and add them to your project.', to: '/dashboard/professionals', cta: 'Find a supervisor', done: members.some((m) => m.roleOnProject === 'supervisor') },
+    { key: 'budget', icon: 'budget', title: 'Plan your budget', hint: 'Set what each stage should cost.', to: '/dashboard/budget', cta: 'Plan budget', done: Boolean(budget?.totalBudget) },
+    { key: 'update', icon: 'camera', title: 'Post a site update', hint: 'Add photos and how far the work has got.', to: '/dashboard/progress', cta: 'Post update', done: (progress?.updates || []).length > 0 },
+    { key: 'plan', icon: 'calendar', title: 'Plan the work', hint: 'Add a task or a site visit.', to: '/dashboard/tasks', cta: 'Add a task', done: tasks.length > 0 || events.length > 0 },
+  ]
+
   return (
     <DashboardShell>
       {loading ? (
@@ -255,6 +267,7 @@ function CustomerDashboard() {
       ) : !project ? (
         <div className="space-y-6 pt-6">
           <HomeHero firstName={firstName} dateLine={dateLine} stages={stages} />
+          <GettingStarted steps={startSteps} />
           <Explore delay={0.2} />
         </div>
       ) : (
@@ -268,6 +281,8 @@ function CustomerDashboard() {
             status={status}
             daysLeft={daysLeft}
           />
+
+          <GettingStarted steps={startSteps} />
 
           {/* At a glance */}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

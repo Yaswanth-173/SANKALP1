@@ -1888,3 +1888,395 @@ body {
   opacity: 1;
   transform: scaleX(1);
 }
+
+/* ------------------------------------------------------------------
+   Homeowner pages (data-palette="dusk"): the animated page heading
+   (components/home/HomePageHeader), its "how this page works" tips, and
+   small motions every page shares. Each page has its own --tone.
+   ------------------------------------------------------------------ */
+.home-head {
+  isolation: isolate;
+}
+.home-head-glow {
+  position: absolute;
+  z-index: -1;
+  left: -60px;
+  top: -40px;
+  width: 520px;
+  height: 260px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--tone, var(--home-a)) 22%, transparent), transparent);
+  filter: blur(10px);
+  animation: home-drift 14s ease-in-out infinite alternate;
+}
+@keyframes home-drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(90px, 18px) scale(1.15); }
+}
+.home-head-badge {
+  color: var(--tone, var(--home-a));
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in oklab, var(--tone, var(--home-a)) 30%, transparent), transparent 70%),
+    var(--color-navy-900);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--tone, var(--home-a)) 40%, transparent),
+    0 14px 30px -14px color-mix(in oklab, var(--tone, var(--home-a)) 80%, transparent);
+}
+.home-head-orbit {
+  position: absolute;
+  inset: -5px;
+  border-radius: 20px;
+  border: 1.5px dashed color-mix(in oklab, var(--tone, var(--home-a)) 45%, transparent);
+  animation: fx-spin 16s linear infinite;
+}
+.home-head-line {
+  background: linear-gradient(90deg, var(--tone, var(--home-a)), color-mix(in oklab, var(--tone, var(--home-a)) 30%, var(--home-b)), transparent);
+}
+.home-tip-chip {
+  color: var(--tone, var(--home-a));
+  border: 1px solid color-mix(in oklab, var(--tone, var(--home-a)) 35%, transparent);
+  background: color-mix(in oklab, var(--tone, var(--home-a)) 8%, transparent);
+  transition: background-color 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.home-tip-chip:hover {
+  background: color-mix(in oklab, var(--tone, var(--home-a)) 16%, transparent);
+  transform: translateY(-1px);
+}
+.home-tips {
+  border: 1px solid color-mix(in oklab, var(--tone, var(--home-a)) 22%, var(--app-line));
+  background:
+    linear-gradient(120deg, color-mix(in oklab, var(--tone, var(--home-a)) 9%, transparent), transparent 60%),
+    color-mix(in oklab, var(--color-navy-900) 85%, transparent);
+}
+.home-step {
+  background: color-mix(in oklab, var(--color-navy-950) 55%, transparent);
+  border: 1px solid var(--app-line);
+  transition: border-color 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.home-step:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--tone, var(--home-a)) 40%, transparent);
+}
+.home-step-no {
+  position: relative;
+  color: #05070f;
+  background: linear-gradient(135deg, var(--tone, var(--home-a)), color-mix(in oklab, var(--tone, var(--home-a)) 55%, var(--home-b)));
+}
+/* Each number takes its turn to send out a ring, one after another. */
+.home-step-no::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 2px solid var(--tone, var(--home-a));
+  opacity: 0;
+  animation: home-step-ring 2.7s ease-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes home-step-ring {
+  0% { opacity: 0.85; transform: scale(0.9); }
+  35%, 100% { opacity: 0; transform: scale(1.6); }
+}
+/* Dashed arrow from one step to the next, marching forward. */
+.home-step-link {
+  position: absolute;
+  z-index: 1;
+  right: -9px;
+  top: 50%;
+  width: 10px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--tone, var(--home-a)) 0 3px, transparent 3px 5px);
+  background-size: 10px 2px;
+  animation: home-march 0.8s linear infinite;
+}
+@keyframes home-march {
+  to { background-position: 10px 0; }
+}
+
+/* Cards rise into place one after another when a page opens. Fill mode
+   "backwards" only: once done, the card is left exactly as it was. */
+:root[data-palette="dusk"] main .app-card {
+  animation: home-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--rise-i, 0) * 70ms + 120ms);
+}
+:root[data-palette="dusk"] main :nth-child(2 of .app-card) { --rise-i: 1; }
+:root[data-palette="dusk"] main :nth-child(3 of .app-card) { --rise-i: 2; }
+:root[data-palette="dusk"] main :nth-child(4 of .app-card) { --rise-i: 3; }
+:root[data-palette="dusk"] main :nth-child(5 of .app-card) { --rise-i: 4; }
+:root[data-palette="dusk"] main :nth-child(6 of .app-card) { --rise-i: 5; }
+:root[data-palette="dusk"] main :nth-child(7 of .app-card) { --rise-i: 6; }
+:root[data-palette="dusk"] main :nth-child(n + 8 of .app-card) { --rise-i: 7; }
+@keyframes home-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
+}
+/* Table rows slide in, a little later each. */
+:root[data-palette="dusk"] main tbody tr {
+  animation: home-row 0.45s ease-out backwards;
+  animation-delay: calc(var(--row-i, 0) * 40ms + 150ms);
+}
+:root[data-palette="dusk"] main tbody tr:nth-child(2) { --row-i: 1; }
+:root[data-palette="dusk"] main tbody tr:nth-child(3) { --row-i: 2; }
+:root[data-palette="dusk"] main tbody tr:nth-child(4) { --row-i: 3; }
+:root[data-palette="dusk"] main tbody tr:nth-child(5) { --row-i: 4; }
+:root[data-palette="dusk"] main tbody tr:nth-child(6) { --row-i: 5; }
+:root[data-palette="dusk"] main tbody tr:nth-child(n + 7) { --row-i: 6; }
+@keyframes home-row {
+  from { opacity: 0; transform: translateX(-10px); }
+}
+
+/* Gold action buttons: landing-page gradient, a light sweep and a lift on hover. */
+:root[data-palette="dusk"] main :is(button, a).bg-gold-500 {
+  background-image:
+    linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.5) 50%, transparent 65%),
+    linear-gradient(110deg, var(--home-a), var(--home-b));
+  background-size: 260% 100%, 100% 100%;
+  background-position: 160% 0, 0 0;
+  background-repeat: no-repeat;
+  box-shadow: 0 8px 22px -12px color-mix(in oklab, var(--home-b) 80%, transparent);
+  transition: background-position 0.75s ease, transform 0.25s cubic-bezier(0.34, 1.5, 0.64, 1), box-shadow 0.25s ease;
+}
+:root[data-palette="dusk"] main :is(button, a).bg-gold-500:not(:disabled):hover {
+  background-position: -60% 0, 0 0;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px -12px color-mix(in oklab, var(--home-b) 90%, transparent);
+}
+:root[data-palette="dusk"] main :is(button, a).bg-gold-500:not(:disabled):active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* Progress bars (Meter) fill from the left when they appear. */
+.app-meter-fill {
+  transform-origin: left center;
+  animation: app-meter-grow 1s cubic-bezier(0.16, 1, 0.3, 1) backwards 0.25s;
+}
+@keyframes app-meter-grow {
+  from { transform: scaleX(0); }
+}
+
+/* Empty states: the icon floats inside a slowly turning ring. */
+.app-empty-icon {
+  position: relative;
+  color: var(--color-gold-400);
+  background: radial-gradient(circle, color-mix(in oklab, var(--color-gold-500) 16%, transparent), transparent 70%);
+  animation: home-float 3.2s ease-in-out infinite;
+}
+.app-empty-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1.5px dashed color-mix(in oklab, var(--color-gold-500) 45%, transparent);
+  animation: fx-spin 14s linear infinite;
+}
+.app-empty-icon::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--color-gold-500) 30%, transparent);
+  animation: home-pulse 2.6s ease-out infinite;
+}
+
+/* Night sky behind small house drawings (project cards). */
+.home-sky {
+  background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 52%, var(--sky-3) 100%);
+}
+/* "Add another house" tile: dashed outline, the plus turns on hover. */
+.home-add-tile {
+  border: 1.5px dashed var(--app-line-strong);
+  background: color-mix(in oklab, var(--color-navy-900) 50%, transparent);
+  transition: border-color 0.3s ease, background-color 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.home-add-tile:hover {
+  border-color: color-mix(in oklab, var(--home-a) 60%, transparent);
+  background: color-mix(in oklab, var(--home-a) 6%, transparent);
+  transform: translateY(-4px);
+}
+.home-add-plus {
+  color: #05070f;
+  background: linear-gradient(135deg, var(--home-a), var(--home-b));
+  box-shadow: 0 12px 26px -12px color-mix(in oklab, var(--home-b) 85%, transparent);
+  transition: transform 0.5s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.home-add-tile:hover .home-add-plus {
+  transform: rotate(90deg) scale(1.08);
+}
+
+/* Budget by stage: rows arrive one by one, bars grow after them. */
+.home-ledger-row {
+  animation: home-row 0.5s ease-out backwards;
+  animation-delay: calc(var(--row-d, 0ms) + 150ms);
+}
+.home-ledger-row .app-meter-fill {
+  animation-delay: calc(var(--row-d, 0ms) + 350ms);
+}
+:root[data-palette="dusk"] .home-ledger-spent {
+  background: linear-gradient(90deg, var(--home-a), var(--home-b));
+}
+
+/* Calendar: the days cascade in (left to right, top to bottom) and each
+   day's entries pop in after it. */
+.cal-cell {
+  animation: cal-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--cell-i, 0) * 12ms);
+}
+@keyframes cal-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+}
+.cal-chip {
+  animation: cal-chip 0.4s cubic-bezier(0.34, 1.5, 0.64, 1) backwards;
+  animation-delay: calc(var(--cell-i, 0) * 12ms + 250ms);
+}
+@keyframes cal-chip {
+  from { opacity: 0; transform: scale(0.7); }
+}
+
+/* Messages: your own notes in the landing gradient; the open deal is marked. */
+:root[data-palette="dusk"] .chat-me {
+  background: linear-gradient(135deg, var(--home-a), var(--home-b));
+}
+.chat-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(var(--home-a), var(--home-b));
+}
+
+/* Empty shop lists: a truck drives along a marching road. */
+.home-road-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--tone, var(--home-a)) 55%, transparent) 0 12px, transparent 12px 22px);
+  background-size: 22px 2px;
+  animation: home-road 0.6s linear infinite;
+}
+@keyframes home-road {
+  to { background-position: -22px 0; }
+}
+.home-road-truck {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  display: flex;
+  animation: home-drive 6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes home-drive {
+  0% { transform: translateX(-48px); }
+  45%, 55% { transform: translateX(110px) translateY(-1px); }
+  100% { transform: translateX(300px); }
+}
+
+/* Settings: the open section carries a small gold bar on its left edge. */
+.settings-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(var(--home-a), var(--home-b));
+}
+
+/* Dashboard "Getting started": done steps green, the next step glows and
+   pulses, later steps are dashed. The line between steps fills when done. */
+.home-start {
+  border: 1px solid color-mix(in oklab, var(--home-a) 30%, var(--app-line));
+  background:
+    linear-gradient(115deg, color-mix(in oklab, var(--home-a) 10%, transparent), transparent 45%, color-mix(in oklab, var(--home-b) 7%, transparent)),
+    var(--color-navy-900);
+  box-shadow: var(--app-shadow);
+}
+.home-start-glow {
+  position: absolute;
+  right: -80px;
+  top: -90px;
+  width: 280px;
+  height: 280px;
+  pointer-events: none;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--home-b) 18%, transparent), transparent);
+  animation: home-drift 12s ease-in-out infinite alternate;
+}
+.home-start-step {
+  border: 1px solid transparent;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.home-start-step.is-next {
+  border-color: color-mix(in oklab, var(--home-a) 35%, transparent);
+  background: color-mix(in oklab, var(--home-a) 7%, transparent);
+}
+.home-start-step:hover {
+  transform: translateY(-2px);
+}
+.home-start-node {
+  color: var(--color-ink);
+  border: 1.5px dashed var(--app-line-strong);
+  color: color-mix(in oklab, var(--color-ink) 45%, transparent);
+}
+.is-done .home-start-node {
+  border: 0;
+  color: #fff;
+  background: linear-gradient(135deg, #34d399, #059669);
+  box-shadow: 0 8px 20px -10px #10b981;
+}
+.is-next .home-start-node {
+  border: 0;
+  color: #05070f;
+  background: linear-gradient(135deg, var(--home-a), var(--home-b));
+  box-shadow: 0 10px 24px -10px var(--home-b);
+}
+.is-next .home-start-node::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 999px;
+  border: 2px solid var(--home-a);
+  animation: home-pulse 2.2s ease-out infinite;
+}
+.home-start-link {
+  position: absolute;
+  z-index: 0;
+  top: 34px;
+  left: calc(50% + 26px);
+  width: calc(100% - 52px + 8px);
+  height: 2px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--app-line-strong) 0 4px, transparent 4px 8px);
+}
+.home-start-link > span {
+  background: linear-gradient(90deg, #34d399, var(--home-a));
+}
+
+/* A shooting star: a short bright streak that crosses and fades, every 11s. */
+.home-shoot {
+  position: absolute;
+  z-index: 0;
+  left: var(--sx, 60%);
+  top: var(--sy, 8%);
+  width: 110px;
+  height: 1.5px;
+  pointer-events: none;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 246, 220, 0.95), rgba(255, 255, 255, 0));
+  opacity: 0;
+  transform: rotate(-24deg);
+  animation: home-shoot 11s linear infinite;
+  animation-delay: var(--sd, 0s);
+}
+@keyframes home-shoot {
+  0% { opacity: 0; transform: translate(0, 0) rotate(-24deg) scaleX(0.3); }
+  2% { opacity: 1; }
+  8% { opacity: 0; transform: translate(-220px, 98px) rotate(-24deg) scaleX(1); }
+  100% { opacity: 0; transform: translate(-220px, 98px) rotate(-24deg) scaleX(1); }
+}
+:root[data-theme="light"] .home-shoot {
+  display: none;
+}

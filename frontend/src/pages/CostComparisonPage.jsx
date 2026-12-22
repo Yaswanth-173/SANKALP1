@@ -10,6 +10,7 @@ import { CartIcon, SearchIcon, CheckCircleIcon, LocationIcon, StarIcon, TruckIco
 import { apiFetch } from '../utils/api.js'
 import { Badge, Button } from '../components/app/ui.jsx'
 import { appLocale } from '../i18n/locale.js'
+import { TruckRoad } from '../components/home/homeFx.jsx'
 
 function formatPrice(n) {
   return `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
@@ -526,7 +527,8 @@ function CostComparisonPage() {
               <Spinner className="h-6 w-6 text-ink/40" />
             </div>
           ) : listings.length === 0 && !error ? (
-            <div className="app-hatch mt-6 rounded-2xl border border-dashed border-[var(--app-line-strong)] px-6 py-12 text-center">
+            <div className="app-hatch mt-6 flex flex-col items-center rounded-2xl border border-dashed border-[var(--app-line-strong)] px-6 py-12 text-center">
+              <TruckRoad className="mb-3" />
               <p className="text-sm font-semibold text-ink">No material suppliers have registered yet</p>
               <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-ink/55">
                 Shops appear here, with their own prices and stock, as soon as they apply and the Sankalp team approves them.

@@ -14,6 +14,8 @@ import { uploadDocument, resolveFileUrl } from '../utils/upload.js'
 import { supervisorNavItems } from '../utils/supervisorNav.js'
 import { getSelectedProjectId, setSelectedProjectId as persistSelectedProjectId } from '../utils/selectedProject.js'
 import { appLocale } from '../i18n/locale.js'
+import AnimatedIcon from '../components/dashboard/AnimatedIcon.jsx'
+import { CountUp } from '../components/home/homeFx.jsx'
 
 // "Structure · Sri Traders · 16 Dec": each part is its own piece of text so the
 // category can be shown in the chosen language while names stay as typed.
@@ -78,12 +80,12 @@ function BudgetLedger({ categories }) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink/60">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] bg-ink/75" /> Spent</span>
+        <span className="flex items-center gap-1.5"><span className="home-ledger-spent h-2.5 w-4 rounded-[3px] bg-ink/75" /> Spent</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] border border-[var(--app-line-strong)] bg-ink/[0.05]" /> Budget</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] bg-red-400" /> Over budget</span>
       </div>
       <ul className="-mx-2 space-y-1">
-        {categories.map((c) => {
+        {categories.map((c, i) => {
           const budgetW = (c.budgetedAmount / max) * 100
           const spentW = (Math.min(c.spentAmount, c.budgetedAmount) / max) * 100
           const overW = (Math.max(0, c.spentAmount - c.budgetedAmount) / max) * 100
@@ -92,7 +94,8 @@ function BudgetLedger({ categories }) {
             <li
               key={c.category}
               title={`${c.category}: ${formatPrice(c.spentAmount)} spent of ${formatPrice(c.budgetedAmount)} budgeted`}
-              className="rounded-lg px-2 py-2 transition-colors hover:bg-ink/[0.03]"
+              className="home-ledger-row rounded-lg px-2 py-2 transition-colors hover:bg-ink/[0.03]"
+              style={{ '--row-d': `${i * 70}ms` }}
             >
               <div className="flex items-baseline justify-between gap-3 text-[13px]">
                 <span className="font-medium text-ink/85">{c.category}</span>
@@ -103,10 +106,10 @@ function BudgetLedger({ categories }) {
               </div>
               <div className="relative mt-1.5 h-2.5">
                 {budgetW > 0 && (
-                  <div className="absolute inset-y-0 left-0 rounded-[3px] border border-[var(--app-line-strong)] bg-ink/[0.05]" style={{ width: `${budgetW}%` }} />
+                  <div className="app-meter-fill absolute inset-y-0 left-0 rounded-[3px] border border-[var(--app-line-strong)] bg-ink/[0.05]" style={{ width: `${budgetW}%` }} />
                 )}
                 {spentW > 0 && (
-                  <div className="absolute inset-y-0 left-0 rounded-[3px] bg-ink/75 transition-[width] duration-700 ease-out" style={{ width: `${spentW}%` }} />
+                  <div className="app-meter-fill home-ledger-spent absolute inset-y-0 left-0 rounded-[3px] bg-ink/75 transition-[width] duration-700 ease-out" style={{ width: `${spentW}%` }} />
                 )}
                 {overW > 0 && (
                   <div
@@ -569,25 +572,56 @@ function BudgetExpensesPage() {
             <div className="flex justify-center py-24"><Spinner className="h-6 w-6 text-ink/40" /></div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--app-line)] bg-[var(--app-line)] shadow-[var(--app-shadow)] lg:grid-cols-4">
-                <div className="bg-navy-900 p-4 sm:p-5">
-                  <Stat label="Total budget" value={formatPrice(overview.totalBudget)} sub={overview.totalBudget ? 'Set in the budget planner' : 'Not set yet'} />
-                </div>
-                <div className="bg-navy-900 p-4 sm:p-5">
-                  <Stat label="Spent so far" value={formatPrice(overview.totalSpent)} sub={utilization != null ? `${utilization}% of the budget` : 'No budget to compare with'}>
-                    {utilization != null && <Meter className="mt-2.5" value={utilization} tone={utilization > 100 ? 'brick' : 'brass'} label="Share of budget spent" />}
-                  </Stat>
-                </div>
-                <div className="bg-navy-900 p-4 sm:p-5">
-                  <Stat
-                    label={overview.remaining < 0 ? 'Over budget by' : 'Left to spend'}
-                    value={<span className={overview.remaining < 0 ? 'text-red-400' : ''}>{formatPrice(Math.abs(overview.remaining))}</span>}
-                    sub={overview.remaining < 0 ? 'Spending has passed the budget' : 'Budget minus everything spent'}
-                  />
-                </div>
-                <div className="bg-navy-900 p-4 sm:p-5">
-                  <Stat label="Expenses recorded" value={overview.totalExpenseCount} sub={pendingCount ? `${pendingCount} still to be paid` : 'All paid'} />
-                </div>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {[
+                  {
+                    key: 'budget',
+                    ai: 'budget',
+                    tone: 'tone-gold',
+                    stat: <Stat label="Total budget" value={<CountUp value={overview.totalBudget} format={formatPrice} />} sub={overview.totalBudget ? 'Set in the budget planner' : 'Not set yet'} />,
+                  },
+                  {
+                    key: 'spent',
+                    ai: 'cart',
+                    tone: utilization > 100 ? 'tone-rose' : 'tone-ember',
+                    stat: (
+                      <Stat label="Spent so far" value={<CountUp value={overview.totalSpent} format={formatPrice} />} sub={utilization != null ? `${utilization}% of the budget` : 'No budget to compare with'}>
+                        {utilization != null && <Meter className="mt-2.5" value={utilization} tone={utilization > 100 ? 'brick' : 'brass'} label="Share of budget spent" />}
+                      </Stat>
+                    ),
+                  },
+                  {
+                    key: 'left',
+                    ai: 'flag',
+                    tone: overview.remaining < 0 ? 'tone-rose' : 'tone-mint',
+                    stat: (
+                      <Stat
+                        label={overview.remaining < 0 ? 'Over budget by' : 'Left to spend'}
+                        value={<span className={overview.remaining < 0 ? 'text-red-400' : ''}><CountUp value={Math.abs(overview.remaining)} format={formatPrice} /></span>}
+                        sub={overview.remaining < 0 ? 'Spending has passed the budget' : 'Budget minus everything spent'}
+                      />
+                    ),
+                  },
+                  {
+                    key: 'count',
+                    ai: 'notes',
+                    tone: 'tone-sky',
+                    stat: <Stat label="Expenses recorded" value={<CountUp value={overview.totalExpenseCount} />} sub={pendingCount ? `${pendingCount} still to be paid` : 'All paid'} />,
+                  },
+                ].map((tile, i) => (
+                  <motion.div
+                    key={tile.key}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: i * 0.07, ease: [0.16, 1, 0.3, 1] }}
+                    className={`home-tile ai-host ${tile.tone} relative rounded-xl border border-[var(--app-line)] bg-navy-900 p-4 shadow-[var(--app-shadow)] sm:p-5`}
+                  >
+                    <span className="home-bubble absolute right-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-lg">
+                      <AnimatedIcon name={tile.ai} className="h-4 w-4" />
+                    </span>
+                    {tile.stat}
+                  </motion.div>
+                ))}
               </div>
 
               <div className="mt-5 flex items-end justify-between gap-4 border-b border-[var(--app-line)]">
@@ -598,12 +632,15 @@ function BudgetExpensesPage() {
                       role="tab"
                       aria-selected={tab === t.key}
                       onClick={() => setTab(t.key)}
-                      className={`shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-[13.5px] font-medium transition-colors ${
-                        tab === t.key ? 'border-gold-500 text-ink' : 'border-transparent text-ink/55 hover:text-ink'
+                      className={`relative shrink-0 whitespace-nowrap px-3 pb-2.5 pt-1 text-[13.5px] font-medium transition-colors ${
+                        tab === t.key ? 'text-ink' : 'text-ink/55 hover:text-ink'
                       }`}
                     >
                       {t.label}
                       {t.key === 'expenses' && <span className="tnum ml-1.5 rounded bg-ink/[0.07] px-1.5 py-px text-[11.5px] text-ink/60">{expenses.length}</span>}
+                      {tab === t.key && (
+                        <motion.span layoutId="budget-tab" className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-gold-500" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+                      )}
                     </button>
                   ))}
                 </div>

@@ -84,6 +84,9 @@ export default function HomeHero({ firstName, dateLine, project, projectCount = 
 
   return (
     <section className="home-hero relative isolate overflow-hidden xl:min-h-[372px]">
+      {/* Shooting stars cross the sky now and then (dark theme only). */}
+      <span aria-hidden="true" className="home-shoot" style={{ '--sx': '58%', '--sy': '8%', '--sd': '1.5s' }} />
+      <span aria-hidden="true" className="home-shoot" style={{ '--sx': '82%', '--sy': '4%', '--sd': '6.5s' }} />
       {wide ? (
         <>
           <HouseProgress stages={stages} viewBox="-640 0 1200 320" preserveAspectRatio="xMaxYMax slice" className="absolute inset-0 h-full w-full" />

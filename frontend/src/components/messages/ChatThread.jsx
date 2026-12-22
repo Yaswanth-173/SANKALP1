@@ -4,6 +4,7 @@ import Spinner from '../Spinner.jsx'
 import { roleConfig } from './roleConfig.js'
 import { useTranslation } from '../../i18n/index.js'
 import { Avatar } from '../app/ui.jsx'
+import AnimatedIcon from '../dashboard/AnimatedIcon.jsx'
 
 const LOCALE_MAP = { en: 'en-IN', hi: 'hi-IN-u-hc-h23', te: 'te-IN-u-hc-h23' }
 
@@ -23,13 +24,11 @@ function ChatThread({ contact, messages, loading, onSend }) {
 
   if (!contact) {
     return (
-      <div className="flex h-full flex-col items-center justify-center text-center text-ink/50">
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--app-line-strong)] bg-navy-950/60">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-5 w-5">
-            <path d="M4 5h16v11H8l-4 4V5Z" />
-          </svg>
+      <div className="flex h-full flex-col items-center justify-center text-center text-ink/55">
+        <span className="ai-host app-empty-icon flex h-16 w-16 items-center justify-center rounded-full">
+          <AnimatedIcon name="messages" loop className="h-7 w-7" />
         </span>
-        <p className="mt-3 text-sm">{t('messages.selectDeal')}</p>
+        <p className="mt-4 text-sm">{t('messages.selectDeal')}</p>
       </div>
     )
   }
@@ -102,9 +101,10 @@ function ChatThread({ contact, messages, loading, onSend }) {
               return (
                 <motion.div
                   key={m.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                  initial={{ opacity: 0, y: 10, scale: 0.94 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                  style={{ transformOrigin: 'bottom right' }}
                 >
                   {showDay && (
                     <div className="my-3 flex items-center gap-3" role="separator">
@@ -114,7 +114,7 @@ function ChatThread({ contact, messages, loading, onSend }) {
                     </div>
                   )}
                   <div className="mb-1.5 flex justify-end">
-                    <div className="max-w-[78%] rounded-xl rounded-br-[4px] bg-gold-500 px-3.5 py-2 text-[13.5px] leading-relaxed text-charcoal shadow-[0_1px_1px_rgba(0,0,0,0.08)]">
+                    <div className="chat-me max-w-[78%] rounded-xl rounded-br-[4px] bg-gold-500 px-3.5 py-2 text-[13.5px] leading-relaxed text-charcoal shadow-[0_1px_1px_rgba(0,0,0,0.08)]">
                       <p data-no-translate className="whitespace-pre-wrap">{m.content}</p>
                       <p className="mt-0.5 text-right text-[10.5px] text-charcoal/60">{formatTime(m.createdAt, language)}</p>
                     </div>
