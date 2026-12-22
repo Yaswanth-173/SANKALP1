@@ -264,6 +264,9 @@ const fileSchema = new mongoose.Schema(
     originalName: { type: String, maxlength: 255 },
     mimeType: { type: String, required: true },
     sizeBytes: { type: Number, required: true },
+    // Set once nothing uses the file any more. The record is removed after
+    // Cloudinary confirms the delete, so a failed delete is retried later.
+    releasedAt: { type: Date },
   },
   { timestamps: true },
 );

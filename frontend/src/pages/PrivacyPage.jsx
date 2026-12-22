@@ -1,7 +1,12 @@
 import { Link } from 'react-router'
 import Logo from '../components/Logo.jsx'
+import { appLocale } from '../i18n/locale.js'
 
-const UPDATED = '21 December 2026'
+// Change this date whenever the policy text changes.
+const UPDATED = '2026-12-22'
+// Shown in the reader's language, e.g. "22 December 2026" or "22 డిసెంబర్ 2026".
+const updatedLabel = () =>
+  new Date(`${UPDATED}T12:00:00+05:30`).toLocaleDateString(appLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
 
 function Section({ title, children }) {
   return (
@@ -34,7 +39,7 @@ export default function PrivacyPage() {
 
       <main className="mx-auto max-w-3xl px-4 pb-20 sm:px-6">
         <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">Privacy policy</h1>
-        <p className="mt-2 text-sm text-ink/50">Last updated {UPDATED}</p>
+        <p className="mt-2 text-sm text-ink/50">Last updated {updatedLabel()}</p>
         <p className="mt-6 text-[15px] leading-relaxed text-ink/70">
           Sankalp is a construction management platform for homeowners, supervisors, contractors and suppliers. This page
           explains what information Sankalp stores, why, and who helps us run the service. We do not sell your data and we
@@ -85,7 +90,7 @@ export default function PrivacyPage() {
               'MongoDB Atlas (database, hosted in Mumbai, India) stores the information above.',
               'Render hosts the Sankalp server; Vercel hosts the website and forwards its requests to the server.',
               "Google's Gmail service sends Sankalp's emails from our own Gmail account. Sankalp can only send mail through it; it cannot read anyone's mailbox.",
-              'Cloudinary stores uploaded files, when uploads are enabled.',
+              'Cloudinary stores the photos and receipts you upload.',
               'OpenStreetMap shows maps and turns place names or your device location into coordinates when you search for a place or use your location. Open-Meteo provides weather for a project location. Google Fonts provides the website fonts. These services receive your IP address and the search or location involved, never your account details.',
             ]}
           />
@@ -96,6 +101,10 @@ export default function PrivacyPage() {
             Account information, sign-in records and the content you add are kept while your account exists. Verification
             and reset codes are deleted automatically within about 20 minutes. If an administrator deactivates an account,
             it is signed out everywhere and can no longer be used.
+          </p>
+          <p>
+            When you delete a progress update, an expense or a project, or remove or replace a photo or receipt, the file is
+            deleted from Cloudinary as well, normally within minutes.
           </p>
         </Section>
 

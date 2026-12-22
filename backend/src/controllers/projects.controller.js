@@ -15,6 +15,7 @@ import { sendAddedToProject } from '../services/email.service.js';
 import { loginUrlFor } from '../services/partner.service.js';
 import { homeLink, notify, projectAudience, projectLink, wantsEmail } from '../services/notify.js';
 import { getAccessibleProject } from '../services/projectAccess.js';
+import { purgeProjectLater, releaseLater } from '../services/projectFiles.js';
 import { storeFile } from '../services/storage.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -49,8 +50,10 @@ export async function createProject(req, res) {
 
 export async function updateProject(req, res) {
   const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
+  const oldPicture = project.imageUrl;
   project.set(req.body);
   await project.save();
+  if (oldPicture && oldPicture !== project.imageUrl) releaseLater(project._id, [oldPicture]);
   sendSuccess(res, { message: 'Project updated', data: { project: project.toPublic() } });
 }
 
@@ -59,16 +62,16 @@ export async function deleteProject(req, res) {
   // Remove everything that belongs to the project in one transaction so nothing is orphaned.
   await withTransaction(async (session) => {
     const pid = project._id;
-    await Promise.all([
-      ProjectMember.deleteMany({ project: pid }, { session }),
-      ProgressUpdate.deleteMany({ project: pid }, { session }),
-      Task.deleteMany({ project: pid }, { session }),
-      ProjectBudget.deleteMany({ project: pid }, { session }),
-      Expense.deleteMany({ project: pid }, { session }),
-      ProjectFile.deleteMany({ project: pid }, { session }),
-    ]);
+    // One after another: MongoDB refuses operations sent in parallel inside one
+    // transaction ("can start a new transaction at the active transaction number").
+    for (const Model of [ProjectMember, ProgressUpdate, Task, ProjectBudget, Expense]) {
+      await Model.deleteMany({ project: pid }, { session });
+    }
+    // Marked, not deleted: each record goes once its file is gone from Cloudinary.
+    await ProjectFile.updateMany({ project: pid }, { $set: { releasedAt: new Date() } }, { session });
     await Project.deleteOne({ _id: pid }, { session });
   });
+  purgeProjectLater(project._id);
   sendSuccess(res, { message: 'Project deleted' });
 }
 
@@ -306,26 +309,31 @@ export async function addProgressUpdate(req, res) {
 
 export async function editProgressUpdate(req, res) {
   const project = await getAccessibleProject(req.user, req.params.id);
+  let droppedPhotos = [];
   const update = await withTransaction(async (session) => {
     const doc = await ProgressUpdate.findOne({ _id: req.params.updateId, project: project._id }).session(session);
     if (!doc) throw ApiError.notFound('Update not found');
     const { title, description, progressPercent, photoUrls, location } = req.body;
+    droppedPhotos = (doc.photoUrls ?? []).filter((url) => !photoUrls.includes(url));
     doc.set({ title, description: description ?? null, progressPercent: progressPercent ?? null, photoUrls, location: location ?? null });
     await doc.save({ session });
     await syncProjectProgress(project._id, session);
     return doc;
   });
+  releaseLater(project._id, droppedPhotos);
   await update.populate(UPDATE_POPULATE);
   sendSuccess(res, { message: 'Update saved', data: { update: update.toPublic() } });
 }
 
 export async function deleteProgressUpdate(req, res) {
   const project = await getAccessibleProject(req.user, req.params.id);
-  await withTransaction(async (session) => {
-    const { deletedCount } = await ProgressUpdate.deleteOne({ _id: req.params.updateId, project: project._id }, { session });
-    if (!deletedCount) throw ApiError.notFound('Update not found');
+  const removed = await withTransaction(async (session) => {
+    const doc = await ProgressUpdate.findOneAndDelete({ _id: req.params.updateId, project: project._id }, { session });
+    if (!doc) throw ApiError.notFound('Update not found');
     await syncProjectProgress(project._id, session);
+    return doc;
   });
+  releaseLater(project._id, removed.photoUrls);
   sendSuccess(res, { message: 'Update deleted' });
 }
 
@@ -510,16 +518,19 @@ export async function updateExpense(req, res) {
   const expense = await Expense.findOne({ _id: req.params.expenseId, project: project._id });
   if (!expense) throw ApiError.notFound('Expense not found');
   const { receiptUrl, ...rest } = req.body;
+  const oldReceipt = expense.receiptUrl;
   expense.set(rest);
   if (receiptUrl) expense.receiptUrl = receiptUrl;
   await expense.save();
+  if (oldReceipt && oldReceipt !== expense.receiptUrl) releaseLater(project._id, [oldReceipt]);
   sendSuccess(res, { message: 'Expense updated', data: { expense: expense.toPublic() } });
 }
 
 export async function deleteExpense(req, res) {
   const project = await getAccessibleProject(req.user, req.params.id, { ownerOnly: true });
-  const { deletedCount } = await Expense.deleteOne({ _id: req.params.expenseId, project: project._id });
-  if (!deletedCount) throw ApiError.notFound('Expense not found');
+  const removed = await Expense.findOneAndDelete({ _id: req.params.expenseId, project: project._id });
+  if (!removed) throw ApiError.notFound('Expense not found');
+  releaseLater(project._id, [removed.receiptUrl]);
   sendSuccess(res, { message: 'Expense deleted' });
 }
 

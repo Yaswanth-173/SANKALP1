@@ -90,3 +90,22 @@ export async function storeFile(file, { folder }) {
   });
   return { url: result.secure_url, publicId: result.public_id, resourceType, mimeType: actual };
 }
+
+/**
+ * Deletes one stored file from Cloudinary and asks its CDN to drop cached
+ * copies, so the link stops working. True when the file is gone (including
+ * "already gone"); false when Cloudinary couldn't be reached or refused, so
+ * the caller keeps its record and tries again later.
+ */
+export async function removeStoredFile({ publicId, resourceType }) {
+  if (!env.features.uploads) return false;
+  try {
+    const res = await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, invalidate: true });
+    if (res?.result === 'ok' || res?.result === 'not found') return true;
+    console.error(`[storage] Cloudinary did not delete ${publicId}: ${JSON.stringify(res)}`);
+    return false;
+  } catch (err) {
+    console.error(`[storage] Cloudinary delete failed for ${publicId}: ${err.message ?? err.error?.message ?? err}`);
+    return false;
+  }
+}

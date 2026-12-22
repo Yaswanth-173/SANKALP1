@@ -2,12 +2,15 @@ import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
 import { verifyEmailTransport } from './services/email.service.js';
+import { startFileSweeper } from './services/projectFiles.js';
 
 async function start() {
   // Connect first: the API should not accept traffic it cannot serve.
   await connectDB();
 
   const app = createApp();
+  // Removes files nothing uses any more from Cloudinary (retries and never-attached uploads).
+  startFileSweeper();
   const server = app.listen(env.PORT, () => {
     console.info(`[server] ${env.APP_NAME} v${env.APP_VERSION} (${env.NODE_ENV}) listening on port ${env.PORT}`);
     console.info(`[server] Health check: http://localhost:${env.PORT}/api/health`);
