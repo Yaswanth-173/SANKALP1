@@ -1234,3 +1234,657 @@ body {
 .role-theme .spot-card::before {
   background: radial-gradient(220px circle at var(--gx, 50%) var(--gy, 50%), var(--role-a), transparent 65%);
 }
+
+/* ==================================================================
+   Homeowner portal. App.jsx adds data-palette="dusk" for homeowners,
+   so their pages wear the landing page's night blue and gold (and its
+   sunrise cream in the light theme) instead of the quieter charcoal.
+   The light block repeats every value so it always wins over the dark.
+   ================================================================== */
+:root[data-surface="app"][data-palette="dusk"] {
+  --c-navy-950: #05070f;
+  --c-navy-900: #0b1020;
+  --c-navy-800: #111830;
+  --c-navy-700: #18213f;
+  --c-navy-600: #243056;
+  --c-ink: #f3f4fa;
+  --c-gold-300: #f8d179;
+  --c-gold-400: #f6c453;
+  --c-gold-500: #eab424;
+  --c-gold-600: #c8941a;
+  --app-line: rgba(150, 170, 235, 0.11);
+  --app-line-strong: rgba(150, 170, 235, 0.2);
+  --app-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  --app-shadow-pop: 0 16px 40px -10px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --app-hatch: rgba(150, 170, 235, 0.05);
+  --card-sheen: rgba(170, 190, 255, 0.035);
+}
+:root[data-surface="app"][data-palette="dusk"][data-theme="light"] {
+  --c-navy-950: #f7f4ee;
+  --c-navy-900: #ffffff;
+  --c-navy-800: #f4efe5;
+  --c-navy-700: #e8e1d3;
+  --c-navy-600: #d7cdb9;
+  --c-ink: #14182a;
+  --c-gold-300: #a87510;
+  --c-gold-400: #966605;
+  --c-gold-500: #eab424;
+  --c-gold-600: #c8941a;
+  --app-line: rgba(20, 24, 42, 0.09);
+  --app-line-strong: rgba(20, 24, 42, 0.16);
+  --app-shadow: 0 1px 2px rgba(40, 40, 70, 0.06), 0 1px 1px rgba(40, 40, 70, 0.03);
+  --app-shadow-pop: 0 18px 44px -14px rgba(40, 40, 70, 0.25), 0 2px 8px rgba(40, 40, 70, 0.08);
+  --app-hatch: rgba(20, 24, 42, 0.05);
+  --card-sheen: rgba(255, 255, 255, 0);
+}
+:root[data-palette="dusk"] .app-card {
+  background: linear-gradient(180deg, var(--card-sheen), transparent 140px), var(--color-navy-900);
+}
+
+/* Colours the homeowner dashboard draws with. --home-a/-b: gold to sunset. */
+:root {
+  --home-a: #f6c453;
+  --home-b: #ff9f43;
+  --hp-opening: #060a17;
+  --hp-water: #7cc4ff;
+  --hp-moon: #f4ead0;
+  --paint-1: #2c3a70;
+  --paint-2: #1a2250;
+  --hp-door: #7a5524;
+  --hp-leaf: #3f8a62;
+  --tone-gold: #f6c453;
+  --tone-ember: #ff9f43;
+  --tone-violet: #b49cff;
+  --tone-sky: #6ea8ff;
+  --tone-mint: #4fd1a5;
+  --tone-rose: #ff7a90;
+}
+:root[data-theme="light"] {
+  --home-a: #e0a312;
+  --home-b: #f0801f;
+  --hp-opening: #e9dcc5;
+  --hp-water: #2f86d6;
+  --hp-moon: var(--sun);
+  --paint-1: #fff7e6;
+  --paint-2: #f2dcb0;
+  --hp-door: #8a5a22;
+  --hp-leaf: #4f9a6a;
+  --tone-gold: #b37d0a;
+  --tone-ember: #d2620f;
+  --tone-violet: #7044d8;
+  --tone-sky: #2563eb;
+  --tone-mint: #0f8f68;
+  --tone-rose: #d23a5a;
+}
+.tone-gold { --tone: var(--tone-gold); }
+.tone-ember { --tone: var(--tone-ember); }
+.tone-violet { --tone: var(--tone-violet); }
+.tone-sky { --tone: var(--tone-sky); }
+.tone-mint { --tone: var(--tone-mint); }
+.tone-rose { --tone: var(--tone-rose); }
+
+/* Slow lights drifting behind the homeowner's pages, and faint stars. */
+.dusk-backdrop {
+  display: none;
+}
+:root[data-palette="dusk"] .dusk-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dusk-backdrop > span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.5;
+  will-change: transform;
+}
+.dusk-backdrop > .db-1 {
+  width: 46vw;
+  height: 46vw;
+  right: -12vw;
+  top: -18vw;
+  background: radial-gradient(circle, rgba(246, 196, 83, 0.16), transparent 70%);
+  animation: db-drift 26s ease-in-out infinite alternate;
+}
+.dusk-backdrop > .db-2 {
+  width: 40vw;
+  height: 40vw;
+  left: 6vw;
+  bottom: -20vw;
+  background: radial-gradient(circle, rgba(124, 92, 255, 0.14), transparent 70%);
+  animation: db-drift 32s ease-in-out -8s infinite alternate-reverse;
+}
+.dusk-backdrop > .db-3 {
+  width: 30vw;
+  height: 30vw;
+  right: 18vw;
+  bottom: -12vw;
+  background: radial-gradient(circle, rgba(255, 159, 67, 0.1), transparent 70%);
+  animation: db-drift 22s ease-in-out -4s infinite alternate;
+}
+.dusk-backdrop > .db-stars {
+  inset: 0;
+  border-radius: 0;
+  filter: none;
+  opacity: 0.55;
+  background-image: radial-gradient(1px 1px at 12% 18%, #fff6dd 50%, transparent 51%),
+    radial-gradient(1px 1px at 33% 62%, #fff6dd 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 58% 26%, #fff6dd 50%, transparent 51%),
+    radial-gradient(1px 1px at 77% 71%, #fff6dd 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 12%, #fff6dd 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 22% 88%, #fff6dd 50%, transparent 51%),
+    radial-gradient(1px 1px at 66% 90%, #fff6dd 50%, transparent 51%),
+    radial-gradient(1px 1px at 47% 8%, #fff6dd 50%, transparent 51%);
+  animation: db-twinkle 7s ease-in-out infinite alternate;
+}
+:root[data-theme="light"] .dusk-backdrop > span {
+  opacity: 0.32;
+}
+:root[data-theme="light"] .dusk-backdrop > .db-stars {
+  display: none;
+}
+@keyframes db-drift {
+  to {
+    transform: translate3d(-6vw, 5vw, 0) scale(1.15);
+  }
+}
+@keyframes db-twinkle {
+  to {
+    opacity: 0.2;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Animated icons (components/dashboard/AnimatedIcon.jsx). Each moving
+   part names its keyframes in --k. It plays while its .ai-host is
+   hovered, once inside .ai-play, and on a calm repeat inside .ai-loop.
+   Every move happens in the first third of the cycle and then rests.
+   ------------------------------------------------------------------ */
+.ai {
+  overflow: visible;
+}
+.ai [data-k] {
+  transform-box: fill-box;
+  transform-origin: var(--o, center);
+  animation-duration: var(--t, 2.8s);
+  animation-timing-function: var(--e, cubic-bezier(0.34, 1.3, 0.64, 1));
+  /* --ai-offset (set on a parent) lets neighbouring icons take turns. */
+  animation-delay: calc(var(--ai-d, 0s) + var(--ai-offset, 0s));
+  animation-fill-mode: both;
+}
+.ai-play .ai [data-k] {
+  animation-name: var(--k);
+  animation-iteration-count: 1;
+}
+.ai-host:hover .ai [data-k],
+.ai-host:focus-visible .ai [data-k],
+.ai-loop [data-k] {
+  animation-name: var(--k);
+  animation-iteration-count: infinite;
+}
+.ai-dashed {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.ai-hidden {
+  opacity: 0;
+}
+.ai-fallback {
+  transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.ai-host:hover .ai-fallback {
+  transform: scale(1.15) rotate(-6deg);
+}
+@keyframes ai-pop {
+  0%, 30%, 100% { transform: scale(1); }
+  8% { transform: scale(0.6); }
+  18% { transform: scale(1.14); }
+}
+@keyframes ai-light {
+  0%, 74%, 100% { fill: currentColor; transform: scale(1); }
+  10% { fill: var(--ai-glow, #f6c453); transform: scale(1.7); }
+  20%, 62% { fill: var(--ai-glow, #f6c453); transform: scale(1); }
+}
+@keyframes ai-draw {
+  0% { stroke-dashoffset: 1; }
+  24%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes ai-grow {
+  0%, 30%, 100% { transform: scaleY(1); }
+  6% { transform: scaleY(0.12); }
+  20% { transform: scaleY(1.12); }
+}
+@keyframes ai-drop {
+  0% { opacity: 0; transform: translateY(-7px); }
+  8% { opacity: 1; }
+  18% { opacity: 1; transform: translateY(2.5px); }
+  26%, 100% { opacity: 0; transform: translateY(5px); }
+}
+@keyframes ai-squash {
+  0%, 16%, 34%, 100% { transform: scale(1, 1); }
+  21% { transform: scale(1.08, 0.88); }
+  27% { transform: scale(0.97, 1.05); }
+}
+@keyframes ai-lid {
+  0%, 28%, 100% { transform: translateY(0) rotate(0); }
+  10% { transform: translateY(-4.5px) rotate(-9deg); }
+  18% { transform: translateY(0.5px) rotate(0); }
+}
+@keyframes ai-hop {
+  0%, 28%, 100% { transform: translateY(0); }
+  9% { transform: translateY(-3px); }
+  18% { transform: translateY(0); }
+  23% { transform: translateY(-1px); }
+}
+@keyframes ai-up {
+  0%, 26%, 100% { transform: translateY(0); }
+  12% { transform: translateY(-3.5px); }
+}
+@keyframes ai-down {
+  0%, 26%, 100% { transform: translateY(0); }
+  12% { transform: translateY(3.5px); }
+}
+@keyframes ai-swing {
+  0%, 30%, 100% { transform: rotate(0); }
+  8% { transform: rotate(-34deg); }
+  15% { transform: rotate(14deg); }
+  21% { transform: rotate(-5deg); }
+}
+@keyframes ai-roll {
+  0%, 30%, 100% { transform: translateX(0); }
+  12% { transform: translateX(3px); }
+  22% { transform: translateX(-1px); }
+}
+@keyframes ai-dot {
+  0%, 22%, 100% { transform: translateY(0); opacity: 0.55; }
+  8% { transform: translateY(-2.4px); opacity: 1; }
+}
+@keyframes ai-wiggle {
+  0%, 26%, 100% { transform: rotate(0); }
+  6% { transform: rotate(-9deg); }
+  13% { transform: rotate(7deg); }
+  19% { transform: rotate(-3deg); }
+}
+@keyframes ai-flip {
+  0%, 24%, 100% { transform: scaleY(1); }
+  8% { transform: scaleY(0); }
+  16% { transform: scaleY(1.12); }
+}
+@keyframes ai-spin {
+  to { transform: rotate(180deg); }
+}
+@keyframes ai-out {
+  0%, 26%, 100% { transform: translateX(0); opacity: 1; }
+  10% { transform: translateX(4px); opacity: 0; }
+  11% { transform: translateX(-4px); opacity: 0; }
+}
+@keyframes ai-flash {
+  0%, 16%, 100% { opacity: 0; transform: scale(0.4); }
+  6% { opacity: 1; transform: scale(1.5); }
+}
+@keyframes ai-drive {
+  0%, 30%, 100% { transform: translateX(0); }
+  10% { transform: translateX(2.5px); }
+  20% { transform: translateX(-0.8px); }
+}
+@keyframes ai-fade {
+  0%, 26%, 100% { opacity: 0; transform: translateX(0); }
+  8% { opacity: 1; }
+  18% { opacity: 0; transform: translateX(-3px); }
+}
+@keyframes ai-wave {
+  0%, 30%, 100% { transform: skewY(0) scaleX(1); }
+  8% { transform: skewY(-9deg) scaleX(0.9); }
+  16% { transform: skewY(6deg) scaleX(1.03); }
+  23% { transform: skewY(-2deg) scaleX(1); }
+}
+@keyframes ai-ring {
+  0%, 30%, 100% { transform: rotate(0); }
+  5% { transform: rotate(15deg); }
+  10% { transform: rotate(-13deg); }
+  15% { transform: rotate(8deg); }
+  20% { transform: rotate(-4deg); }
+}
+@keyframes ai-zap {
+  0%, 24%, 100% { opacity: 1; transform: scale(1); }
+  4% { opacity: 0.25; }
+  8% { opacity: 1; transform: scale(1.16); }
+  13% { opacity: 0.45; }
+  17% { opacity: 1; transform: scale(1); }
+}
+@keyframes ai-drip {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  14% { opacity: 0; transform: translateY(3.5px); }
+  15% { opacity: 0; transform: translateY(-2px); }
+  26% { opacity: 1; transform: translateY(0); }
+}
+@keyframes ai-paint {
+  0%, 30%, 100% { transform: translateY(0); }
+  10% { transform: translateY(-2.5px); }
+  20% { transform: translateY(1.2px); }
+}
+
+/* ------------------------------------------------------------------
+   Homeowner dashboard (pages/CustomerDashboard.jsx).
+   ------------------------------------------------------------------ */
+.home-hero {
+  background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 52%, var(--sky-3) 100%);
+  border: 1px solid var(--app-line-strong);
+  border-radius: 22px;
+  box-shadow: var(--app-shadow-pop);
+}
+/* Keeps the words readable where they sit over the drawing. */
+.home-hero-scrim {
+  background: linear-gradient(90deg, var(--sky-1) 0%, color-mix(in oklab, var(--sky-1) 88%, transparent) 30%, color-mix(in oklab, var(--sky-2) 40%, transparent) 52%, transparent 68%);
+}
+:root[data-theme="light"] .home-hero-scrim {
+  background: linear-gradient(90deg, #f6f1e8 0%, rgba(246, 241, 232, 0.9) 30%, rgba(248, 239, 224, 0.4) 52%, transparent 68%);
+}
+.home-glass {
+  background: color-mix(in oklab, var(--color-navy-900) 62%, transparent);
+  border: 1px solid var(--app-line-strong);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.home-name {
+  background: linear-gradient(100deg, var(--home-a), var(--home-b), var(--home-a));
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: home-pan 6s ease-in-out infinite alternate;
+}
+@keyframes home-pan {
+  to { background-position: 100% 0; }
+}
+.home-ring-glow {
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--home-a) 55%, transparent));
+}
+.home-cta {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(110deg, var(--home-a), var(--home-b));
+  color: #05070f;
+  box-shadow: 0 10px 28px -10px color-mix(in oklab, var(--home-b) 70%, transparent);
+  transition: transform 0.25s cubic-bezier(0.34, 1.5, 0.64, 1), box-shadow 0.25s ease;
+}
+.home-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  animation: home-sheen 4.5s ease-in-out 1.2s infinite;
+}
+.home-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -10px color-mix(in oklab, var(--home-b) 85%, transparent);
+}
+@keyframes home-sheen {
+  0%, 60% { transform: translateX(-120%) skewX(-18deg); }
+  85%, 100% { transform: translateX(320%) skewX(-18deg); }
+}
+
+/* Cards that lift and glow in their own colour (--tone). */
+.home-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+}
+.home-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(260px circle at var(--gx, 30%) var(--gy, 0%), color-mix(in oklab, var(--tone, var(--home-a)) 16%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.home-tile:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in oklab, var(--tone, var(--home-a)) 45%, transparent);
+  box-shadow: 0 22px 44px -22px color-mix(in oklab, var(--tone, var(--home-a)) 70%, transparent);
+}
+.home-tile:hover::before {
+  opacity: 1;
+}
+.home-bubble {
+  color: var(--tone, var(--home-a));
+  background: color-mix(in oklab, var(--tone, var(--home-a)) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone, var(--home-a)) 28%, transparent);
+}
+.home-tone-text {
+  color: var(--tone, var(--home-a));
+}
+.home-bar {
+  background: linear-gradient(90deg, var(--tone, var(--home-a)), color-mix(in oklab, var(--tone, var(--home-a)) 55%, var(--home-b)));
+}
+.home-bar-shine {
+  position: relative;
+  overflow: hidden;
+}
+.home-bar-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-100%);
+  animation: home-bar-shine 3.2s ease-in-out 1.6s infinite;
+}
+@keyframes home-bar-shine {
+  0%, 55% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.home-pulse {
+  position: relative;
+}
+.home-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid var(--tone, var(--home-a));
+  animation: home-pulse 2.2s ease-out infinite;
+}
+@keyframes home-pulse {
+  from { opacity: 0.8; transform: scale(0.85); }
+  to { opacity: 0; transform: scale(1.45); }
+}
+.home-orbit {
+  animation: fx-spin 9s linear infinite;
+}
+.home-shimmer {
+  background: linear-gradient(100deg, var(--color-navy-800) 30%, var(--color-navy-700) 50%, var(--color-navy-800) 70%);
+  background-size: 240% 100%;
+  animation: home-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes home-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -40% 0; }
+}
+.home-float {
+  animation: home-float 2.6s ease-in-out infinite;
+}
+@keyframes home-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* ------------------------------------------------------------------
+   The house that builds with the project (components/home/HouseProgress).
+   Each stage is drawn once; its class decides the look:
+   hp-done  built: solid, settles into place stage after stage
+   hp-todo  still to come: a faint dashed blueprint
+   hp-wip   being built now: marching gold outline over the blueprint,
+            with the built part (hp-built) filled up to the work front.
+   ------------------------------------------------------------------ */
+.hp-scene .hp-solid { fill: var(--steel); }
+.hp-scene .hp-soft { fill: var(--steel-soft); }
+.hp-scene .hp-line { stroke: var(--steel); fill: none; }
+.hp-scene .hp-wall { fill: color-mix(in oklab, var(--house-wall) 84%, var(--steel)); }
+.hp-scene .hp-brick { fill: var(--wall); }
+.hp-scene .hp-open { fill: var(--hp-opening); }
+.hp-scene .hp-lit { fill: var(--win-lit); }
+.hp-scene .hp-leaf { fill: var(--hp-leaf); }
+.hp-scene .hp-door { fill: var(--hp-door); }
+.hp-scene .hp-water { stroke: var(--hp-water); fill: none; }
+
+.hp-todo {
+  opacity: 0.55;
+  animation: hp-fade 1.4s ease 0.2s both;
+}
+.hp-todo :is(.hp-solid, .hp-soft, .hp-wall, .hp-brick, .hp-open, .hp-lit, .hp-leaf, .hp-door, .hp-paint) {
+  fill: none !important;
+  stroke: var(--steel-soft);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+}
+.hp-todo :is(.hp-line, .hp-water) {
+  stroke: var(--steel-soft);
+  stroke-dasharray: 3 4;
+}
+.hp-todo .hp-hide-todo {
+  display: none;
+}
+.hp-wip {
+  opacity: 1;
+}
+.hp-wip :is(.hp-solid, .hp-soft, .hp-wall, .hp-brick, .hp-open, .hp-lit, .hp-leaf, .hp-door, .hp-paint, .hp-line, .hp-water) {
+  stroke: var(--home-a);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+  animation: hp-march 1.1s linear infinite;
+}
+.hp-built {
+  animation: hp-fade 1s ease var(--d, 0s) both;
+}
+.hp-done {
+  animation: hp-in 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both;
+}
+.hp-done .hp-rise {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hp-rise 0.9s cubic-bezier(0.34, 1.2, 0.64, 1) calc(var(--d, 0s) + var(--i, 0) * 0.1s) both;
+}
+.hp-done .hp-lit,
+.hp-built .hp-lit {
+  animation: hp-flick 1.4s steps(1, end) calc(var(--d, 0s) + 0.5s + var(--i, 0) * 0.16s) both;
+}
+.hp-glow {
+  animation: hp-glow 3.2s ease-in-out infinite;
+}
+/* Soft light around lit windows, the lamp and the ground. */
+.hp-halo {
+  fill: var(--win-lit);
+  animation: hp-halo 3.4s ease-in-out infinite;
+}
+@keyframes hp-halo {
+  0%, 100% { opacity: 0.08; }
+  50% { opacity: 0.2; }
+}
+.hp-flow {
+  stroke-dasharray: 3 9;
+  animation: hp-flow 1.1s linear infinite;
+}
+.hp-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hp-sway 4.5s ease-in-out infinite;
+}
+.hp-front {
+  stroke: var(--home-a);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px var(--home-a));
+  animation: hp-front 1.5s ease-in-out infinite;
+}
+.hp-spark {
+  fill: var(--home-a);
+  transform-box: fill-box;
+  animation: hp-spark 1.5s ease-out calc(var(--i, 0) * 0.3s) infinite;
+}
+.hp-scaffold {
+  stroke: var(--steel-soft);
+  stroke-dasharray: 5 4;
+  fill: none;
+}
+@keyframes hp-fade {
+  from { opacity: 0; }
+}
+@keyframes hp-in {
+  from { opacity: 0; transform: translateY(-22px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hp-rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes hp-flick {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  30% { opacity: 0.2; }
+  45%, 100% { opacity: 1; }
+}
+@keyframes hp-glow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.75; }
+}
+@keyframes hp-march {
+  to { stroke-dashoffset: -18; }
+}
+@keyframes hp-flow {
+  to { stroke-dashoffset: -24; }
+}
+@keyframes hp-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+@keyframes hp-front {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes hp-spark {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--sx, -8px), -16px) scale(0.3); }
+}
+
+/* Side menu: the current page's highlight, which glides from the last
+   page's item to this one, and a soft sweep under the pointer. */
+.nav-mark {
+  z-index: -1;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--color-gold-500) 18%, transparent), color-mix(in oklab, var(--color-gold-500) 4%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-gold-500) 22%, transparent);
+}
+.nav-mark::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--home-a), var(--home-b));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--home-a) 70%, transparent);
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--color-ink) 5%, transparent);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+}
+.nav-link:hover::after {
+  opacity: 1;
+  transform: scaleX(1);
+}

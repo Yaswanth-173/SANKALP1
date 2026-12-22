@@ -57,7 +57,14 @@ function DashboardShell({ children, sidebarProps }) {
 
   return (
     <div className="flex min-h-screen w-full bg-navy-950">
-      <div className="sticky top-0 hidden h-screen lg:flex">
+      {/* Homeowners only (data-palette="dusk"): slow lights and faint stars behind the pages. */}
+      <div aria-hidden="true" className="dusk-backdrop">
+        <span className="db-stars" />
+        <span className="db-1" />
+        <span className="db-2" />
+        <span className="db-3" />
+      </div>
+      <div className="sticky top-0 z-[1] hidden h-screen lg:flex">
         <Sidebar {...sidebarProps} />
       </div>
 
@@ -85,7 +92,7 @@ function DashboardShell({ children, sidebarProps }) {
       </AnimatePresence>
 
       {/* min-w-0 lets this flex child shrink below its content width on phones. */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--app-line)] bg-navy-950/90 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-navy-950/75 sm:px-6 lg:px-8">
           <button
             onClick={() => setDrawerOpen(true)}

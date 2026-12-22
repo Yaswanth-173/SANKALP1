@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx'
 import { contractorNavItems } from './utils/supervisorNav.js'
 import LiveTranslator from './i18n/live/LiveTranslator.jsx'
 import { usePreferences } from './context/PreferencesContext.jsx'
+import { useAuth } from './context/AuthContext.jsx'
 
 // Every page except the landing page is code-split and loaded on demand.
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
@@ -58,12 +59,18 @@ const APP_ROUTES = /^\/(dashboard|supervisor|contractor|supplier|admin)(\/|$)/
 
 function useAppSurface() {
   const { pathname } = useLocation()
+  const { user } = useAuth()
   const isApp = APP_ROUTES.test(pathname)
+  // Homeowners' pages wear the landing page's night blue and gold
+  // (:root[data-palette="dusk"] in index.css); partners keep the app palette.
+  const dusk = isApp && user?.role === 'customer'
   useLayoutEffect(() => {
     const root = document.documentElement
     if (isApp) root.setAttribute('data-surface', 'app')
     else root.removeAttribute('data-surface')
-  }, [isApp])
+    if (dusk) root.setAttribute('data-palette', 'dusk')
+    else root.removeAttribute('data-palette')
+  }, [isApp, dusk])
 }
 
 function App() {

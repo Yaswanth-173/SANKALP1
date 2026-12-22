@@ -1,4 +1,7 @@
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
+import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion'
+import AnimatedIcon from './AnimatedIcon.jsx'
 import Logo from '../Logo.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useTranslation } from '../../i18n/index.js'
@@ -90,27 +93,63 @@ export function useNavGroups(navItemsProp) {
   return items ? [{ items: items.filter((i) => i.to !== '/dashboard/settings') }] : customerNav
 }
 
+// Where the current-page highlight was last drawn, so on the next page it
+// glides from the old menu item to the new one. The menu is drawn afresh
+// on every page, so this lives outside the component.
+let lastMarkTop = null
+// The menu items slide in once per visit, not on every page.
+let introPlayed = false
+
+function ActiveMark({ linkRef }) {
+  const y = useMotionValue(0)
+  const reduce = useReducedMotion()
+  useLayoutEffect(() => {
+    const el = linkRef.current
+    if (!el || el.offsetParent === null) return undefined
+    const top = el.offsetTop
+    let controls
+    if (lastMarkTop != null && lastMarkTop !== top && !reduce) {
+      y.set(lastMarkTop - top)
+      controls = animate(y, 0, { type: 'spring', stiffness: 360, damping: 30 })
+    }
+    lastMarkTop = top
+    return () => controls?.stop()
+  }, [linkRef, reduce, y])
+  return <motion.span aria-hidden="true" style={{ y }} className="nav-mark absolute inset-0 rounded-lg" />
+}
+
+const navItemMotion = {
+  hidden: { opacity: 0, x: -14 },
+  show: { opacity: 1, x: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } },
+}
+
 function NavItem({ to, label, icon: Icon, end, onClick }) {
+  const ref = useRef(null)
   return (
-    <NavLink
-      to={to}
-      end={end}
-      onClick={onClick}
-      className={({ isActive }) =>
-        cx(
-          'group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] transition-colors duration-150',
-          isActive ? 'bg-ink/[0.07] font-medium text-ink' : 'text-ink/65 hover:bg-ink/[0.04] hover:text-ink',
-        )
-      }
-    >
-      {({ isActive }) => (
-        <>
-          {isActive && <span aria-hidden="true" className="absolute -left-3 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-gold-500" />}
-          <Icon className={cx('h-[17px] w-[17px] shrink-0', isActive ? 'text-gold-400' : 'text-ink/45 group-hover:text-ink/70')} />
-          <span className="truncate">{label}</span>
-        </>
-      )}
-    </NavLink>
+    <motion.div variants={navItemMotion}>
+      <NavLink
+        ref={ref}
+        to={to}
+        end={end}
+        onClick={onClick}
+        className={({ isActive }) =>
+          cx(
+            'nav-link ai-host group relative isolate flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition-colors duration-150',
+            isActive ? 'ai-play font-medium text-ink' : 'text-ink/65 hover:text-ink',
+          )
+        }
+      >
+        {({ isActive }) => (
+          <>
+            {isActive && <ActiveMark linkRef={ref} />}
+            <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+              <AnimatedIcon icon={Icon} className={cx('h-[18px] w-[18px]', isActive ? 'text-gold-400' : 'text-ink/45 group-hover:text-ink/80')} />
+            </span>
+            <span className="relative truncate transition-transform duration-300 group-hover:translate-x-0.5">{label}</span>
+          </>
+        )}
+      </NavLink>
+    </motion.div>
   )
 }
 
@@ -119,6 +158,10 @@ function Sidebar({ onClose, navItems: navItemsProp }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const groups = useNavGroups(navItemsProp)
+  const playIntro = !introPlayed
+  useEffect(() => {
+    introPlayed = true
+  }, [])
 
   const handleLogout = async () => {
     const role = user?.role
@@ -155,11 +198,20 @@ function Sidebar({ onClose, navItems: navItemsProp }) {
         )}
       </div>
 
-      <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-3">
+      <motion.nav
+        aria-label="Main"
+        className="flex-1 overflow-y-auto px-3 py-3"
+        initial={playIntro ? 'hidden' : false}
+        animate="show"
+        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.035, delayChildren: 0.1 } } }}
+      >
         {groups.map((group, gi) => (
           <div key={group.heading || gi} className={gi ? 'mt-5' : ''}>
             {group.heading && (
-              <p className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-ink/40">{group.heading}</p>
+              <motion.p variants={navItemMotion} className="mb-1 flex items-center gap-2 px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-ink/40">
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-gold-500/70" />
+                {group.heading}
+              </motion.p>
             )}
             <div className="flex flex-col gap-px">
               {group.items.map((item) => (
@@ -168,7 +220,7 @@ function Sidebar({ onClose, navItems: navItemsProp }) {
             </div>
           </div>
         ))}
-      </nav>
+      </motion.nav>
 
       <div className="shrink-0 border-t border-[var(--app-line)] p-3">
         <NavItem to="/dashboard/settings" label={t('nav.settings')} icon={SettingsIcon} onClick={onClose} />
@@ -182,9 +234,9 @@ function Sidebar({ onClose, navItems: navItemsProp }) {
             onClick={handleLogout}
             aria-label={t('nav.logout')}
             title={t('nav.logout')}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink/50 transition-colors hover:bg-red-400/10 hover:text-red-400"
+            className="ai-host flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink/50 transition-colors hover:bg-red-400/10 hover:text-red-400"
           >
-            <LogoutIcon className="h-4 w-4" />
+            <AnimatedIcon icon={LogoutIcon} className="h-4 w-4" />
           </button>
         </div>
       </div>

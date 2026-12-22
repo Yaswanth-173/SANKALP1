@@ -1,6 +1,17 @@
 // Home dashboard, tasks, notes, messages, settings.
 export default {
   // Dashboard
+  // Dashboard: the house that builds with the project and the build journey
+  "Now building": ["ఇప్పుడు నిర్మిస్తున్నది", "अभी बन रहा है"],
+  "Building now": ["ఇప్పుడు జరుగుతోంది", "अभी चल रहा है"],
+  "Still to come": ["ఇంకా జరగాల్సినవి", "अभी बाकी"],
+  "Your build journey": ["మీ నిర్మాణ ప్రయాణం", "आपके निर्माण का सफ़र"],
+  "Six stages, from the foundation to handover": ["పునాది నుండి అప్పగింత వరకు ఆరు దశలు", "नींव से सौंपने तक छह चरण"],
+  "Project details": ["ప్రాజెక్ట్ వివరాలు", "प्रोजेक्ट का विवरण"],
+  "Coming up": ["రాబోతోంది", "आने वाला"],
+  "Your home": ["మీ ఇల్లు", "आपका घर"],
+  "Ready to move in": ["గృహప్రవేశానికి సిద్ధం", "रहने के लिए तैयार"],
+  "Stage {0} of {1}": ["{1} దశల్లో {0}వ దశ", "{1} में से चरण {0}"],
   "Good morning": ["శుభోదయం", "सुप्रभात"],
   "Good afternoon": ["శుభ మధ్యాహ్నం", "नमस्कार"],
   "Good evening": ["శుభ సాయంత్రం", "शुभ संध्या"],

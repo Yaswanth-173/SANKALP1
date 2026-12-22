@@ -1,37 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { motion } from 'framer-motion'
 import DashboardShell from '../components/dashboard/DashboardShell.jsx'
-import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
-import Spinner from '../components/Spinner.jsx'
+import AnimatedIcon from '../components/dashboard/AnimatedIcon.jsx'
+import HomeHero from '../components/home/HomeHero.jsx'
+import BuildJourney from '../components/home/BuildJourney.jsx'
+import { stageStates } from '../components/home/HouseProgress.jsx'
+import { CountUp, Reveal, RevealItem, RevealList, Shimmer } from '../components/home/homeFx.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { apiFetch } from '../utils/api.js'
 import { toDateKey } from '../utils/date.js'
 import { getSelectedProjectId, setSelectedProjectId } from '../utils/selectedProject.js'
-import {
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  EmptyState,
-  Meter,
-  cx,
-  formatDay,
-  formatINR,
-  formatINRShort,
-  relativeTime,
-} from '../components/app/ui.jsx'
-import {
-  ArrowRightIcon,
-  BudgetIcon,
-  CalendarIcon,
-  CompareIcon,
-  ContractorsIcon,
-  MaterialIcon,
-  ProgressIcon,
-  ProjectsIcon,
-  TaskTrackerIcon,
-} from '../components/dashboard/icons.jsx'
-import { HammerIcon } from '../components/contractors/contractorIcons.jsx'
+import { Badge, Card, EmptyState, cx, formatDay, formatINR, formatINRShort, relativeTime } from '../components/app/ui.jsx'
+import { ArrowRightIcon } from '../components/dashboard/icons.jsx'
 import { appLocale } from '../i18n/locale.js'
 
 const STATUS = {
@@ -42,101 +23,159 @@ const STATUS = {
   on_hold: ['On hold', 'ochre'],
   completed: ['Completed', 'moss'],
 }
-const EVENT_TONE = { site_visit: 'steel', delivery: 'ochre', milestone: 'brass', other: 'neutral' }
-const EVENT_LABEL = { site_visit: 'Site visit', delivery: 'Delivery', milestone: 'Milestone', other: 'Reminder' }
+const EVENT = {
+  site_visit: { label: 'Site visit', icon: 'hardhat', tone: 'tone-sky' },
+  delivery: { label: 'Delivery', icon: 'truck', tone: 'tone-ember' },
+  milestone: { label: 'Milestone', icon: 'flag', tone: 'tone-gold' },
+  other: { label: 'Reminder', icon: 'bell', tone: 'tone-violet' },
+}
 const PRIORITY = { high: ['High', 'brick'], medium: ['Medium', 'ochre'], low: ['Low', 'neutral'] }
 const TASK_STATUS = { pending: ['Pending', 'neutral'], in_progress: ['In progress', 'steel'], completed: ['Done', 'moss'] }
 
+const EXPLORE = [
+  { to: '/dashboard/materials', label: 'Material details', hint: 'Suppliers, stock and orders', icon: 'materials', tone: 'tone-gold' },
+  { to: '/dashboard/cost-comparison', label: 'Cost comparison', hint: 'Compare prices across shops', icon: 'compare', tone: 'tone-ember' },
+  { to: '/dashboard/contractors', label: 'Contractor directory', hint: 'Trades and specialists', icon: 'hammer', tone: 'tone-violet' },
+  { to: '/dashboard/professionals', label: 'Professionals', hint: 'Admin-approved partners', icon: 'people', tone: 'tone-sky' },
+]
+
 const dayMs = 86400000
 const parseDay = (k) => (k ? new Date(`${k}T00:00:00`).getTime() : NaN)
-const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v))
+const EASE = [0.16, 1, 0.3, 1]
 
-function greeting() {
-  const h = new Date().getHours()
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+/** Lets a card's glow follow the pointer (read by .home-tile::before). */
+function useGlow() {
+  const ref = useRef(null)
+  const onPointerMove = (e) => {
+    const el = ref.current
+    if (!el || e.pointerType !== 'mouse') return
+    const r = el.getBoundingClientRect()
+    el.style.setProperty('--gx', `${e.clientX - r.left}px`)
+    el.style.setProperty('--gy', `${e.clientY - r.top}px`)
+  }
+  return { ref, onPointerMove }
 }
 
-/* ------------------------------------------------------------------ */
-/* Build schedule: the project's stages laid out on its real dates.    */
-/* ------------------------------------------------------------------ */
-function StageStrip({ milestones, start, end }) {
-  const t0 = parseDay(start)
-  const t1 = parseDay(end)
-  const span = t1 - t0
-  if (!milestones?.length || !(span > 0)) return null
-  const now = Date.now()
-  const todayPct = clamp(((now - t0) / span) * 100)
-  const showToday = now >= t0 && now <= t1
-
+/** A bar that fills from the left the first time it is seen. */
+function GrowBar({ pct, tone = 'tone-gold', className = '', delay = 0.3, label }) {
+  const value = Math.max(0, Math.min(100, Number(pct) || 0))
   return (
-    <div className="-mx-1 overflow-x-auto px-1 pb-1">
-      <div className="relative min-w-[640px] pt-5">
-        {showToday && (
-          <div className="pointer-events-none absolute bottom-[42px] top-0 z-10" style={{ left: `${todayPct}%` }}>
-            <span className="absolute -top-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-ink px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-navy-950">
-              Today
-            </span>
-            <span className="absolute bottom-0 top-3.5 w-px -translate-x-1/2 bg-ink/70" />
-          </div>
-        )}
-        <div className="flex">
-          {milestones.map((m, i) => {
-            const s = parseDay(m.startDate)
-            const e = parseDay(m.endDate)
-            const width = clamp(((e - s) / span) * 100)
-            const elapsed = m.status === 'in_progress' ? clamp(((now - s) / (e - s)) * 100) : 0
-            return (
-              <div key={m.key} style={{ width: `${width}%` }} className={cx('min-w-0', i && 'pl-1')}>
-                <div
-                  className={cx(
-                    'relative h-3 overflow-hidden rounded-[3px]',
-                    m.status === 'completed' && 'bg-emerald-500',
-                    m.status === 'in_progress' && 'bg-gold-500/25',
-                    m.status === 'pending' && 'app-hatch bg-ink/[0.05]',
-                  )}
-                >
-                  {m.status === 'in_progress' && <div className="h-full bg-gold-500" style={{ width: `${elapsed}%` }} />}
-                </div>
-                <p className={cx('mt-2.5 truncate text-[12.5px] font-medium', m.status === 'pending' ? 'text-ink/55' : 'text-ink')}>
-                  {m.label}
-                </p>
-                <p className="tnum truncate text-[11px] text-ink/45">
-                  {formatDay(m.startDate)} – {formatDay(m.endDate)}
-                </p>
-              </div>
-            )
-          })}
-        </div>
-      </div>
+    <div
+      role="progressbar"
+      aria-valuenow={Math.round(value)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={label}
+      className={cx('h-2 w-full overflow-hidden rounded-full bg-ink/[0.08]', className)}
+    >
+      <motion.div
+        className={cx('home-bar home-bar-shine h-full rounded-full', tone)}
+        initial={{ width: '0%' }}
+        whileInView={{ width: `${value}%` }}
+        viewport={{ once: true }}
+        transition={{ duration: 1.3, delay, ease: EASE }}
+      />
     </div>
   )
 }
 
-function StatCard({ icon: Icon, label, to, children }) {
+/** One of the four "at a glance" cards: the whole card opens its page. */
+function GlanceTile({ to, tone, icon, label, offset = 0, delay = 0, children }) {
+  const glow = useGlow()
   return (
-    <Card className="flex flex-col p-4">
-      <div className="flex items-center justify-between">
-        <p className="flex items-center gap-2 text-[12.5px] font-medium text-ink/55">
-          <Icon className="h-4 w-4 text-ink/40" />
-          {label}
-        </p>
-        {to && (
-          <Link to={to} aria-label={`Open ${label}`} className="rounded p-0.5 text-ink/35 transition-colors hover:text-ink">
-            <ArrowRightIcon className="h-4 w-4" />
-          </Link>
-        )}
-      </div>
-      <div className="mt-3 flex-1">{children}</div>
-    </Card>
+    <Reveal delay={delay} className="h-full">
+      <Link
+        to={to}
+        {...glow}
+        className={cx('app-card home-tile ai-host group flex h-full flex-col p-4 sm:p-5', tone)}
+        style={{ '--ai-offset': `${offset}s` }}
+      >
+        <div className="flex items-center justify-between">
+          <span className="home-bubble flex h-10 w-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
+            <AnimatedIcon name={icon} loop className="h-5 w-5" />
+          </span>
+          <ArrowRightIcon className="h-4 w-4 text-ink/30 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[var(--tone)]" />
+        </div>
+        <p className="mt-4 text-[12.5px] font-medium text-ink/55">{label}</p>
+        <div className="mt-1 flex-1">{children}</div>
+      </Link>
+    </Reveal>
   )
 }
 
-const SHORTCUTS = [
-  { to: '/dashboard/materials', label: 'Material details', hint: 'Suppliers, stock and orders', icon: MaterialIcon },
-  { to: '/dashboard/cost-comparison', label: 'Cost comparison', hint: 'Compare prices across shops', icon: CompareIcon },
-  { to: '/dashboard/contractors', label: 'Contractor directory', hint: 'Trades and specialists', icon: HammerIcon },
-  { to: '/dashboard/professionals', label: 'Professionals', hint: 'Admin-approved partners', icon: ContractorsIcon },
-]
+/** Card heading with its own moving icon and a link to the full page. */
+function SectionHead({ icon, tone, title, hint, to, action }) {
+  return (
+    <div className={cx('flex items-center justify-between gap-3 border-b border-[var(--app-line)] px-4 py-3.5 sm:px-5', tone)}>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="home-bubble flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+          <AnimatedIcon name={icon} className="h-[18px] w-[18px]" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="truncate text-[14px] font-semibold text-ink">{title}</h2>
+          {hint && <p className="mt-0.5 truncate text-xs text-ink/50">{hint}</p>}
+        </div>
+      </div>
+      {to && (
+        <Link to={to} className="group/link flex shrink-0 items-center gap-1 text-[13px] font-medium text-gold-400 hover:text-gold-300">
+          {action}
+          <ArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover/link:translate-x-0.5" />
+        </Link>
+      )}
+    </div>
+  )
+}
+
+/** A dashboard card that plays its heading icon while the pointer is over it. */
+function Panel({ className = '', delay = 0, children }) {
+  return (
+    <Reveal delay={delay} className={cx('min-w-0', className)}>
+      <Card className="ai-host h-full overflow-hidden">{children}</Card>
+    </Reveal>
+  )
+}
+
+function Loading() {
+  return (
+    <div className="space-y-5 pt-6" aria-busy="true">
+      <Shimmer className="h-[340px] rounded-[22px]" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Shimmer key={i} className="h-[150px]" />
+        ))}
+      </div>
+      <Shimmer className="h-[220px]" />
+    </div>
+  )
+}
+
+function Explore({ delay = 0 }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {EXPLORE.map(({ to, label, hint, icon, tone }, i) => (
+        <ExploreTile key={to} to={to} label={label} hint={hint} icon={icon} tone={tone} delay={delay + i * 0.07} />
+      ))}
+    </div>
+  )
+}
+
+function ExploreTile({ to, label, hint, icon, tone, delay }) {
+  const glow = useGlow()
+  return (
+    <Reveal delay={delay}>
+      <Link to={to} {...glow} className={cx('app-card home-tile ai-host group flex items-center gap-3.5 px-4 py-4', tone)}>
+        <span className="home-bubble flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110">
+          <AnimatedIcon name={icon} className="h-[22px] w-[22px]" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-semibold leading-snug text-ink">{label}</span>
+          <span className="mt-0.5 block text-xs leading-snug text-ink/55">{hint}</span>
+        </span>
+        <ArrowRightIcon className="h-4 w-4 shrink-0 text-ink/30 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[var(--tone)]" />
+      </Link>
+    </Reveal>
+  )
+}
 
 function CustomerDashboard() {
   const { user } = useAuth()
@@ -192,6 +231,8 @@ function CustomerDashboard() {
     return events.filter((e) => e.date >= today && e.date <= to).sort((a, b) => a.date.localeCompare(b.date))
   }, [events, today])
 
+  const stages = useMemo(() => stageStates(project ? project.progressPercent ?? 0 : null, progress?.milestones), [project, progress])
+
   const openTasks = tasks.filter((t) => t.status !== 'completed')
   const attention = [...openTasks]
     .sort((a, b) => ['high', 'medium', 'low'].indexOf(a.priority) - ['high', 'medium', 'low'].indexOf(b.priority))
@@ -200,340 +241,324 @@ function CustomerDashboard() {
   const latest = updates[0]
   const daysLeft = project?.expectedCompletion ? Math.ceil((parseDay(project.expectedCompletion) - Date.now()) / dayMs) : null
   const spentPct = budget?.totalBudget ? (budget.totalSpent / budget.totalBudget) * 100 : 0
-  const [statusLabel, statusTone] = STATUS[project?.status] || ['Active', 'moss']
-
-  const subtitle = new Date().toLocaleDateString(appLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
+  const status = STATUS[project?.status] || ['Active', 'moss']
+  const dateLine = new Date().toLocaleDateString(appLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
     <DashboardShell>
-      <DashboardHeader
-        title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
-        subtitle={project ? `${subtitle} · ${project.name}` : subtitle}
-        actions={
-          project && (
-            <>
-              <Button to="/dashboard/budget" variant="secondary">
-                <BudgetIcon className="h-4 w-4 text-ink/55" />
-                Add expense
-              </Button>
-              <Button to="/dashboard/progress" variant="primary">
-                <ProgressIcon className="h-4 w-4" />
-                Post site update
-              </Button>
-            </>
-          )
-        }
-      />
-
       {loading ? (
-        <div className="flex justify-center py-24">
-          <Spinner className="h-6 w-6 text-ink/40" />
-        </div>
+        <Loading />
       ) : error ? (
-        <Card>
+        <Card className="mt-6">
           <EmptyState title="Couldn't load your dashboard">{error}</EmptyState>
         </Card>
       ) : !project ? (
-        <Card className="overflow-hidden">
-          <div className="app-hatch border-b border-[var(--app-line)] px-6 py-10 sm:px-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-400">Step 1 of your build</p>
-            <h2 className="mt-2 max-w-lg text-xl font-semibold tracking-tight text-ink">Create a project for your home</h2>
-            <p className="mt-2 max-w-lg text-[13.5px] leading-relaxed text-ink/60">
-              Add the plot location, budget and dates. Your tasks, expenses, site updates and team all hang off the project.
-            </p>
-            <Button to="/dashboard/projects" variant="primary" className="mt-5">
-              <ProjectsIcon className="h-4 w-4" />
-              Create project
-            </Button>
-          </div>
-          <div className="grid gap-px bg-[var(--app-line)] sm:grid-cols-2 lg:grid-cols-4">
-            {SHORTCUTS.map(({ to, label, hint, icon: Icon }) => (
-              <Link key={to} to={to} className="group flex items-start gap-3 bg-navy-900 p-4 transition-colors hover:bg-navy-800">
-                <Icon className="mt-0.5 h-[18px] w-[18px] text-ink/45 group-hover:text-gold-400" />
-                <span>
-                  <span className="block text-[13.5px] font-medium text-ink">{label}</span>
-                  <span className="block text-xs text-ink/50">{hint}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </Card>
+        <div className="space-y-6 pt-6">
+          <HomeHero firstName={firstName} dateLine={dateLine} stages={stages} />
+          <Explore delay={0.2} />
+        </div>
       ) : (
-        <div className="space-y-5">
-          {/* Project + schedule */}
-          <Card className="p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link to={`/dashboard/projects/${project.id}`} className="truncate text-lg font-semibold tracking-tight text-ink hover:underline">
-                    {project.name}
-                  </Link>
-                  <Badge tone={statusTone}>{statusLabel}</Badge>
-                  {projects.length > 1 && (
-                    <Link to="/dashboard/projects" className="text-xs font-medium text-ink/50 hover:text-ink">
-                      {projects.length} projects
-                    </Link>
-                  )}
-                </div>
-                <p className="mt-1 text-[13px] text-ink/55">
-                  {[project.projectType, project.address || project.location].filter(Boolean).join(' · ')}
-                </p>
-              </div>
-              <div className="flex items-end gap-8">
-                <div>
-                  <p className="text-xs font-medium text-ink/50">Built so far</p>
-                  <p className="tnum text-[28px] font-semibold leading-none tracking-tight text-ink">
-                    {project.progressPercent ?? 0}
-                    <span className="text-lg text-ink/45">%</span>
-                  </p>
-                </div>
-                {daysLeft != null && (
-                  <div>
-                    <p className="text-xs font-medium text-ink/50">Handover</p>
-                    <p className="tnum text-[15px] font-semibold text-ink">{formatDay(project.expectedCompletion, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                    <p className="text-xs text-ink/50">{daysLeft >= 0 ? `${daysLeft} days to go` : `${-daysLeft} days late`}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="mt-5 border-t border-[var(--app-line)] pt-1">
-              <StageStrip milestones={progress?.milestones} start={project.startDate} end={project.expectedCompletion} />
-              {!progress?.milestones?.length && (
-                <p className="pt-4 text-[13px] text-ink/50">Add a start date and handover date to the project to see its build schedule.</p>
-              )}
-            </div>
-          </Card>
+        <div className="space-y-6 pt-6">
+          <HomeHero
+            firstName={firstName}
+            dateLine={dateLine}
+            project={project}
+            projectCount={projects.length}
+            stages={stages}
+            status={status}
+            daysLeft={daysLeft}
+          />
 
-          {/* Key figures */}
+          {/* At a glance */}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard icon={BudgetIcon} label="Budget used" to="/dashboard/budget">
+            <GlanceTile to="/dashboard/budget" tone="tone-gold" icon="budget" label="Budget used" offset={0} delay={0.05}>
               {budget?.totalBudget ? (
                 <>
-                  <p className="tnum text-xl font-semibold tracking-tight text-ink">
-                    {formatINRShort(budget.totalSpent)}
+                  <p className="text-[22px] font-semibold tracking-tight text-ink">
+                    <CountUp value={budget.totalSpent} format={formatINRShort} />
                     <span className="text-sm font-normal text-ink/45"> of {formatINRShort(budget.totalBudget)}</span>
                   </p>
-                  <Meter value={spentPct} tone={spentPct > 90 ? 'brick' : 'brass'} className="mt-3" label="Budget used" />
-                  <p className="mt-2 text-xs text-ink/50">
+                  <GrowBar pct={spentPct} tone={spentPct > 90 ? 'tone-rose' : 'tone-gold'} className="mt-3" label="Budget used" />
+                  <p className="mt-2 text-xs text-ink/55">
                     {Math.round(spentPct)}% spent
                     {budget.totalPending > 0 && ` · ${formatINRShort(budget.totalPending)} payments pending`}
                   </p>
                 </>
               ) : (
-                <p className="text-[13px] text-ink/55">No budget set yet.</p>
+                <>
+                  <p className="text-[13.5px] text-ink/60">No budget set yet.</p>
+                  <p className="home-tone-text mt-2 text-[13px] font-semibold">Plan the budget</p>
+                </>
               )}
-            </StatCard>
+            </GlanceTile>
 
-            <StatCard icon={TaskTrackerIcon} label="Open tasks" to="/dashboard/tasks">
-              <p className="tnum text-xl font-semibold tracking-tight text-ink">{openTasks.length}</p>
-              <p className="mt-1 text-xs text-ink/50">
+            <GlanceTile to="/dashboard/tasks" tone="tone-ember" icon="tasks" label="Open tasks" offset={0.7} delay={0.12}>
+              <p className="text-[22px] font-semibold tracking-tight text-ink">
+                <CountUp value={openTasks.length} />
+              </p>
+              <p className="mt-1 text-xs text-ink/55">
                 {tasks.filter((t) => t.status === 'in_progress').length} in progress ·{' '}
                 {openTasks.filter((t) => t.priority === 'high').length} high priority
               </p>
-              <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-ink/[0.08]">
-                {['completed', 'in_progress'].map((s) => (
-                  <div
+              <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full bg-ink/[0.08]">
+                {['completed', 'in_progress'].map((s, i) => (
+                  <motion.div
                     key={s}
-                    className={s === 'completed' ? 'bg-emerald-500' : 'bg-blue-500'}
-                    style={{ width: `${tasks.length ? (tasks.filter((t) => t.status === s).length / tasks.length) * 100 : 0}%` }}
+                    className={cx('h-full rounded-full', s === 'completed' ? 'bg-emerald-500' : 'bg-blue-500')}
+                    initial={{ width: '0%' }}
+                    whileInView={{ width: `${tasks.length ? (tasks.filter((t) => t.status === s).length / tasks.length) * 100 : 0}%` }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 1.2, delay: 0.4 + i * 0.25, ease: EASE }}
                   />
                 ))}
               </div>
-            </StatCard>
+            </GlanceTile>
 
-            <StatCard icon={ProgressIcon} label="Last site update" to="/dashboard/progress">
+            <GlanceTile to="/dashboard/progress" tone="tone-violet" icon="camera" label="Last site update" offset={1.4} delay={0.19}>
               {latest ? (
-                <>
-                  <p className="line-clamp-2 text-[13.5px] font-medium leading-snug text-ink">{latest.title}</p>
-                  <p className="mt-1.5 text-xs text-ink/50">
-                    {latest.progressPercent != null && `${latest.progressPercent}% · `}
-                    {latest.authorName?.split(' ')[0]} · {relativeTime(latest.createdAt)}
-                  </p>
-                </>
+                <div className="flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-[14px] font-semibold leading-snug text-ink">{latest.title}</p>
+                    <p className="mt-1.5 text-xs text-ink/55">
+                      {latest.progressPercent != null && `${latest.progressPercent}% · `}
+                      {latest.authorName?.split(' ')[0]} · {relativeTime(latest.createdAt)}
+                    </p>
+                  </div>
+                  {latest.photoUrls?.[0] && (
+                    <img
+                      src={latest.photoUrls[0]}
+                      alt=""
+                      loading="lazy"
+                      className="h-14 w-14 shrink-0 rounded-lg object-cover ring-1 ring-[var(--app-line-strong)] transition-transform duration-500 group-hover:scale-105"
+                    />
+                  )}
+                </div>
               ) : (
-                <p className="text-[13px] text-ink/55">No updates posted yet.</p>
+                <p className="text-[13.5px] text-ink/60">No updates posted yet.</p>
               )}
-            </StatCard>
+            </GlanceTile>
 
-            <StatCard icon={CalendarIcon} label="Next on site" to="/dashboard/calendar">
+            <GlanceTile to="/dashboard/calendar" tone="tone-sky" icon="calendar" label="Next on site" offset={2.1} delay={0.26}>
               {week[0] ? (
                 <>
-                  <p className="line-clamp-2 text-[13.5px] font-medium leading-snug text-ink">{week[0].title}</p>
-                  <p className="mt-1.5 text-xs text-ink/50">
+                  <p className="line-clamp-2 text-[14px] font-semibold leading-snug text-ink">{week[0].title}</p>
+                  <p className="mt-1.5 text-xs text-ink/55">
                     {week[0].date === today ? 'Today' : formatDay(week[0].date, { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
-                    {EVENT_LABEL[week[0].type]}
+                    {EVENT[week[0].type]?.label || 'Reminder'}
                   </p>
                 </>
               ) : (
-                <p className="text-[13px] text-ink/55">Nothing planned this week.</p>
+                <p className="text-[13.5px] text-ink/60">Nothing planned this week.</p>
               )}
-            </StatCard>
+            </GlanceTile>
           </div>
+
+          {/* Build journey */}
+          <Panel>
+            <SectionHead
+              icon="projects"
+              tone="tone-gold"
+              title="Your build journey"
+              hint="Six stages, from the foundation to handover"
+              to={`/dashboard/projects/${project.id}`}
+              action="Project details"
+            />
+            <div className="px-4 pb-5 pt-2 sm:px-6">
+              <BuildJourney stages={stages} />
+              {!progress?.milestones?.[0]?.startDate && (
+                <p className="pt-3 text-center text-[12.5px] text-ink/50">Add a start date and handover date to the project to see its build schedule.</p>
+              )}
+            </div>
+          </Panel>
 
           <div className="grid gap-5 xl:grid-cols-3">
             {/* Budget by stage */}
-            <Card className="xl:col-span-2">
-              <CardHeader
+            <Panel className="xl:col-span-2">
+              <SectionHead
+                icon="budget"
+                tone="tone-gold"
                 title="Budget by stage"
                 hint={budget ? `${budget.totalExpenseCount} expenses recorded` : undefined}
-                action={
-                  <Link to="/dashboard/budget" className="text-[13px] font-medium text-gold-400 hover:underline">
-                    Open ledger
-                  </Link>
-                }
+                to="/dashboard/budget"
+                action="Open ledger"
               />
               {budget?.categories?.length ? (
-                <div className="divide-y divide-[var(--app-line)]">
-                  {budget.categories.map((c) => {
+                <RevealList as="ul" className="divide-y divide-[var(--app-line)]">
+                  {budget.categories.map((c, i) => {
                     const pct = c.budgetedAmount ? (c.spentAmount / c.budgetedAmount) * 100 : 0
+                    const tone = pct > 100 ? 'tone-rose' : pct > 85 ? 'tone-ember' : 'tone-gold'
                     return (
-                      <div key={c.category} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-4 py-3 sm:grid-cols-[150px_1fr_190px] sm:px-5">
-                        <p className="text-[13.5px] font-medium text-ink">{c.category}</p>
+                      <RevealItem
+                        key={c.category}
+                        x={-12}
+                        y={0}
+                        className="group/row grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-4 py-3 transition-colors hover:bg-ink/[0.025] sm:grid-cols-[150px_1fr_190px] sm:px-5"
+                      >
+                        <p className="text-[13.5px] font-medium text-ink transition-transform group-hover/row:translate-x-0.5">{c.category}</p>
                         <p className="tnum text-right text-[13px] text-ink/60 sm:order-last">
-                          <span className="font-medium text-ink">{formatINR(c.spentAmount)}</span> / {formatINRShort(c.budgetedAmount)}
+                          <span className="font-semibold text-ink">{formatINR(c.spentAmount)}</span> / {formatINRShort(c.budgetedAmount)}
                         </p>
                         <div className="col-span-2 flex items-center gap-3 sm:col-span-1">
-                          <Meter value={pct} tone={pct > 100 ? 'brick' : pct > 85 ? 'ochre' : 'brass'} label={`${c.category} budget used`} />
-                          <span className="tnum w-9 shrink-0 text-right text-xs text-ink/50">{Math.round(pct)}%</span>
+                          <GrowBar pct={pct} tone={tone} delay={0.3 + i * 0.08} label={`${c.category} budget used`} />
+                          <span className="tnum w-9 shrink-0 text-right text-xs text-ink/55">{Math.round(pct)}%</span>
                         </div>
-                      </div>
+                      </RevealItem>
                     )
                   })}
-                </div>
+                </RevealList>
               ) : (
-                <EmptyState icon={BudgetIcon} title="No budget yet" action={<Button to="/dashboard/budget" size="sm">Plan the budget</Button>}>
+                <EmptyState icon={() => <AnimatedIcon name="budget" loop className="h-5 w-5 text-gold-400" />} title="No budget yet" action={<Link to="/dashboard/budget" className="home-cta inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold">Plan the budget</Link>}>
                   Split your total budget across stages to track spending against it.
                 </EmptyState>
               )}
-            </Card>
+            </Panel>
 
             {/* This week */}
-            <Card>
-              <CardHeader
-                title="This week"
-                action={
-                  <Link to="/dashboard/calendar" className="text-[13px] font-medium text-gold-400 hover:underline">
-                    Calendar
-                  </Link>
-                }
-              />
+            <Panel delay={0.08}>
+              <SectionHead icon="calendar" tone="tone-sky" title="This week" to="/dashboard/calendar" action="Calendar" />
               {week.length ? (
-                <ul className="divide-y divide-[var(--app-line)]">
-                  {week.slice(0, 6).map((e) => (
-                    <li key={e.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
-                      <span className="w-10 shrink-0 text-center">
-                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink/45">
-                          {e.date === today ? 'Today' : formatDay(e.date, { weekday: 'short' })}
+                <RevealList as="ul" className="divide-y divide-[var(--app-line)]">
+                  {week.slice(0, 6).map((e) => {
+                    const ev = EVENT[e.type] || EVENT.other
+                    const isToday = e.date === today
+                    return (
+                      <RevealItem key={e.id} x={14} y={0} className={cx('ai-host flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-ink/[0.025] sm:px-5', ev.tone)}>
+                        <span className={cx('flex w-11 shrink-0 flex-col items-center rounded-lg py-1', isToday && 'bg-gold-500/12 ring-1 ring-gold-500/40')}>
+                          <span className={cx('text-[10px] font-semibold', isToday ? 'text-gold-400' : 'text-ink/45')}>
+                            {isToday ? 'Today' : formatDay(e.date, { weekday: 'short' })}
+                          </span>
+                          <span className="tnum text-[17px] font-semibold leading-tight text-ink">{Number(e.date.slice(8))}</span>
                         </span>
-                        <span className="tnum block text-[17px] font-semibold leading-tight text-ink">{Number(e.date.slice(8))}</span>
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-ink">{e.title}</span>
-                        <Badge tone={EVENT_TONE[e.type]} className="mt-1">{EVENT_LABEL[e.type]}</Badge>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] font-medium text-ink">{e.title}</span>
+                          <span className="home-tone-text mt-1 inline-flex items-center gap-1.5 text-[11.5px] font-medium">
+                            <AnimatedIcon name={ev.icon} className="h-3.5 w-3.5" />
+                            {ev.label}
+                          </span>
+                        </span>
+                      </RevealItem>
+                    )
+                  })}
+                </RevealList>
               ) : (
-                <EmptyState icon={CalendarIcon} title="A quiet week">
+                <EmptyState icon={() => <AnimatedIcon name="calendar" loop className="h-5 w-5 text-[var(--tone-sky)]" />} title="A quiet week">
                   Site visits, deliveries and milestones you add to the calendar show up here.
                 </EmptyState>
               )}
-            </Card>
+            </Panel>
           </div>
 
           <div className="grid gap-5 xl:grid-cols-3">
             {/* Site diary */}
-            <Card className="xl:col-span-2">
-              <CardHeader
-                title="Site diary"
-                hint="Latest updates from the site"
-                action={
-                  <Link to="/dashboard/progress" className="text-[13px] font-medium text-gold-400 hover:underline">
-                    All updates
-                  </Link>
-                }
-              />
+            <Panel className="xl:col-span-2">
+              <SectionHead icon="camera" tone="tone-violet" title="Site diary" hint="Latest updates from the site" to="/dashboard/progress" action="All updates" />
               {updates.length ? (
-                <ol className="px-4 py-2 sm:px-5">
-                  {updates.slice(0, 4).map((u, i) => (
-                    <li key={u.id} className="relative flex gap-4 py-3">
-                      {i < Math.min(updates.length, 4) - 1 && (
-                        <span aria-hidden="true" className="absolute left-[5px] top-6 -bottom-3 w-px bg-[var(--app-line-strong)]" />
-                      )}
-                      <span aria-hidden="true" className={cx('mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full border-2', i === 0 ? 'border-gold-500 bg-gold-500/30' : 'border-ink/25 bg-navy-900')} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <p className="text-[13.5px] font-medium text-ink">{u.title}</p>
-                          <p className="text-xs text-ink/45">{relativeTime(u.createdAt)}</p>
+                <div className="relative px-4 py-2 sm:px-5">
+                  <motion.span
+                    aria-hidden="true"
+                    className="absolute bottom-8 left-[21px] top-8 w-px origin-top bg-[linear-gradient(var(--home-a),var(--app-line-strong))] sm:left-[25px]"
+                    initial={{ scaleY: 0 }}
+                    whileInView={{ scaleY: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 1.4, delay: 0.3, ease: EASE }}
+                  />
+                  <RevealList as="ol" stagger={0.12}>
+                    {updates.slice(0, 4).map((u, i) => (
+                      <RevealItem key={u.id} x={16} y={0} className="relative flex gap-4 py-3">
+                        <span
+                          aria-hidden="true"
+                          className={cx(
+                            'relative z-10 mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full border-2',
+                            i === 0 ? 'home-pulse tone-gold border-gold-500 bg-gold-500' : 'border-ink/30 bg-navy-900',
+                          )}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                            <p className="text-[13.5px] font-semibold text-ink">{u.title}</p>
+                            <p className="text-xs text-ink/45">{relativeTime(u.createdAt)}</p>
+                          </div>
+                          {u.description && <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-ink/60">{u.description}</p>}
+                          <p className="mt-1 text-xs text-ink/45">
+                            {u.authorName}
+                            {u.progressPercent != null && (
+                              <>
+                                {' '}
+                                · <span className="tnum">{u.progressPercent}% complete</span>
+                              </>
+                            )}
+                            {u.location && <> · {u.location}</>}
+                          </p>
+                          {u.photoUrls?.length > 0 && (
+                            <div className="mt-2 flex gap-2">
+                              {u.photoUrls.slice(0, 3).map((src) => (
+                                <img
+                                  key={src}
+                                  src={src}
+                                  alt=""
+                                  loading="lazy"
+                                  className="h-16 w-20 rounded-lg object-cover ring-1 ring-[var(--app-line-strong)] transition-transform duration-500 hover:scale-105"
+                                />
+                              ))}
+                            </div>
+                          )}
                         </div>
-                        {u.description && <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-ink/60">{u.description}</p>}
-                        <p className="mt-1 text-xs text-ink/45">
-                          {u.authorName}
-                          {u.progressPercent != null && <> · <span className="tnum">{u.progressPercent}% complete</span></>}
-                          {u.location && <> · {u.location}</>}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                      </RevealItem>
+                    ))}
+                  </RevealList>
+                </div>
               ) : (
-                <EmptyState icon={ProgressIcon} title="No site updates yet" action={<Button to="/dashboard/progress" size="sm">Post the first update</Button>}>
+                <EmptyState
+                  icon={() => <AnimatedIcon name="camera" loop className="h-5 w-5 text-[var(--tone-violet)]" />}
+                  title="No site updates yet"
+                  action={<Link to="/dashboard/progress" className="home-cta inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold">Post the first update</Link>}
+                >
                   Post what happened on site with photos and a progress figure.
                 </EmptyState>
               )}
-            </Card>
+            </Panel>
 
             {/* Needs attention */}
-            <Card>
-              <CardHeader
-                title="Needs attention"
-                action={
-                  <Link to="/dashboard/tasks" className="text-[13px] font-medium text-gold-400 hover:underline">
-                    Tasks
-                  </Link>
-                }
-              />
+            <Panel delay={0.08}>
+              <SectionHead icon="tasks" tone="tone-ember" title="Needs attention" to="/dashboard/tasks" action="Tasks" />
               {attention.length ? (
-                <ul className="divide-y divide-[var(--app-line)]">
+                <RevealList as="ul" className="divide-y divide-[var(--app-line)]">
                   {attention.map((t) => {
                     const [pl, pt] = PRIORITY[t.priority] || PRIORITY.medium
                     const [sl, st] = TASK_STATUS[t.status] || TASK_STATUS.pending
                     return (
-                      <li key={t.id} className="px-4 py-2.5 sm:px-5">
-                        <p className="truncate text-[13px] font-medium text-ink">{t.title}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-[11px] text-ink/40">{t.displayId}</span>
-                          <Badge tone={st}>{sl}</Badge>
-                          <Badge tone={pt} dot={false}>{pl}</Badge>
-                        </div>
-                      </li>
+                      <RevealItem key={t.id} x={14} y={0}>
+                        <Link to="/dashboard/tasks" className="group/task flex items-start gap-3 px-4 py-3 transition-colors hover:bg-ink/[0.03] sm:px-5">
+                          <span
+                            aria-hidden="true"
+                            className={cx(
+                              'mt-1.5 h-2 w-2 shrink-0 rounded-full',
+                              t.priority === 'high' ? 'home-pulse tone-rose bg-red-500' : t.priority === 'medium' ? 'bg-amber-500' : 'bg-ink/30',
+                            )}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-medium text-ink transition-transform group-hover/task:translate-x-0.5">{t.title}</span>
+                            <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <span className="font-mono text-[11px] text-ink/40">{t.displayId}</span>
+                              <Badge tone={st}>{sl}</Badge>
+                              <Badge tone={pt} dot={false}>
+                                {pl}
+                              </Badge>
+                            </span>
+                          </span>
+                        </Link>
+                      </RevealItem>
                     )
                   })}
-                </ul>
+                </RevealList>
               ) : (
-                <EmptyState icon={TaskTrackerIcon} title="Nothing open">
+                <EmptyState icon={() => <AnimatedIcon name="check" loop className="h-5 w-5 text-emerald-400" />} title="Nothing open">
                   New tasks for your team will appear here.
                 </EmptyState>
               )}
-            </Card>
+            </Panel>
           </div>
 
-          {/* Shortcuts */}
-          <div className="grid gap-px overflow-hidden rounded-xl border border-[var(--app-line)] bg-[var(--app-line)] sm:grid-cols-2 xl:grid-cols-4">
-            {SHORTCUTS.map(({ to, label, hint, icon: Icon }) => (
-              <Link key={to} to={to} className="group flex items-center gap-3 bg-navy-900 px-4 py-3.5 transition-colors hover:bg-navy-800">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--app-line)] bg-navy-950 text-ink/55 group-hover:text-gold-400">
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-medium text-ink">{label}</span>
-                  <span className="block truncate text-xs text-ink/50">{hint}</span>
-                </span>
-                <ArrowRightIcon className="h-4 w-4 shrink-0 text-ink/30 transition-transform group-hover:translate-x-0.5 group-hover:text-ink/60" />
-              </Link>
-            ))}
-          </div>
+          <Explore />
         </div>
       )}
     </DashboardShell>
