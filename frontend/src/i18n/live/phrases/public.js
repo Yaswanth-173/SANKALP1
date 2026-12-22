@@ -30,6 +30,12 @@ export default {
   "Your complete digital construction ecosystem": ["మీ పూర్తి డిజిటల్ నిర్మాణ వ్యవస్థ", "आपका पूरा डिजिटल निर्माण तंत्र"],
   "Plan the build, hire approved supervisors and contractors, compare material prices and follow every day of progress, all from one place.": ["నిర్మాణాన్ని ప్లాన్ చేయండి, ఆమోదించబడిన సూపర్‌వైజర్లు మరియు కాంట్రాక్టర్లను నియమించండి, మెటీరియల్ ధరలు పోల్చండి, ప్రతిరోజు ప్రోగ్రెస్‌ను చూడండి — అన్నీ ఒకే చోట.", "निर्माण की योजना बनाएं, स्वीकृत सुपरवाइज़र और ठेकेदार रखें, सामग्री की कीमतें तुलना करें और हर दिन की प्रगति देखें — सब एक जगह से."],
   "Get started free": ["ఉచితంగా ప్రారంభించండి", "मुफ़्त में शुरू करें"],
+  // Hero lines that take turns under the title
+  "Plan your home in one place.": ["మీ ఇంటిని ఒకే చోట ప్లాన్ చేయండి.", "अपने घर की योजना एक ही जगह बनाएं."],
+  "Hire admin-approved professionals.": ["అడ్మిన్ ఆమోదించిన నిపుణులను నియమించుకోండి.", "एडमिन से स्वीकृत पेशेवरों को काम पर रखें."],
+  "Compare material prices before you buy.": ["కొనే ముందు మెటీరియల్ ధరలను పోల్చండి.", "खरीदने से पहले सामग्री की कीमतों की तुलना करें."],
+  "Track every rupee you spend.": ["మీరు ఖర్చు చేసే ప్రతి రూపాయిని ట్రాక్ చేయండి.", "अपने खर्च किए हर रुपये पर नज़र रखें."],
+  "Follow every day of progress.": ["ప్రతిరోజు జరిగే ప్రోగ్రెస్‌ను చూడండి.", "हर दिन की प्रगति देखें."],
   "What is Sankalp?": ["సంకల్ప్ అంటే ఏమిటి?", "संकल्प क्या है?"],
   "Construction has always meant many moving parts.": ["నిర్మాణం అంటే ఎప్పుడూ ఎన్నో విషయాలు ఒకేసారి.", "निर्माण में हमेशा बहुत सी चीज़ें एक साथ चलती हैं."],
   "Sankalp brings them together.": ["సంకల్ప్ వాటన్నిటినీ ఒకచోట చేరుస్తుంది.", "संकल्प उन्हें एक साथ लाता है."],

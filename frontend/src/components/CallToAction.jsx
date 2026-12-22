@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { ArrowRight, HardHat } from 'lucide-react'
 import { BackdropScene } from './fx/ConstructionScene.jsx'
 import { Magnetic, SpotlightLayers, useSpotlight } from './fx/interactive.jsx'
+import { Fireworks, RevealHeading } from './landing/landingFx.jsx'
 
 const SKY = 'linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 45%, var(--sky-3) 78%, var(--sky-4) 100%)'
 
@@ -23,13 +24,14 @@ function CallToAction() {
         className="grain relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-ink/10 shadow-[0_40px_120px_-50px_rgba(234,180,36,0.45)]"
         style={{ background: SKY }}
       >
+        <Fireworks className="z-0" />
         <BackdropScene className="opacity-90" craneX={1395} craneScale={0.85} />
         <SpotlightLayers />
         <div className="relative z-10 flex flex-col items-center px-6 pb-48 pt-16 text-center sm:px-12 sm:pb-56 sm:pt-20">
           <span className="text-xs font-semibold uppercase tracking-[0.4em] text-gold-600 dark:text-gold-400">Start today</span>
-          <h2 className="mt-4 max-w-2xl font-display text-3xl font-bold leading-tight text-ink sm:text-5xl">
+          <RevealHeading className="mt-4 max-w-2xl font-display text-3xl font-bold leading-tight text-ink sm:text-5xl">
             Ready to build your home <span className="text-shimmer">with clarity?</span>
-          </h2>
+          </RevealHeading>
           <p className="mt-4 max-w-lg text-ink/70">
             Create your project in minutes, invite approved professionals, and watch your home come together, one update at a
             time.

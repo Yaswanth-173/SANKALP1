@@ -349,7 +349,7 @@ function useLayer(px, py, depth) {
  * Full hero scene. `pointer` = { x, y } motion values in -1..1 (from the hero).
  * Desktop: house and crane on the right, text sits on the left.
  */
-export function HeroSceneDesktop({ px, py }) {
+export function HeroSceneDesktop({ px, py, buildDelay = 0.6 }) {
   const sun = useSunId()
   const stars = useLayer(px, py, -4)
   const far = useLayer(px, py, -10)
@@ -374,7 +374,7 @@ export function HeroSceneDesktop({ px, py }) {
         <Skyline data={DESKTOP.far} fill="var(--skyline-far)" baseY={792} />
       </motion.g>
       <motion.g style={site}>
-        <HouseBuild x={820} y={800 - 260 * 1.15} scale={1.15} delay={0.6} />
+        <HouseBuild x={820} y={800 - 260 * 1.15} scale={1.15} delay={buildDelay} />
         <Crane x={1290} y={800} scale={1.3} travel={-220} hookRest={128} lift={92} />
         <Dust x={800} y={790} w={420} />
       </motion.g>
@@ -388,7 +388,7 @@ export function HeroSceneDesktop({ px, py }) {
 }
 
 /** Phone/tablet scene: sits under the centred text as a normal block. */
-export function HeroSceneMobile() {
+export function HeroSceneMobile({ buildDelay = 0.9 }) {
   const sun = useSunId()
   return (
     <svg aria-hidden="true" viewBox="0 0 400 360" className="pointer-events-none relative block w-full overflow-visible lg:hidden">
@@ -397,7 +397,7 @@ export function HeroSceneMobile() {
       <Cloud x={90} y={60} s={0.45} t={70} dx={40} />
       <SunGlow id={sun} cx={170} cy={334} r={190} />
       <Skyline data={MOBILE.far} fill="var(--skyline-far)" baseY={334} />
-      <HouseBuild x={22} y={340 - 260 * 0.62} scale={0.62} delay={0.9} />
+      <HouseBuild x={22} y={340 - 260 * 0.62} scale={0.62} delay={buildDelay} />
       <Crane x={320} y={340} scale={0.62} travel={-200} hookRest={120} lift={80} />
       <Dust x={20} y={334} w={220} count={8} />
       <rect x={-2000} y={340} width={4400} height={400} fill="var(--ground)" />

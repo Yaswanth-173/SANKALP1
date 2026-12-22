@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { RevealHeading } from './landing/landingFx.jsx'
 
 const fragments = ['Plans', 'Architects', 'Materials', 'Contractors', 'Workers', 'Budgets']
 
@@ -17,10 +18,10 @@ function AboutSection() {
           <span className="text-xs font-semibold uppercase tracking-[0.4em] text-gold-600 dark:text-gold-400">
             What is Sankalp?
           </span>
-          <h2 className="mt-4 font-display text-3xl font-semibold leading-tight text-ink sm:text-[2.6rem]">
+          <RevealHeading className="mt-4 font-display text-3xl font-semibold leading-tight text-ink sm:text-[2.6rem]">
             Construction has always meant many moving parts.
             <br className="hidden sm:block" /> <span className="text-shimmer">Sankalp brings them together.</span>
-          </h2>
+          </RevealHeading>
           <p className="mt-6 text-base leading-relaxed text-ink/65 sm:text-lg">
             A single build touches architects, material suppliers,
             contractors, supervisors and workers — each working with their

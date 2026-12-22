@@ -427,7 +427,7 @@ const SKY = makeStars({ seed: 41, count: 70, x0: -620, x1: 560, y0: 6, y1: 200 }
 const CITY = makeSkyline({ seed: 23, x0: -640, x1: 600, baseY: GROUND, minH: 26, maxH: 104, minW: 24, maxW: 66, windowChance: 0.22 })
 const SCAN = 1.25
 
-export default function HouseProgress({ stages, viewBox = '0 0 560 320', preserveAspectRatio = 'xMidYMax meet', className = '' }) {
+export default function HouseProgress({ stages, viewBox = '0 0 560 320', preserveAspectRatio = 'xMidYMax meet', className = '', instant = false }) {
   const id = `hp${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const reduce = useReducedMotion()
   const painted = stages[5]?.status === 'completed'
@@ -435,10 +435,12 @@ export default function HouseProgress({ stages, viewBox = '0 0 560 320', preserv
   const wip = stages.findIndex((s) => s.status === 'in_progress')
   const wipStage = wip >= 0 ? stages[wip] : null
   const lit = stages[3]?.status === 'completed'
-  const scan = reduce ? 0 : SCAN
+  // instant: no opening scan and no waiting, for scenes driven by scrolling
+  const scan = reduce || instant ? 0 : SCAN
+  const step = instant ? 0.08 : 0.32
   let order = 0
-  const delays = stages.map((s) => (s.status === 'completed' ? scan + 0.1 + order++ * 0.32 : 0))
-  const wipDelay = scan + 0.1 + order * 0.32
+  const delays = stages.map((s) => (s.status === 'completed' ? scan + 0.1 + order++ * step : 0))
+  const wipDelay = instant ? 0.15 : scan + 0.1 + order * step
   const spot = wipStage ? hammerSpot(wipStage) : null
 
   return (
@@ -477,7 +479,7 @@ export default function HouseProgress({ stages, viewBox = '0 0 560 320', preserv
           <stop offset="100%" stopColor="var(--home-a)" stopOpacity="0.28" />
         </linearGradient>
         <clipPath id={`${id}-scan`}>
-          {reduce ? (
+          {reduce || instant ? (
             <rect x="-700" y="-60" width="1400" height="420" />
           ) : (
             <motion.rect x="-700" initial={{ y: GROUND + 24, height: 0 }} animate={{ y: -60, height: 420 }} transition={{ duration: scan, ease: [0.45, 0, 0.3, 1] }} width="1400" />
@@ -535,7 +537,7 @@ export default function HouseProgress({ stages, viewBox = '0 0 560 320', preserv
         </g>
 
         {/* the blueprint being drawn: a glowing line sweeping up the plot */}
-        {!reduce && (
+        {!reduce && !instant && (
           <motion.g
             initial={{ y: 0, opacity: 0 }}
             animate={{ y: -(GROUND - 60), opacity: [0, 1, 1, 0] }}

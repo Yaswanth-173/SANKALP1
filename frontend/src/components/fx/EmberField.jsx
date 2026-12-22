@@ -11,7 +11,7 @@ const PUSH_RANGE = 120 // px: sparks this close move out of the pointer's way
  * never replaced. `burst` = { x, y, id } throws a shower of sparks from that
  * point (used when the account type changes). Off for reduced motion.
  */
-export default function EmberField({ burst, className = '' }) {
+export default function EmberField({ burst, className = '', contained = false, count }) {
   const canvasRef = useRef(null)
   const burstQueue = useRef([])
   const reduce = useReducedMotion()
@@ -27,7 +27,8 @@ export default function EmberField({ burst, className = '' }) {
     if (!ctx) return undefined
 
     const small = window.matchMedia('(max-width: 1023px)').matches
-    const COUNT = small ? 26 : 70
+    const COUNT = count ? (small ? Math.round(count * 0.4) : count) : small ? 26 : 70
+    let visible = true
     let width = 0
     let height = 0
     let raf = 0
@@ -82,6 +83,10 @@ export default function EmberField({ burst, className = '' }) {
     }
 
     const frame = (now) => {
+      if (!visible) {
+        raf = 0
+        return
+      }
       readStyle(now)
       // Sparks thrown out by a change of account type.
       while (burstQueue.current.length) {
@@ -157,18 +162,25 @@ export default function EmberField({ burst, className = '' }) {
       raf = requestAnimationFrame(frame)
     }
 
+    // Sleep while scrolled out of view.
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible && !raf) raf = requestAnimationFrame(frame)
+    })
+    io.observe(canvas)
     window.addEventListener('resize', resize)
     window.addEventListener('pointermove', onMove, { passive: true })
     document.addEventListener('pointerleave', onLeave)
     raf = requestAnimationFrame(frame)
     return () => {
       cancelAnimationFrame(raf)
+      io.disconnect()
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerleave', onLeave)
     }
-  }, [reduce])
+  }, [reduce, count])
 
   if (reduce) return null
-  return <canvas ref={canvasRef} aria-hidden="true" className={`pointer-events-none fixed inset-0 h-full w-full ${className}`} />
+  return <canvas ref={canvasRef} aria-hidden="true" className={`pointer-events-none ${contained ? 'absolute' : 'fixed'} inset-0 h-full w-full ${className}`} />
 }

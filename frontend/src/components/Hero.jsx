@@ -4,18 +4,30 @@ import { useNavigate } from 'react-router'
 import { ArrowRight, BadgeCheck, ChartLine, HardHat } from 'lucide-react'
 import { HeroSceneDesktop, HeroSceneMobile, usePointerParallax } from './fx/ConstructionScene.jsx'
 import { Magnetic, SpotlightLayers, useSpotlight } from './fx/interactive.jsx'
+import EmberField from './fx/EmberField.jsx'
+import { RotatingLines } from './landing/landingFx.jsx'
+import { useIntroDelay } from './landing/IntroGate.jsx'
 
 const title = 'SANKALP'
 const ease = [0.16, 1, 0.3, 1]
 
-const container = {
+const container = (d) => ({
   hidden: {},
-  show: { transition: { staggerChildren: 0.07, delayChildren: 0.35 } },
-}
+  show: { transition: { staggerChildren: 0.07, delayChildren: 0.35 + d } },
+})
 const letter = {
   hidden: { y: 70, opacity: 0, rotateX: -70 },
   show: { y: 0, opacity: 1, rotateX: 0, transition: { duration: 1, ease } },
 }
+
+// True things Sankalp does, taking turns under the title.
+const PROMISES = [
+  'Plan your home in one place.',
+  'Hire admin-approved professionals.',
+  'Compare material prices before you buy.',
+  'Track every rupee you spend.',
+  'Follow every day of progress.',
+]
 
 const highlights = [
   { icon: HardHat, text: 'Supervisors & contractors approved by the admin' },
@@ -34,6 +46,8 @@ function Hero() {
   const sceneY = useTransform(scrollYProgress, [0, 1], ['0%', '18%'])
   const contentY = useTransform(scrollYProgress, [0, 1], ['0%', '45%'])
   const contentOpacity = useTransform(scrollYProgress, [0, 0.65], [1, 0])
+  const sceneScale = useTransform(scrollYProgress, [0, 1], [1, 1.14])
+  const d = useIntroDelay()
 
   return (
     <section
@@ -42,9 +56,24 @@ function Hero() {
       style={{ background: SKY }}
     >
       {/* Scene (desktop: full-bleed background) */}
-      <motion.div style={{ y: sceneY }} className="absolute inset-0">
-        <HeroSceneDesktop px={px} py={py} />
+      <motion.div style={{ y: sceneY, scale: sceneScale }} className="absolute inset-0 origin-bottom">
+        <HeroSceneDesktop px={px} py={py} buildDelay={0.6 + d} />
       </motion.div>
+
+      {/* Two searchlights sweeping the night sky from the city */}
+      <motion.div
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 2, delay: 0.9 + d }}
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <span className="searchlight left-[34%]" />
+        <span className="searchlight searchlight-b left-[71%]" />
+      </motion.div>
+
+      {/* Sparks rising over the site; they part around the mouse */}
+      <EmberField contained count={64} className="z-[1]" />
 
       {/* Soft shade behind the text so the skyline never fights with it */}
       <div
@@ -61,7 +90,7 @@ function Hero() {
           <motion.span
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1 }}
+            transition={{ duration: 0.7, delay: 0.1 + d }}
             className="inline-flex items-center gap-2.5 rounded-full border border-gold-500/30 bg-navy-950/30 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.35em] text-gold-600 backdrop-blur-md dark:text-gold-400 sm:text-[11px]"
           >
             <span className="relative flex h-2 w-2">
@@ -72,7 +101,7 @@ function Hero() {
           </motion.span>
 
           <motion.h1
-            variants={container}
+            variants={container(d)}
             initial="hidden"
             animate="show"
             style={{ perspective: 800 }}
@@ -83,6 +112,7 @@ function Hero() {
               <motion.span
                 key={i}
                 variants={letter}
+                whileHover={{ y: -16, rotateZ: i % 2 ? 7 : -7, scale: 1.08, transition: { type: 'spring', stiffness: 420, damping: 11 } }}
                 aria-hidden="true"
                 className="text-shimmer inline-block pb-2 drop-shadow-[0_6px_30px_rgba(234,180,36,0.25)]"
                 style={{ animationDelay: `${-i * 0.22}s`, transformOrigin: '50% 100%' }}
@@ -95,16 +125,26 @@ function Hero() {
           <motion.p
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 1.05, ease }}
+            transition={{ duration: 0.9, delay: 1.05 + d, ease }}
             className="mt-5 font-display text-xl font-medium text-ink sm:text-2xl"
           >
             Your complete digital construction ecosystem
           </motion.p>
 
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 1.15 + d, ease }}
+            className="mt-3 flex items-center gap-2.5"
+          >
+            <span aria-hidden="true" className="hero-caret h-6 w-[3px] rounded-full bg-gradient-to-b from-gold-300 to-ember-400" />
+            <RotatingLines lines={PROMISES} delay={1.6 + d} className="h-7 text-[17px] font-semibold text-gold-600 dark:text-gold-300 sm:h-8 sm:text-lg" />
+          </motion.div>
+
           <motion.p
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 1.2, ease }}
+            transition={{ duration: 0.9, delay: 1.2 + d, ease }}
             className="mt-4 max-w-md text-balance text-sm leading-relaxed text-ink/70 sm:text-base"
           >
             Plan the build, hire approved supervisors and contractors, compare material prices and follow every
@@ -114,7 +154,7 @@ function Hero() {
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 1.4, ease }}
+            transition={{ duration: 0.9, delay: 1.4 + d, ease }}
             className="mt-9 flex flex-wrap items-center justify-center gap-3 lg:justify-start"
           >
             <Magnetic>
@@ -146,7 +186,7 @@ function Hero() {
           <motion.ul
             initial="hidden"
             animate="show"
-            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.12, delayChildren: 1.7 } } }}
+            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.12, delayChildren: 1.7 + d } } }}
             className="mt-9 hidden flex-col gap-2.5 text-sm text-ink/70 lg:flex"
           >
             {highlights.map(({ icon: Icon, text }) => (
@@ -167,7 +207,7 @@ function Hero() {
 
       {/* Scene (phones and tablets: below the text) */}
       <div className="relative -mt-2 sm:mt-4">
-        <HeroSceneMobile />
+        <HeroSceneMobile buildDelay={0.9 + d} />
       </div>
 
       {/* Blend the ground into the next section */}
@@ -177,7 +217,7 @@ function Hero() {
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 1, delay: 2.2 }}
+        transition={{ duration: 1, delay: 2.2 + d }}
         className="absolute bottom-7 left-1/2 z-10 hidden -translate-x-1/2 lg:block"
         aria-hidden="true"
       >

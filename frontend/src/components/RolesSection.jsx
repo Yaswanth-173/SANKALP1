@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { Link } from 'react-router'
 import { ArrowUpRight, Check, Hammer, HardHat, House, Truck } from 'lucide-react'
 import { SpotlightCard } from './fx/interactive.jsx'
+import { Eyebrow, RevealHeading } from './landing/landingFx.jsx'
 
 // Who Sankalp is for, with what each person can really do today.
 const ROLES = [
@@ -48,24 +49,10 @@ function RolesSection() {
     <section id="roles" className="relative scroll-mt-20 overflow-hidden bg-navy-900 px-5 py-28 sm:px-8 sm:py-36">
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-px w-2/3 -translate-x-1/2 bg-gradient-to-r from-transparent via-gold-500/40 to-transparent" />
       <div className="mx-auto max-w-3xl text-center">
-        <motion.span
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.6 }}
-          transition={{ duration: 0.6 }}
-          className="text-xs font-semibold uppercase tracking-[0.4em] text-gold-600 dark:text-gold-400"
-        >
-          Who it&apos;s for
-        </motion.span>
-        <motion.h2
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.6 }}
-          transition={{ duration: 0.7, delay: 0.1 }}
-          className="mt-4 font-display text-3xl font-semibold text-ink sm:text-5xl"
-        >
+        <Eyebrow>Who it&apos;s for</Eyebrow>
+        <RevealHeading className="mt-4 font-display text-3xl font-semibold text-ink sm:text-5xl">
           Everyone on the build, <span className="text-shimmer">on the same page</span>
-        </motion.h2>
+        </RevealHeading>
         <motion.p
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -84,10 +71,11 @@ function RolesSection() {
           return (
             <motion.div
               key={role.who}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 70, rotateX: 55, scale: 0.92 }}
+              whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
               viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.7, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.9, delay: i * 0.12, ease: [0.16, 1, 0.3, 1] }}
+              style={{ transformPerspective: 1000, transformOrigin: '50% 100%' }}
             >
               <SpotlightCard
                 as={Link}
@@ -95,6 +83,7 @@ function RolesSection() {
                 className="group flex h-full flex-col overflow-hidden rounded-3xl border border-ink/10 bg-navy-950/60 p-6 transition-transform duration-300 hover:-translate-y-1.5"
               >
                 <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b ${role.tint} to-transparent opacity-60`} />
+                <span aria-hidden="true" className="spin-edge" />
                 <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-500/30 bg-gradient-to-br from-gold-400/25 to-ember-500/10 text-gold-600 shadow-[0_10px_30px_-12px_rgba(234,180,36,0.7)] transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110 dark:text-gold-300">
                   <Icon className="h-6 w-6" />
                 </span>

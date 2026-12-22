@@ -14,33 +14,47 @@ const ITEMS = [
   { icon: Users, label: 'Project teams' },
 ]
 
-function Row() {
+function Row({ tone }) {
   return (
-    <ul className="flex shrink-0 items-center gap-10 pr-10">
+    <ul className="flex shrink-0 items-center gap-9 pr-9">
       {ITEMS.map(({ icon: Icon, label }) => (
-        <li key={label} className="flex items-center gap-3 whitespace-nowrap text-sm font-medium text-ink/65 sm:text-base">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gold-500/10 text-gold-600 ring-1 ring-gold-500/25 dark:text-gold-400">
-            <Icon className="h-4 w-4" />
-          </span>
+        <li key={label} className="flex items-center gap-3 whitespace-nowrap font-display text-base font-bold uppercase tracking-[0.12em] sm:text-xl">
+          <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${tone === 'gold' ? 'text-charcoal/80' : 'text-gold-400'}`} />
           {label}
-          <span aria-hidden="true" className="ml-6 h-1 w-1 rounded-full bg-gold-500/50" />
+          <span aria-hidden="true" className={`ml-5 text-lg ${tone === 'gold' ? 'text-charcoal/50' : 'text-gold-500/60'}`}>
+            ✦
+          </span>
         </li>
       ))}
     </ul>
   )
 }
 
-function CapabilityMarquee() {
+/** One band of site tape that runs endlessly across the page. */
+function Tape({ tone, reverse, t, className }) {
   return (
-    <section aria-label="What Sankalp manages" className="relative border-y border-ink/5 bg-navy-950 py-6">
-      <div className="fx-marquee-wrap overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
-        <div className="fx-marquee flex w-max" style={{ '--t': '55s' }}>
-          <Row />
+    <div className={`tape tape-${tone} ${className}`}>
+      <div className="fx-marquee-wrap overflow-hidden">
+        <div className={`fx-marquee flex w-max ${reverse ? 'fx-marquee-rev' : ''}`} style={{ '--t': t }}>
+          <Row tone={tone} />
           <div aria-hidden="true" className="flex shrink-0">
-            <Row />
+            <Row tone={tone} />
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+/**
+ * What Sankalp manages, on two bands of construction tape that cross each
+ * other and run in opposite directions. Hover a band to pause it.
+ */
+function CapabilityMarquee() {
+  return (
+    <section aria-label="What Sankalp manages" className="relative z-10 -mt-6 h-44 overflow-hidden bg-transparent sm:-mt-10 sm:h-56">
+      <Tape tone="dark" reverse t="70s" className="absolute left-[-5%] top-1/2 w-[110%] -translate-y-1/2 rotate-[3deg]" />
+      <Tape tone="gold" t="48s" className="absolute left-[-5%] top-1/2 w-[110%] -translate-y-1/2 -rotate-[2.5deg]" />
     </section>
   )
 }

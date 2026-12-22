@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { Crane, HouseBuild } from './fx/ConstructionScene.jsx'
 import { TiltCard } from './fx/interactive.jsx'
+import { Eyebrow, RevealHeading } from './landing/landingFx.jsx'
 
 // Four illustrated moments. Card colours follow the day: night (the idea),
 // blueprint blue (design), sunrise on site (work), sunset at home (done).
@@ -169,10 +170,11 @@ function StoryCard({ frame, index }) {
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 50 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.8, delay: index * 0.1, ease: [0.16, 1, 0.3, 1] }}
+      initial={{ opacity: 0, y: 120, x: -90 * index, rotateZ: -14 + index * 9, rotateY: -35, scale: 0.85 }}
+      whileInView={{ opacity: 1, y: 0, x: 0, rotateZ: 0, rotateY: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.25 }}
+      transition={{ type: 'spring', stiffness: 70, damping: 15, mass: 1, delay: index * 0.14 }}
+      style={{ transformPerspective: 1200 }}
       className="w-[82vw] shrink-0 snap-center sm:w-auto"
     >
       <TiltCard className="h-full overflow-hidden rounded-3xl border border-white/10 shadow-[0_30px_70px_-35px_rgba(0,0,0,0.8)]">
@@ -195,24 +197,10 @@ function VisualStorySection() {
   return (
     <section className="relative overflow-hidden bg-navy-950 py-28 sm:py-36">
       <div className="mx-auto max-w-3xl px-5 text-center sm:px-8">
-        <motion.span
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.6 }}
-          transition={{ duration: 0.6 }}
-          className="text-xs font-semibold uppercase tracking-[0.4em] text-gold-600 dark:text-gold-400"
-        >
-          From Blueprint to Home
-        </motion.span>
-        <motion.h2
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.6 }}
-          transition={{ duration: 0.7, delay: 0.1 }}
-          className="mt-4 font-display text-3xl font-semibold text-ink sm:text-5xl"
-        >
+        <Eyebrow>From Blueprint to Home</Eyebrow>
+        <RevealHeading className="mt-4 font-display text-3xl font-semibold text-ink sm:text-5xl">
           A story told in <span className="text-shimmer">one continuous build</span>
-        </motion.h2>
+        </RevealHeading>
       </div>
 
       <div className="mx-auto mt-16 flex max-w-7xl snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-8 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
